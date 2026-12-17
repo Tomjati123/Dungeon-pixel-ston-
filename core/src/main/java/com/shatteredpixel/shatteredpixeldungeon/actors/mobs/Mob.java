@@ -1044,7 +1044,7 @@ public abstract class Mob extends Char {
 
 			rollToDropLoot();
 
-			if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+			if (Dungeon.hero != null && Dungeon.hero.isAlive() && EssenceType.canDropModLoot(this)) {
 				HeroEssences he = HeroEssences.peek(Dungeon.hero);
 				if (he != null) {
 					he.onEnemyKill(Dungeon.hero, this);

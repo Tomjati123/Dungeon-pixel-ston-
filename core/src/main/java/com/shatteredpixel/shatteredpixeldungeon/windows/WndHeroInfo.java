@@ -76,6 +76,9 @@ public class WndHeroInfo extends WndTabbed {
 			case CLERIC:
 				tabIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_TOME, null);
 				break;
+			case BARBARIAN:
+				tabIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_HORN1, null);
+				break;
 		}
 
 		int finalHeight = MIN_HEIGHT;

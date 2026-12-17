@@ -533,6 +533,16 @@ public class Notes {
 	public static void reset() {
 		records = new ArrayList<>();
 	}
+
+	public static void clearLabyrinthNotes() {
+		if (records == null) return;
+		for (int i = records.size() - 1; i >= 0; i--) {
+			Record rec = records.get(i);
+			if (rec.depth() > 0 && !(rec instanceof CustomRecord)) {
+				records.remove(i);
+			}
+		}
+	}
 	
 	private static final String RECORDS	        = "records";
 	private static final String NEXT_CUSTOM_ID	= "next_custom_id";

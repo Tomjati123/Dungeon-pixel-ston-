@@ -329,10 +329,13 @@ public class HeroSelectScene extends PixelScene {
 			background.visible = false;
 
 			int btnWidth = HeroBtn.MIN_WIDTH;
+			if (btnWidth * heroBtns.size() > w) {
+				btnWidth = Math.max(16, (int)(w / heroBtns.size()));
+			}
 
 			float curX = insets.left + (w - btnWidth * heroBtns.size()) / 2f;
-			if (curX > 0) {
-				btnWidth += Math.min(curX / (heroBtns.size() / 2f), 15);
+			if (curX > insets.left) {
+				btnWidth += Math.min((curX - insets.left) / (heroBtns.size() / 2f), 15);
 				curX = insets.left + (w - btnWidth * heroBtns.size()) / 2f;
 			}
 			float curY = insets.top + h - HeroBtn.HEIGHT + 3;

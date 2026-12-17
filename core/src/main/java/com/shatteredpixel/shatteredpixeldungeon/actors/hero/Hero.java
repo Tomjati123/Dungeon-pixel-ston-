@@ -700,7 +700,7 @@ public class Hero extends Char {
 		if (relicDef > 0) {
 			dr += Random.NormalIntRange(0, relicDef);
 		} else if (relicDef < 0) {
-			dr = Math.max(0, dr + relicDef);
+			dr = Math.max(0, dr - Random.NormalIntRange(0, -relicDef));
 		}
 		
 		return dr;
@@ -742,20 +742,22 @@ public class Hero extends Char {
 			dmg = Math.round(dmg * (1.025f + .025f*pointsInTalent(Talent.WEAPON_RECHARGING)));
 		}
 
+		boolean isMelee = !(belongings.attackingWeapon() instanceof MissileWeapon);
+
 		HeroEssences essences = HeroEssences.peek(this);
 		if (essences != null) {
 			dmg += essences.bonusATK();
 		}
 
-		if (heroClass == HeroClass.BARBARIAN && HP <= HT * 0.60f) {
+		if (isMelee && heroClass == HeroClass.BARBARIAN && HP <= HT * 0.60f) {
 			dmg = Math.round(dmg * 1.20f);
 		}
 
-		if (buff(BarbarianTotem.Gigantification.class) != null) {
+		if (isMelee && buff(BarbarianTotem.Gigantification.class) != null) {
 			dmg = Math.round(dmg * 1.30f);
 		}
 
-		dmg = HeroNumberedItems.modifyDamageRoll(this, dmg);
+		dmg = HeroNumberedItems.modifyDamageRoll(this, dmg, isMelee);
 
 		if (dmg < 0) dmg = 0;
 		return dmg;
@@ -1649,12 +1651,14 @@ public class Hero extends Char {
 		default:
 		}
 
+		boolean isMelee = !(wep instanceof MissileWeapon);
+
 		HeroEssences essences = HeroEssences.peek(this);
 		if (essences != null) {
-			damage = essences.onAttackProc(this, enemy, damage);
+			damage = essences.onAttackProc(this, enemy, damage, isMelee);
 		}
 
-		damage = HeroNumberedItems.onAttackProc(this, enemy, damage);
+		damage = HeroNumberedItems.onAttackProc(this, enemy, damage, isMelee);
 		
 		return damage;
 	}

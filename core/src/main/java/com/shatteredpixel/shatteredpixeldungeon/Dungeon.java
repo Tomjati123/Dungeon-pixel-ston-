@@ -494,7 +494,13 @@ public class Dungeon {
 		}
 
 		labyrinthCycle++;
-		seed += 10007L;
+		if (daily) {
+			seed += 10007L;
+		} else {
+			seed = (seed + 10007L) % DungeonSeed.TOTAL_SEEDS;
+		}
+		Statistics.spawnersAlive = 0;
+		Notes.clearLabyrinthNotes();
 
 		Random.pushGenerator(seed + 1);
 			SpecialRoom.initForRun();
@@ -924,6 +930,7 @@ public class Dungeon {
 	
 	public static void preview( GamesInProgress.Info info, Bundle bundle ) {
 		info.depth = bundle.getInt( DEPTH );
+		info.branch = bundle.getInt( BRANCH );
 		info.version = bundle.getInt( VERSION );
 		info.challenges = bundle.getInt( CHALLENGES );
 		info.seed = bundle.getLong( SEED );

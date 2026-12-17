@@ -90,7 +90,7 @@
 
 | หมายเลข | ชื่อไอเทม | เกรด | ความสามารถหลัก / สกิลกดใช้ | ผลข้างเคียง | ราคาประมูล |
 | :---: | :--- | :---: | :--- | :--- | :---: |
-| `No. 9104` | Scavenger's Spyglass | Standard | ทอง `+25%`, อัตราดรอป Essence `×1.5` · *Scan Perimeter* (`Mind Vision`) | ไม่มี | `380g` |
+| `No. 9104` | Scavenger's Spyglass | Standard | ทองโบนัสต่อการฆ่า (`3 + 3×EXP`), อัตราดรอป Essence `×1.5` · *Scan Perimeter* (`Mind Vision`) | ไม่มี | `380g` |
 | `No. 8421` | Ironclad Dice | Standard | `+3 DEF, +3 ACC`, โอกาส 25% ตีแรง `+40%` | โอกาส 10% ตีเบา `-20%` | `360g` |
 | `No. 7730` | Salted Ration Flask | Standard | `+10 Max HP`, ฟื้น `+1 HP` อัตโนมัติทุก 25 เทิร์น | `-1 EVA` | `420g` |
 | `No. 6512` | Mimic's Fang | Standard | `+4 ATK, +10% DMG`, ฆ่ามอนฮีล `2 HP` + `10g` | โดนตีแรงขึ้น `+10%` | `460g` |

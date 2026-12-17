@@ -29,6 +29,7 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Button;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ExitButton;
@@ -256,7 +257,7 @@ public class StartScene extends PixelScene {
 					lastPlayed.text(Messages.get(StartScene.class, "months_ago", diff / (30L * 24 * 60 * 60_000)));
 				}
 				
-				depth.text(info.depth == 0 ? "T" : Integer.toString(info.depth));
+				depth.text(info.branch == RiftLevel.BRANCH ? "R" : (info.depth == 0 ? "T" : Integer.toString(info.depth)));
 				depth.measure();
 				
 				level.text(Integer.toString(info.level));
@@ -265,12 +266,16 @@ public class StartScene extends PixelScene {
 				if (info.challenges > 0){
 					name.hardlight(Window.TITLE_COLOR);
 					lastPlayed.hardlight(Window.TITLE_COLOR);
-					depth.hardlight(Window.TITLE_COLOR);
+					depth.hardlight(info.branch == RiftLevel.BRANCH ? 0xCC66FF : Window.TITLE_COLOR);
 					level.hardlight(Window.TITLE_COLOR);
 				} else {
 					name.resetColor();
 					lastPlayed.resetColor();
-					depth.resetColor();
+					if (info.branch == RiftLevel.BRANCH) {
+						depth.hardlight(0xCC66FF);
+					} else {
+						depth.resetColor();
+					}
 					level.resetColor();
 				}
 

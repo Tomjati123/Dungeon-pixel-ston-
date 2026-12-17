@@ -24,6 +24,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.WandmakerSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CurrencyIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndScrollableOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.audio.Sample;
@@ -165,9 +166,11 @@ public class TownGuildMaster extends NPC {
 			return;
 		}
 		int refDepth = Math.max(1, Statistics.deepestFloor);
-		NumberedItemType picked = NumberedItemType.rollUnspawnedForDepth(refDepth, refDepth >= 10);
+		boolean allowMythic = refDepth >= 10;
+		NumberedItemType picked = NumberedItemType.rollUnspawnedForDepth(refDepth, allowMythic);
 		if (picked == exclude) {
-			ArrayList<NumberedItemType> pool = NumberedItemType.unspawnedList(3);
+			int maxTier = allowMythic ? 3 : (refDepth >= 6 ? 2 : 1);
+			ArrayList<NumberedItemType> pool = NumberedItemType.unspawnedList(maxTier);
 			pool.remove(exclude);
 			if (!pool.isEmpty()) {
 				picked = com.watabou.utils.Random.element(pool);
@@ -285,7 +288,7 @@ public class TownGuildMaster extends NPC {
 		options[absorbed.size()] = "Cancel";
 
 		CurrencyIndicator.showGold = true;
-		GameScene.show(new WndOptions(
+		GameScene.show(new WndScrollableOptions(
 				sprite(),
 				"Essence Purification",
 				"Select an absorbed Essence to purge from your Soul Vessel (" + he.count() + "/" + he.maxSlots(Dungeon.hero) + " slots used).\n\n"
@@ -331,7 +334,7 @@ public class TownGuildMaster extends NPC {
 				"Advance Labyrinth Cycle?",
 				"Like the turning of the moon, a new Labyrinth Cycle (Cycle " + (Dungeon.labyrinthCycle + 1) + ") will completely reshape Floors 1 to 26 and open brand-new Dimensional Rifts with fresh monsters, bosses, and loot!\n\n"
 						+ "_Kept safely:_ Rafdonia Town, your Hero level, gear, Gold, Essences, Numbered Items, and items stored in Town.\n\n"
-						+ "_WARNING:_ Any items still lying on the floor inside the Labyrinth will be lost forever!",
+						+ "_WARNING:_ Any items still lying on the floor inside the Labyrinth (including unclaimed Numbered Items) will be lost forever, and per-run limited drops (Strength/Upgrade) do not reset!",
 				"Begin Cycle " + (Dungeon.labyrinthCycle + 1),
 				"Cancel"
 		) {

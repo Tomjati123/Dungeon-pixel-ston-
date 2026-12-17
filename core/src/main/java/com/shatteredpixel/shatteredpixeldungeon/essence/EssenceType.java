@@ -90,7 +90,7 @@ public enum EssenceType {
 	THIEF(
 			"Crazy Thief Essence", 8, ItemSpriteSheet.SHARD,
 			0, 2, 0, 0, 3, 0f,
-			"Mugger's Greed", "Slain enemies drop +25% bonus gold directly into your purse.",
+			"Mugger's Greed", "Slain enemies grant bonus gold (3 + 3x EXP) directly into your purse.",
 			"Shadow Dash", "Vanish into Invisibility for 5 turns.", 45
 	),
 
@@ -169,7 +169,7 @@ public enum EssenceType {
 			"Dwarf Golem Essence", 5, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			28, 0, 7, 0, 0, 0f,
 			"Living Stone", "Imparts immense vitality and rock-hard defense.",
-			"Gigantification", "Channel colossal strength: gain massive Shield, Barkskin, Bless, and Adrenaline for 10 turns!", 65
+			"Gigantification", "Grow to towering size for 10 turns: +30% melee damage, massive Shield, Barkskin, Bless, and Adrenaline!", 65
 	),
 
 	// ===== RANK 4 (Demon Halls Tier) =====
@@ -372,6 +372,18 @@ public enum EssenceType {
 				|| mob instanceof DM300
 				|| mob instanceof DwarfKing
 				|| mob instanceof YogDzewa;
+	}
+
+	public static boolean canDropModLoot(Mob mob) {
+		if (mob == null || mob instanceof NPC) return false;
+		if (mob.EXP > 0 || isBoss(mob)) return true;
+		return mob instanceof Mimic
+				|| mob instanceof Statue
+				|| mob instanceof Piranha
+				|| mob instanceof FetidRat
+				|| mob instanceof GreatCrab
+				|| mob instanceof GnollTrickster
+				|| mob instanceof YogFist;
 	}
 
 	public static float dropChanceFor(Mob mob) {

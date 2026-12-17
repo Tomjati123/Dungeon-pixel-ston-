@@ -36,7 +36,7 @@ public enum NumberedItemType {
 	NO_9104_SPYGLASS(
 			9104, "Scavenger's Spyglass", 1, ItemSpriteSheet.SPYGLASS, 0x44EE99,
 			0, 0, 0, 0, 0, 0, 0f, 0,
-			"+25% bonus gold from slain enemies and 1.5x Monster Essence drop rate.",
+			"Slain enemies grant bonus gold (3 + 3x EXP) and 1.5x Monster Essence drop rate.",
 			null,
 			"Scan Perimeter", "Gain Mind Vision for 6 turns, revealing all creatures on the floor.", 60,
 			140, 380

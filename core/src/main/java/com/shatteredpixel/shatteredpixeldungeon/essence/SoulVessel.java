@@ -14,7 +14,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
-import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndScrollableMessage;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndScrollableOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndTitledMessage;
 import com.watabou.noosa.Game;
 import com.watabou.utils.Callback;
@@ -126,7 +127,7 @@ public class SoulVessel extends Item {
 				}
 				options.add("Inspect All Absorbed Essences (" + all.size() + ")");
 
-				GameScene.show(new WndOptions(
+				GameScene.show(new WndScrollableOptions(
 						new ItemSprite(SoulVessel.this),
 						"Soul Vessel",
 						header,
@@ -171,7 +172,7 @@ public class SoulVessel extends Item {
 			sb.append("\n");
 		}
 
-		GameScene.show(new WndTitledMessage(
+		GameScene.show(new WndScrollableMessage(
 				new ItemSprite(this),
 				"Absorbed Monster Essences",
 				sb.toString().trim()

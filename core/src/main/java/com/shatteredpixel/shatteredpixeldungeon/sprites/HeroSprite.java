@@ -49,6 +49,7 @@ public class HeroSprite extends CharSprite {
 	
 	private Animation fly;
 	private Animation read;
+	private float lastHeroScale = 1f;
 
 	public HeroSprite() {
 		super();
@@ -167,8 +168,11 @@ public class HeroSprite extends CharSprite {
 			} else if (h.heroClass == HeroClass.BARBARIAN) {
 				targetScale = 1.12f;
 			}
-			origin.set(FRAME_WIDTH / 2f, FRAME_HEIGHT - 1f);
-			scale.set(targetScale);
+			if (targetScale != lastHeroScale) {
+				origin.set(FRAME_WIDTH / 2f, FRAME_HEIGHT - 1f);
+				scale.set(targetScale);
+				lastHeroScale = targetScale;
+			}
 		}
 		
 		super.update();

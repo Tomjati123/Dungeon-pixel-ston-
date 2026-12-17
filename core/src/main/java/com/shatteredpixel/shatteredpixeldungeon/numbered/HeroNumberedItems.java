@@ -36,8 +36,6 @@ import java.util.ArrayList;
 
 public final class HeroNumberedItems {
 
-	private static int flaskTurnCounter = 0;
-
 	private HeroNumberedItems() {
 	}
 
@@ -82,13 +80,15 @@ public final class HeroNumberedItems {
 	public static void tick(Hero hero) {
 		if (hero == null || !hero.isAlive() || hero.belongings == null) return;
 
-		boolean hasFlask = false;
+		NumberedItem attunedFlask = null;
 		boolean hasSundial = false;
 		boolean anyChanged = false;
 
 		for (Item item : hero.belongings.backpack) {
 			if (item instanceof NumberedItem) {
 				NumberedItem ni = (NumberedItem) item;
+				if (!ni.attuned) continue;
+
 				if (ni.cooldown > 0) {
 					ni.cooldown--;
 					anyChanged = true;
@@ -97,10 +97,8 @@ public final class HeroNumberedItems {
 					ni.cheatDeathCooldown--;
 					anyChanged = true;
 				}
-				if (ni.attuned) {
-					if (ni.relicType == NumberedItemType.NO_7730_SALT_FLASK) hasFlask = true;
-					if (ni.relicType == NumberedItemType.NO_0912_CHRONOS_SUNDIAL) hasSundial = true;
-				}
+				if (ni.relicType == NumberedItemType.NO_7730_SALT_FLASK) attunedFlask = ni;
+				if (ni.relicType == NumberedItemType.NO_0912_CHRONOS_SUNDIAL) hasSundial = true;
 			}
 		}
 
@@ -108,10 +106,10 @@ public final class HeroNumberedItems {
 			Item.updateQuickslot();
 		}
 
-		if (hasFlask && hero.HP < hero.HT) {
-			flaskTurnCounter++;
-			if (flaskTurnCounter >= 25) {
-				flaskTurnCounter = 0;
+		if (attunedFlask != null && hero.HP < hero.HT) {
+			attunedFlask.passiveCounter++;
+			if (attunedFlask.passiveCounter >= 25) {
+				attunedFlask.passiveCounter = 0;
 				hero.HP = Math.min(hero.HT, hero.HP + 1);
 			}
 		}
@@ -184,15 +182,19 @@ public final class HeroNumberedItems {
 	// ===== COMBAT HOOKS =====
 
 	public static int modifyDamageRoll(Hero hero, int dmg) {
+		return modifyDamageRoll(hero, dmg, true);
+	}
+
+	public static int modifyDamageRoll(Hero hero, int dmg, boolean isMelee) {
 		dmg += bonusATK(hero);
 
-		if (has(hero, NumberedItemType.NO_6512_MIMIC_FANG)) {
+		if (isMelee && has(hero, NumberedItemType.NO_6512_MIMIC_FANG)) {
 			dmg = Math.round(dmg * 1.10f);
 		}
-		if (has(hero, NumberedItemType.NO_0648_CALAMITY_CENSER)) {
+		if (isMelee && has(hero, NumberedItemType.NO_0648_CALAMITY_CENSER)) {
 			dmg = Math.round(dmg * 1.15f);
 		}
-		if (has(hero, NumberedItemType.NO_3715_BERSERKER_SKULL) && hero.HT > 0) {
+		if (isMelee && has(hero, NumberedItemType.NO_3715_BERSERKER_SKULL) && hero.HT > 0) {
 			float missingRatio = Math.max(0f, Math.min(1f, (hero.HT - hero.HP) / (float) hero.HT));
 			dmg = Math.round(dmg * (1f + 0.50f * missingRatio));
 		}
@@ -209,15 +211,19 @@ public final class HeroNumberedItems {
 	}
 
 	public static int onAttackProc(Hero hero, Char enemy, int damage) {
+		return onAttackProc(hero, enemy, damage, true);
+	}
+
+	public static int onAttackProc(Hero hero, Char enemy, int damage, boolean isMelee) {
 		if (enemy == null || !enemy.isAlive()) return damage;
 
-		if (has(hero, NumberedItemType.NO_4880_BLOOD_VIAL) && damage > 0 && hero.HP < hero.HT) {
+		if (isMelee && has(hero, NumberedItemType.NO_4880_BLOOD_VIAL) && damage > 0 && hero.HP < hero.HT) {
 			int heal = Math.max(1, Math.round(damage * 0.12f));
 			hero.HP = Math.min(hero.HT, hero.HP + heal);
 			if (hero.sprite != null) hero.sprite.showStatus(CharSprite.POSITIVE, "+" + heal);
 		}
 
-		if (has(hero, NumberedItemType.NO_0648_CALAMITY_CENSER) && Random.Float() < 0.30f) {
+		if (enemy.isAlive() && has(hero, NumberedItemType.NO_0648_CALAMITY_CENSER) && Random.Float() < 0.30f) {
 			switch (Random.Int(5)) {
 				case 0: Buff.affect(enemy, Burning.class).reignite(enemy); break;
 				case 1: Buff.affect(enemy, Poison.class).set(5f); break;

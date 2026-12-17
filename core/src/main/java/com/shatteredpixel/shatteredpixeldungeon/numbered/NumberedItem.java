@@ -30,6 +30,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -49,11 +50,13 @@ public class NumberedItem extends Item {
 	public boolean attuned = false;
 	public int cooldown = 0;
 	public int cheatDeathCooldown = 0;
+	public int passiveCounter = 0;
 
 	private static final String RELIC_TYPE = "relic_type";
 	private static final String ATTUNED = "attuned";
 	private static final String COOLDOWN = "cooldown";
 	private static final String CHEAT_CD = "cheat_death_cd";
+	private static final String PASSIVE_COUNTER = "passive_counter";
 
 	public NumberedItem() {
 		this(NumberedItemType.NO_9104_SPYGLASS);
@@ -173,7 +176,7 @@ public class NumberedItem extends Item {
 			}
 			attuned = true;
 			refreshDefaultAction();
-			hero.updateHT(true);
+			hero.updateHT(false);
 			hero.sprite.emitter().burst(Speck.factory(Speck.STAR), 8);
 			Sample.INSTANCE.play(Assets.Sounds.EVOKE);
 			updateQuickslot();
@@ -181,6 +184,15 @@ public class NumberedItem extends Item {
 			hero.spendAndNext(Actor.TICK);
 		} else if (AC_UNATTUNE.equals(action)) {
 			if (!attuned) return;
+			if (relicType.extraEssenceSlots > 0) {
+				HeroEssences he = HeroEssences.peek(hero);
+				int newMax = he != null ? he.maxSlots(hero) - relicType.extraEssenceSlots : 0;
+				if (he != null && he.count() > newMax) {
+					GLog.w("Cannot unattune " + relicType.fullTitle() + " while holding "
+							+ he.count() + "/" + newMax + " Essences! Purify an Essence in Rafdonia first.");
+					return;
+				}
+			}
 			attuned = false;
 			refreshDefaultAction();
 			hero.updateHT(false);
@@ -260,8 +272,10 @@ public class NumberedItem extends Item {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]) {
 						m.damage(Random.NormalIntRange(18 + lvl, 24 + 2 * lvl), hero);
-						Buff.prolong(m, Vulnerable.class, 8f);
-						Buff.prolong(m, Weakness.class, 8f);
+						if (m.isAlive()) {
+							Buff.prolong(m, Vulnerable.class, 8f);
+							Buff.prolong(m, Weakness.class, 8f);
+						}
 					}
 				}
 				GLog.p(relicType.code() + " Calamity Burst! Ruinous smoke engulfs every foe in sight!");
@@ -273,7 +287,9 @@ public class NumberedItem extends Item {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.distance(hero.pos, m.pos) <= 2) {
 						m.damage(Random.NormalIntRange(15 + lvl, 22 + 2 * lvl), hero);
-						Buff.prolong(m, Paralysis.class, 3f);
+						if (m.isAlive()) {
+							Buff.prolong(m, Paralysis.class, 3f);
+						}
 					}
 				}
 				GLog.p(relicType.code() + " Earthshaker Slam! Shockwaves shatter and stun nearby foes!");
@@ -310,6 +326,7 @@ public class NumberedItem extends Item {
 		bundle.put(ATTUNED, attuned);
 		bundle.put(COOLDOWN, cooldown);
 		bundle.put(CHEAT_CD, cheatDeathCooldown);
+		bundle.put(PASSIVE_COUNTER, passiveCounter);
 	}
 
 	@Override
@@ -325,6 +342,7 @@ public class NumberedItem extends Item {
 		attuned = bundle.getBoolean(ATTUNED);
 		cooldown = bundle.getInt(COOLDOWN);
 		cheatDeathCooldown = bundle.getInt(CHEAT_CD);
+		passiveCounter = bundle.getInt(PASSIVE_COUNTER);
 		image = relicType.spriteIcon;
 		refreshDefaultAction();
 	}

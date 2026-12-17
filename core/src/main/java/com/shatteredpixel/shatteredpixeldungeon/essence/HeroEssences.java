@@ -221,21 +221,33 @@ public class HeroEssences extends Buff {
 	// ===== COMBAT PROCS =====
 
 	public int onAttackProc(Hero hero, Char enemy, int damage) {
+		return onAttackProc(hero, enemy, damage, true);
+	}
+
+	public int onAttackProc(Hero hero, Char enemy, int damage, boolean isMelee) {
 		if (enemy == null || !enemy.isAlive()) return damage;
 
-		// Gnoll: +15% dmg vs wounded enemies (<50% HP)
-		if (has(EssenceType.GNOLL) && enemy.HP < enemy.HT / 2) {
+		// Gnoll: +15% melee dmg vs wounded enemies (<50% HP)
+		if (isMelee && has(EssenceType.GNOLL) && enemy.HP < enemy.HT / 2) {
 			damage = Math.round(damage * 1.15f);
 		}
 
-		// Brute: +30% dmg when hero <40% HP
-		if (has(EssenceType.BRUTE) && hero.HP <= hero.HT * 0.40f) {
+		// Brute: +30% melee dmg when hero <=40% HP
+		if (isMelee && has(EssenceType.BRUTE) && hero.HP <= hero.HT * 0.40f) {
 			damage = Math.round(damage * 1.30f);
 		}
 
-		// Slime: 20% Ooze
-		if (has(EssenceType.SLIME) && Random.Float() < 0.20f) {
-			Buff.affect(enemy, Ooze.class).set(Ooze.DURATION);
+		// Bat: 15% melee lifesteal
+		if (isMelee && has(EssenceType.BAT) && damage > 0 && hero.HP < hero.HT) {
+			int heal = Math.max(1, Math.round(damage * 0.15f));
+			hero.HP = Math.min(hero.HT, hero.HP + heal);
+			if (hero.sprite != null) hero.sprite.showStatus(CharSprite.POSITIVE, "+" + heal);
+		}
+
+		// Yog Sovereign: 15% heal
+		if (has(EssenceType.YOG) && damage > 0 && hero.HP < hero.HT) {
+			int heal = Math.max(1, Math.round(damage * 0.15f));
+			hero.HP = Math.min(hero.HT, hero.HP + heal);
 		}
 
 		// DM100: 20% Lightning zap
@@ -246,13 +258,12 @@ public class HeroEssences extends Buff {
 				hero.sprite.parent.add(new Lightning(hero.pos, enemy.pos, null));
 			}
 			Sample.INSTANCE.play(Assets.Sounds.LIGHTNING, 0.7f);
+			if (!enemy.isAlive()) return damage;
 		}
 
-		// Bat: 15% lifesteal
-		if (has(EssenceType.BAT) && damage > 0 && hero.HP < hero.HT) {
-			int heal = Math.max(1, Math.round(damage * 0.15f));
-			hero.HP = Math.min(hero.HT, hero.HP + heal);
-			if (hero.sprite != null) hero.sprite.showStatus(CharSprite.POSITIVE, "+" + heal);
+		// Slime: 20% Ooze
+		if (has(EssenceType.SLIME) && Random.Float() < 0.20f) {
+			Buff.affect(enemy, Ooze.class).set(Ooze.DURATION);
 		}
 
 		// Shaman: 20% Weakness or Vulnerable
@@ -292,18 +303,12 @@ public class HeroEssences extends Buff {
 			Buff.affect(enemy, Ooze.class).set(Ooze.DURATION);
 		}
 
-		// Yog Sovereign: 15% heal + random affliction
-		if (has(EssenceType.YOG) && damage > 0) {
-			if (hero.HP < hero.HT) {
-				int heal = Math.max(1, Math.round(damage * 0.15f));
-				hero.HP = Math.min(hero.HT, hero.HP + heal);
-			}
-			if (Random.Float() < 0.35f) {
-				switch (Random.Int(3)) {
-					case 0: Buff.affect(enemy, Burning.class).reignite(enemy); break;
-					case 1: Buff.affect(enemy, Poison.class).set(6f); break;
-					default: Buff.affect(enemy, Ooze.class).set(Ooze.DURATION); break;
-				}
+		// Yog Sovereign: random affliction
+		if (has(EssenceType.YOG) && damage > 0 && Random.Float() < 0.35f) {
+			switch (Random.Int(3)) {
+				case 0: Buff.affect(enemy, Burning.class).reignite(enemy); break;
+				case 1: Buff.affect(enemy, Poison.class).set(6f); break;
+				default: Buff.affect(enemy, Ooze.class).set(Ooze.DURATION); break;
 			}
 		}
 
@@ -404,7 +409,7 @@ public class HeroEssences extends Buff {
 							&& Dungeon.level.distance(hero.pos, m.pos) <= 4) {
 						Buff.prolong(m, Cripple.class, 6f);
 						Buff.prolong(m, Weakness.class, 8f);
-						m.sprite.emitter().burst(Speck.factory(Speck.SMOKE), 4);
+						if (m.sprite != null) m.sprite.emitter().burst(Speck.factory(Speck.SMOKE), 4);
 					}
 				}
 				GLog.p("Iron Chains! Nearby foes are bound and weakened!");
@@ -431,14 +436,20 @@ public class HeroEssences extends Buff {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]
 							&& Dungeon.level.distance(hero.pos, m.pos) <= 3) {
 						m.damage(Random.NormalIntRange(12 + lvl, 18 + 2 * lvl), hero);
-						Buff.affect(m, Burning.class).reignite(m);
-						Buff.prolong(m, Chill.class, 4f);
+						if (m.isAlive()) {
+							if (Dungeon.level.water[m.pos] || m.isImmune(Burning.class) || Random.Int(2) == 0) {
+								Buff.prolong(m, Chill.class, 5f);
+							} else {
+								Buff.affect(m, Burning.class).reignite(m);
+							}
+						}
 					}
 				}
 				GLog.p("Elemental Nova! Fire and frost engulf nearby enemies!");
 				break;
 
 			case GOLEM:
+				Buff.prolong(hero, BarbarianTotem.Gigantification.class, 10f);
 				Buff.affect(hero, Barrier.class).incShield(20 + 2 * lvl);
 				Barkskin.conditionallyAppend(hero, 8 + lvl / 2, 2);
 				Buff.prolong(hero, Bless.class, 10f);
@@ -446,7 +457,7 @@ public class HeroEssences extends Buff {
 				hero.sprite.showStatus(CharSprite.POSITIVE, "GIGANTIFICATION!");
 				hero.sprite.emitter().burst(Speck.factory(Speck.ROCK), 12);
 				Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-				GLog.p("GIGANTIFICATION! Your frame swells with unstoppable titan might!");
+				GLog.p("GIGANTIFICATION! Your frame swells with unstoppable titan might (+30% melee damage, Shield, Barkskin, Bless, Adrenaline)!");
 				break;
 
 			case SUCCUBUS:
@@ -464,7 +475,7 @@ public class HeroEssences extends Buff {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]
 							&& Dungeon.level.distance(hero.pos, m.pos) <= 5) {
 						m.damage(Random.NormalIntRange(18 + lvl, 26 + 2 * lvl), hero);
-						m.sprite.emitter().burst(ShadowParticle.CURSE, 8);
+						if (m.sprite != null) m.sprite.emitter().burst(ShadowParticle.CURSE, 8);
 					}
 				}
 				GLog.p("Disintegration Ray! Beams of lethal violet light pierce your foes!");
@@ -476,7 +487,9 @@ public class HeroEssences extends Buff {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.distance(hero.pos, m.pos) <= 2) {
 						m.damage(Random.NormalIntRange(12 + lvl, 18 + 2 * lvl), hero);
-						Buff.affect(m, Ooze.class).set(Ooze.DURATION);
+						if (m.isAlive()) {
+							Buff.affect(m, Ooze.class).set(Ooze.DURATION);
+						}
 					}
 				}
 				GLog.p("Caustic Surge! Corrosive sludge splashes over surrounding enemies!");
@@ -504,8 +517,10 @@ public class HeroEssences extends Buff {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]) {
 						m.damage(Random.NormalIntRange(16 + lvl, 24 + 2 * lvl), hero);
-						Buff.affect(m, Terror.class, 6f).object = hero.id();
-						Buff.prolong(m, Weakness.class, 8f);
+						if (m.isAlive()) {
+							Buff.affect(m, Terror.class, 6f).object = hero.id();
+							Buff.prolong(m, Weakness.class, 8f);
+						}
 					}
 				}
 				GLog.p("Royal Decree! Your sovereign command crushes all enemies in sight!");
@@ -517,7 +532,7 @@ public class HeroEssences extends Buff {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]) {
 						m.damage(Random.NormalIntRange(35 + 2 * lvl, 45 + 3 * lvl), hero);
-						m.sprite.emitter().burst(ShadowParticle.CURSE, 10);
+						if (m.sprite != null) m.sprite.emitter().burst(ShadowParticle.CURSE, 10);
 					}
 				}
 				GLog.p("CATACLYSM! Old God power devastates every enemy in view!");
