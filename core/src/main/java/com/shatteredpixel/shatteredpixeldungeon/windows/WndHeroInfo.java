@@ -207,6 +207,12 @@ public class WndHeroInfo extends WndTabbed {
 							new ItemSprite(ItemSpriteSheet.CUDGEL),
 							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 					break;
+				case BARBARIAN:
+					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.ARTIFACT_HORN1),
+							new ItemSprite(ItemSpriteSheet.HAND_AXE),
+							new ItemSprite(ItemSpriteSheet.GREATAXE),
+							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
+					break;
 			}
 			for (Image im : icons) {
 				add(im);

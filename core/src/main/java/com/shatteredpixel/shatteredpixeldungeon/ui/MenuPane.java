@@ -24,6 +24,7 @@ package com.shatteredpixel.shatteredpixeldungeon.ui;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -88,8 +89,9 @@ public class MenuPane extends Component {
 		depthIcon = Icons.get(Dungeon.level.feeling);
 		add(depthIcon);
 
-		depthText = new BitmapText( Integer.toString( Dungeon.depth ), PixelScene.pixelFont);
-		depthText.hardlight( 0xCACFC2 );
+		String depthLabel = Dungeon.branch == RiftLevel.BRANCH ? "R" : (Dungeon.depth == 0 ? "T" : Integer.toString( Dungeon.depth ));
+		depthText = new BitmapText( depthLabel, PixelScene.pixelFont);
+		depthText.hardlight( Dungeon.branch == RiftLevel.BRANCH ? 0xCC66FF : 0xCACFC2 );
 		depthText.measure();
 		add( depthText );
 

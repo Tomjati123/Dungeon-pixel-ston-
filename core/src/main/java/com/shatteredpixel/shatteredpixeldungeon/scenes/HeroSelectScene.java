@@ -262,6 +262,9 @@ public class HeroSelectScene extends PixelScene {
 			}
 
 			int cols = (int)Math.ceil(heroBtns.size()/2f);
+			if (btnWidth * cols + (cols - 1) > leftArea - 4) {
+				btnWidth = Math.max(HeroBtn.MIN_WIDTH, (int)((leftArea - 4 - (cols - 1)) / cols));
+			}
 			float curX = insets.left + (leftArea - btnWidth * cols + (cols-1))/2f;
 			float curY = title.bottom() + uiSpacing;
 

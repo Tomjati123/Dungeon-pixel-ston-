@@ -102,13 +102,16 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.CustomTilemap;
+import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.BArray;
 import com.watabou.utils.Bundlable;
 import com.watabou.utils.Bundle;
+import com.watabou.utils.Callback;
 import com.watabou.utils.GameMath;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.Point;
@@ -222,7 +225,7 @@ public abstract class Level implements Bundlable {
 		Random.pushGenerator( Dungeon.seedCurDepth() );
 
 		//TODO maybe just make this part of RegularLevel?
-		if (!Dungeon.bossLevel() && Dungeon.branch == 0) {
+		if (!Dungeon.bossLevel() && Dungeon.branch == 0 && Dungeon.depth > 0) {
 
 			addItemToSpawn(Generator.random(Generator.Category.FOOD));
 
@@ -321,6 +324,10 @@ public abstract class Level implements Bundlable {
 		
 		createMobs();
 		createItems();
+
+		if (this instanceof RegularLevel) {
+			((RegularLevel) this).trySpawnDimensionalRift();
+		}
 
 		Random.popGenerator();
 	}
@@ -599,6 +606,37 @@ public abstract class Level implements Bundlable {
 			return false;
 		}
 
+		if (transition.type == LevelTransition.Type.BRANCH_EXIT && transition.destBranch == RiftLevel.BRANCH) {
+			final LevelTransition riftTransition = transition;
+			Game.runOnRenderThread(new Callback() {
+				@Override
+				public void call() {
+					GameScene.show(new WndOptions(
+							Icons.get(Icons.WARNING),
+							"Dimensional Rift (Floor " + Dungeon.depth + ")",
+							"A volatile tear in space-time crackles before you!\n\n"
+									+ "Inside awaits a Rift Realm (Crimson, Azure Crystal, or Golden Vault) filled with empowered enemies and a Champion Rift Guardian.\n\n"
+									+ "_-_ Essence Drops: _3x_ (15% normal, 100% Champions)\n"
+									+ "_-_ Numbered Items: _5x_ + North Vault Chest (40-65% chance!)\n"
+									+ "_-_ You may retreat through the South Return Rift at any time.",
+							"Step Into the Rift",
+							"Stay Back"
+					) {
+						@Override
+						protected void onSelect(int index) {
+							if (index == 0) {
+								beforeTransition();
+								InterlevelScene.curTransition = riftTransition;
+								InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
+								Game.switchScene(InterlevelScene.class);
+							}
+						}
+					});
+				}
+			});
+			return false;
+		}
+
 		beforeTransition();
 		InterlevelScene.curTransition = transition;
 		if (transition.type == LevelTransition.Type.REGULAR_EXIT
@@ -700,6 +738,11 @@ public abstract class Level implements Bundlable {
 				if (i >= width() && water[i-width()]) {
 					visuals.add( new FlowParticle.Flow( i - width() ) );
 				}
+			}
+		}
+		for (LevelTransition t : transitions) {
+			if (t.type == LevelTransition.Type.BRANCH_EXIT && t.destBranch == RiftLevel.BRANCH) {
+				visuals.add(new RiftLevel.RiftPortalEmitter(t.cell()));
 			}
 		}
 		return visuals;

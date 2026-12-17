@@ -71,6 +71,7 @@ public class VaultMirror extends NPC {
 		Random.pushGenerator(Random.Long());
 			switch (cls) {
 				case WARRIOR:
+				case BARBARIAN:
 					reward = new BrokenSeal().upgrade().identify(false);
 					((BrokenSeal)reward).setGlyph(Armor.Glyph.random());
 					break;
@@ -109,6 +110,7 @@ public class VaultMirror extends NPC {
 						String sceneText = Messages.get(VaultMirror.class, "approach") + "\n\n";
 						switch (((Hero) c).heroClass){
 							case WARRIOR:
+							case BARBARIAN:
 								sceneText += Messages.get(VaultMirror.class, "scene_warrior");
 								break;
 							case MAGE:

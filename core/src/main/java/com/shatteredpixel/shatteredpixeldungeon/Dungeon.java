@@ -43,6 +43,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Blacksmith;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Ghost;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
@@ -67,8 +70,10 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.PrisonLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.SewerLevel;
+import com.shatteredpixel.shatteredpixeldungeon.levels.TownLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
@@ -78,6 +83,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
+import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndResurrect;
 import com.watabou.noosa.Game;
 import com.watabou.utils.BArray;
@@ -198,6 +204,7 @@ public class Dungeon {
 
 	public static int gold;
 	public static int energy;
+	public static int labyrinthCycle = 1;
 	
 	public static HashSet<Integer> chapters;
 
@@ -260,16 +267,18 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 		
-		depth = 1;
+		depth = 0;
 		branch = 0;
 		generatedLevels.clear();
 
 		gold = 0;
 		energy = 0;
+		labyrinthCycle = 1;
 
 		droppedItems = new SparseArray<>();
 
 		LimitedDrops.reset();
+		NumberedItemType.resetRun();
 		
 		chapters = new HashSet<>();
 		
@@ -302,6 +311,9 @@ public class Dungeon {
 		Level level;
 		if (branch == 0) {
 			switch (depth) {
+				case 0:
+					level = new TownLevel();
+					break;
 				case 1:
 				case 2:
 				case 3:
@@ -370,6 +382,8 @@ public class Dungeon {
 				default:
 					level = new DeadEndLevel();
 			}
+		} else if (branch == RiftLevel.BRANCH) {
+			level = new RiftLevel();
 		} else {
 			level = new DeadEndLevel();
 		}
@@ -455,10 +469,43 @@ public class Dungeon {
 	public static boolean interfloorTeleportAllowed(){
 		if (Dungeon.level.locked
 				|| Dungeon.level instanceof MiningLevel || Dungeon.level instanceof VaultLevel
+				|| Dungeon.level instanceof RiftLevel
 				|| (Dungeon.hero != null && Dungeon.hero.belongings.getItem(Amulet.class) != null)){
 			return false;
 		}
 		return true;
+	}
+
+	public static void resetLabyrinth() {
+		ArrayList<Integer> kept = new ArrayList<>();
+		for (Integer key : generatedLevels) {
+			int d = key % 1000;
+			int b = key / 1000;
+			if (d == 0 && b == 0) {
+				kept.add(key);
+			} else {
+				FileUtils.deleteFile(GamesInProgress.depthFile(GamesInProgress.curSlot, d, b));
+			}
+		}
+		generatedLevels.clear();
+		generatedLevels.addAll(kept);
+		if (droppedItems != null) {
+			droppedItems.clear();
+		}
+
+		labyrinthCycle++;
+		seed += 10007L;
+
+		Random.pushGenerator(seed + 1);
+			SpecialRoom.initForRun();
+			SecretRoom.initForRun();
+		Random.popGenerator();
+
+		try {
+			saveAll();
+		} catch (IOException e) {
+			ShatteredPixelDungeon.reportException(e);
+		}
 	}
 	
 	public static void switchLevel( final Level level, int pos ) {
@@ -479,6 +526,11 @@ public class Dungeon {
 		
 		Dungeon.level = level;
 		hero.pos = pos;
+
+		if (hero.belongings.getItem(SoulVessel.class) == null) {
+			new SoulVessel().collect();
+		}
+		HeroEssences.get(hero);
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();
@@ -508,6 +560,17 @@ public class Dungeon {
 		hero.curAction = hero.lastAction = null;
 
 		observe();
+		if (level instanceof RiftLevel) {
+			RiftLevel rl = (RiftLevel) level;
+			GLog.w("Entered " + rl.theme.title + " (Floor " + depth + ")! Essence drops 3x, Numbered Item drops 5x. Claim the North Vault Chest!");
+		} else if (branch == 0 && depth > 0) {
+			for (LevelTransition t : level.transitions) {
+				if (t.type == LevelTransition.Type.BRANCH_EXIT && t.destBranch == RiftLevel.BRANCH) {
+					GLog.w("Space trembles on this floor... A glowing violet Dimensional Rift has opened!");
+					break;
+				}
+			}
+		}
 		try {
 			saveAll();
 		} catch (IOException e) {
@@ -650,6 +713,7 @@ public class Dungeon {
 			Bundle limDrops = new Bundle();
 			LimitedDrops.store( limDrops );
 			bundle.put ( LIMDROPS, limDrops );
+			NumberedItemType.storeInBundle( bundle );
 			
 			int count = 0;
 			int ids[] = new int[chapters.size()];
@@ -677,6 +741,7 @@ public class Dungeon {
 				bundleArr[i] = generatedLevels.get(i);
 			}
 			bundle.put( GENERATED_LEVELS, bundleArr);
+			bundle.put( "labyrinth_cycle", labyrinthCycle );
 			
 			Scroll.save( bundle );
 			Potion.save( bundle );
@@ -754,6 +819,7 @@ public class Dungeon {
 		if (fullLoad) {
 			
 			LimitedDrops.restore( bundle.getBundle(LIMDROPS) );
+			NumberedItemType.restoreFromBundle( bundle );
 
 			chapters = new HashSet<>();
 			int ids[] = bundle.getIntArray( CHAPTERS );
@@ -783,6 +849,7 @@ public class Dungeon {
 			for (int i : bundle.getIntArray(GENERATED_LEVELS)){
 				generatedLevels.add(i);
 			}
+			labyrinthCycle = bundle.contains( "labyrinth_cycle" ) ? bundle.getInt( "labyrinth_cycle" ) : 1;
 
 			droppedItems = new SparseArray<>();
 			for (int i=1; i <= 26; i++) {

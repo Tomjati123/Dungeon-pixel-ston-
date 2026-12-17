@@ -121,6 +121,64 @@ public abstract class RegularLevel extends Level {
 		return painter().paint(this, rooms);
 		
 	}
+
+	public void trySpawnDimensionalRift() {
+		if (Dungeon.branch != 0 || Dungeon.depth < 1 || Dungeon.depth > 24 || Dungeon.bossLevel()) {
+			return;
+		}
+		if (getTransition(com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT) != null) {
+			return;
+		}
+
+		Random.pushGenerator(Random.Long());
+		try {
+			// Guaranteed Rift on Floor 2 so explorers encounter one early, 30% chance on other floors
+			if (Dungeon.depth != 2 && Random.Float() >= 0.30f) {
+				return;
+			}
+
+			ArrayList<StandardRoom> candidates = new ArrayList<>();
+			for (Room r : rooms) {
+				if (r instanceof StandardRoom && r != roomEntrance && r != roomExit) {
+					candidates.add((StandardRoom) r);
+				}
+			}
+			Random.shuffle(candidates);
+
+			for (StandardRoom r : candidates) {
+				for (int tries = 0; tries < 40; tries++) {
+					int cell = pointToCell(r.random(1));
+					if (map[cell] != Terrain.EMPTY) continue;
+					if (heaps.get(cell) != null || findMob(cell) != null || getTransition(cell) != null) continue;
+					if (traps.get(cell) != null || plants.get(cell) != null) continue;
+
+					boolean nearDoor = false;
+					for (int n : PathFinder.NEIGHBOURS8) {
+						int t = map[cell + n];
+						if (t == Terrain.DOOR || t == Terrain.OPEN_DOOR || t == Terrain.LOCKED_DOOR || t == Terrain.SECRET_DOOR) {
+							nearDoor = true;
+							break;
+						}
+					}
+					if (nearDoor) continue;
+
+					map[cell] = Terrain.EXIT;
+					updateCellFlags(cell);
+					transitions.add(new com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition(
+							this,
+							cell,
+							com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_EXIT,
+							Dungeon.depth,
+							RiftLevel.BRANCH,
+							com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition.Type.BRANCH_ENTRANCE
+					));
+					return;
+				}
+			}
+		} finally {
+			Random.popGenerator();
+		}
+	}
 	
 	protected ArrayList<Room> initRooms() {
 		ArrayList<Room> initRooms = new ArrayList<>();

@@ -158,6 +158,7 @@ public class Wandmaker extends NPC {
 			String msg2 = "";
 			switch(Dungeon.hero.heroClass){
 				case WARRIOR:
+				case BARBARIAN:
 					msg1 += Messages.get(this, "intro_warrior");
 					break;
 				case ROGUE:

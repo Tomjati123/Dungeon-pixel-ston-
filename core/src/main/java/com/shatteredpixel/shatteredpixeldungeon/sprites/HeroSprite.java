@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HeroDisguise;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.watabou.gltextures.SmartTexture;
 import com.watabou.gltextures.TextureCache;
@@ -157,6 +158,18 @@ public class HeroSprite extends CharSprite {
 	@Override
 	public void update() {
 		sleeping = ch.isAlive() && ((Hero)ch).resting;
+
+		if (ch instanceof Hero) {
+			Hero h = (Hero) ch;
+			float targetScale = 1f;
+			if (h.buff(BarbarianTotem.Gigantification.class) != null) {
+				targetScale = 1.35f;
+			} else if (h.heroClass == HeroClass.BARBARIAN) {
+				targetScale = 1.12f;
+			}
+			origin.set(FRAME_WIDTH / 2f, FRAME_HEIGHT - 1f);
+			scale.set(targetScale);
+		}
 		
 		super.update();
 	}

@@ -25,6 +25,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
@@ -46,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.rogue.Smok
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Endure;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.HeroicLeap;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.warrior.Shockwave;
+import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
 import com.shatteredpixel.shatteredpixeldungeon.items.BrokenSeal;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
@@ -69,6 +72,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurs
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfMagicMissile;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.SpiritBow;
+import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.BarbarianAxe;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Cudgel;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Dagger;
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee.Gloves;
@@ -89,7 +93,8 @@ public enum HeroClass {
 	ROGUE( HeroSubClass.ASSASSIN, HeroSubClass.FREERUNNER ),
 	HUNTRESS( HeroSubClass.SNIPER, HeroSubClass.WARDEN ),
 	DUELIST( HeroSubClass.CHAMPION, HeroSubClass.MONK ),
-	CLERIC( HeroSubClass.PRIEST, HeroSubClass.PALADIN );
+	CLERIC( HeroSubClass.PRIEST, HeroSubClass.PALADIN ),
+	BARBARIAN( HeroSubClass.BERSERKER, HeroSubClass.GLADIATOR );
 
 	private HeroSubClass[] subClasses;
 
@@ -113,6 +118,9 @@ public enum HeroClass {
 
 		Waterskin waterskin = new Waterskin();
 		waterskin.collect();
+
+		SoulVessel soulVessel = new SoulVessel();
+		soulVessel.collect();
 
 		new ScrollOfIdentify().identify();
 
@@ -140,6 +148,10 @@ public enum HeroClass {
 			case CLERIC:
 				initCleric( hero );
 				break;
+
+			case BARBARIAN:
+				initBarbarian( hero );
+				break;
 		}
 
 		if (SPDSettings.quickslotWaterskin()) {
@@ -148,6 +160,13 @@ public enum HeroClass {
 					Dungeon.quickslot.setSlot(s, waterskin);
 					break;
 				}
+			}
+		}
+
+		for (int s = 0; s < QuickSlot.SIZE; s++) {
+			if (Dungeon.quickslot.getItem(s) == null) {
+				Dungeon.quickslot.setSlot(s, soulVessel);
+				break;
 			}
 		}
 
@@ -167,6 +186,8 @@ public enum HeroClass {
 				return Badges.Badge.MASTERY_DUELIST;
 			case CLERIC:
 				return Badges.Badge.MASTERY_CLERIC;
+			case BARBARIAN:
+				return Badges.Badge.MASTERY_BARBARIAN;
 		}
 		return null;
 	}
@@ -260,6 +281,30 @@ public enum HeroClass {
 		new ScrollOfRemoveCurse().identify();
 	}
 
+	private static void initBarbarian( Hero hero ) {
+
+		hero.STR = 11;
+		hero.HTBoost += 10;
+		hero.updateHT( true );
+		hero.HP = hero.HT;
+
+		(hero.belongings.weapon = new BarbarianAxe()).identify();
+
+		BarbarianTotem totem = new BarbarianTotem();
+		totem.identify().collect();
+
+		ThrowingStone stones = new ThrowingStone();
+		stones.identify().collect();
+
+		HeroEssences.get( hero );
+
+		Dungeon.quickslot.setSlot(0, totem);
+		Dungeon.quickslot.setSlot(1, stones);
+
+		new PotionOfStrength().identify();
+		new ScrollOfRage().identify();
+	}
+
 	public String title() {
 		return Messages.get(HeroClass.class, name());
 	}
@@ -278,7 +323,7 @@ public enum HeroClass {
 
 	public ArmorAbility[] armorAbilities(){
 		switch (this) {
-			case WARRIOR: default:
+			case WARRIOR: case BARBARIAN: default:
 				return new ArmorAbility[]{new HeroicLeap(), new Shockwave(), new Endure()};
 			case MAGE:
 				return new ArmorAbility[]{new ElementalBlast(), new WildMagic(), new WarpBeacon()};
@@ -307,6 +352,8 @@ public enum HeroClass {
 				return Assets.Sprites.DUELIST;
 			case CLERIC:
 				return Assets.Sprites.CLERIC;
+			case BARBARIAN:
+				return Assets.Sprites.BARBARIAN;
 		}
 	}
 
@@ -324,6 +371,8 @@ public enum HeroClass {
 				return Assets.Splashes.DUELIST;
 			case CLERIC:
 				return Assets.Splashes.CLERIC;
+			case BARBARIAN:
+				return Assets.Splashes.BARBARIAN;
 		}
 	}
 	
@@ -332,7 +381,7 @@ public enum HeroClass {
 		if (DeviceCompat.isDebug()) return true;
 
 		switch (this){
-			case WARRIOR: default:
+			case WARRIOR: case BARBARIAN: default:
 				return true;
 			case MAGE:
 				return Badges.isUnlocked(Badges.Badge.UNLOCK_MAGE);

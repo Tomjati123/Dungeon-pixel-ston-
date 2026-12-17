@@ -26,6 +26,14 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
+import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
+import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
+import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
+import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem;
+import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Adrenaline;
@@ -1036,6 +1044,54 @@ public abstract class Mob extends Char {
 
 			rollToDropLoot();
 
+			if (Dungeon.hero != null && Dungeon.hero.isAlive()) {
+				HeroEssences he = HeroEssences.peek(Dungeon.hero);
+				if (he != null) {
+					he.onEnemyKill(Dungeon.hero, this);
+				}
+
+				HeroNumberedItems.onEnemyKill(Dungeon.hero, this);
+
+				BarbarianTotem totem = Dungeon.hero.belongings.getItem(BarbarianTotem.class);
+				if (totem != null) {
+					totem.gainCharge(8f);
+				}
+
+				boolean inRift = RiftLevel.isInRift();
+				boolean isChamp = buff(ChampionEnemy.class) != null;
+
+				EssenceType essenceType = EssenceType.fromMob(this);
+				if (essenceType != null && cause != Chasm.class) {
+					float chance = EssenceType.dropChanceFor(this);
+					if (inRift) {
+						chance = isChamp ? 1.0f : chance * 3.0f;
+					}
+					if (!EssenceType.isBoss(this)) {
+						chance *= HeroNumberedItems.essenceDropMultiplier(Dungeon.hero);
+					}
+					if (Random.Float() < chance) {
+						MonsterEssence drop = new MonsterEssence(essenceType);
+						Dungeon.level.drop(drop, pos).sprite.drop();
+						GLog.p("A glowing [Rank " + essenceType.rank + "] " + essenceType.displayName + " crystallized!");
+					}
+				}
+
+				float niChance = NumberedItemType.dropChanceFor(this);
+				if (inRift) {
+					niChance = isChamp ? 0.35f : niChance * 5.0f;
+				}
+				if (cause != Chasm.class && Random.Float() < niChance) {
+					boolean allowMythic = EssenceType.isBoss(this) || Dungeon.depth >= 13 || (inRift && Dungeon.depth >= 10);
+					NumberedItemType niType = NumberedItemType.rollUnspawnedForDepth(Dungeon.depth, allowMythic);
+					if (niType != null) {
+						NumberedItemType.markSpawned(niType);
+						Dungeon.level.drop(new NumberedItem(niType), pos).sprite.drop();
+						Sample.INSTANCE.play(Assets.Sounds.BADGE);
+						GLog.p("A legendary Numbered Item dropped: " + niType.fullTitle() + "!");
+					}
+				}
+			}
+
 			if (cause == Dungeon.hero || cause instanceof Weapon || cause instanceof Weapon.Enchantment){
 				if (Dungeon.hero.hasTalent(Talent.LETHAL_MOMENTUM)
 						&& Random.Float() < 0.34f + 0.33f* Dungeon.hero.pointsInTalent(Talent.LETHAL_MOMENTUM)){
@@ -1058,6 +1114,10 @@ public abstract class Mob extends Char {
 		boolean soulMarked = buff(SoulMark.class) != null;
 
 		super.die( cause );
+
+		if (alignment == Alignment.ENEMY && Dungeon.level instanceof RiftLevel) {
+			((RiftLevel) Dungeon.level).checkCleared();
+		}
 
 		if (!(this instanceof Wraith)
 				&& soulMarked

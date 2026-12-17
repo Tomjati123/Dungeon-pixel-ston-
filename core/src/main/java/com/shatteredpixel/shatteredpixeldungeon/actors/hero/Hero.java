@@ -29,6 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
+import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
@@ -268,6 +271,17 @@ public class Hero extends Char {
 		if (buff(ElixirOfMight.HTBoost.class) != null){
 			HT += buff(ElixirOfMight.HTBoost.class).boost();
 		}
+
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			HT += essences.bonusHT();
+		}
+
+		if (heroClass == HeroClass.BARBARIAN) {
+			HT += 2 * (lvl - 1);
+		}
+
+		HT = Math.max(1, HT + HeroNumberedItems.bonusHT(this));
 		
 		if (boostHP){
 			HP += Math.max(HT - curHT, 0);
@@ -288,6 +302,8 @@ public class Hero extends Char {
 		if (hasTalent(Talent.STRONGMAN)){
 			strBonus += (int)Math.floor(STR * (0.03f + 0.05f*pointsInTalent(Talent.STRONGMAN)));
 		}
+
+		strBonus += HeroNumberedItems.bonusSTR( this );
 
 		return STR + strBonus;
 	}
@@ -561,11 +577,14 @@ public class Hero extends Char {
 		if (buff(Scimitar.SwordDance.class) != null){
 			accuracy *= 1.50f;
 		}
+
+		HeroEssences essences = HeroEssences.peek(this);
+		int accBonus = (essences != null ? essences.bonusACC() : 0) + HeroNumberedItems.bonusACC(this);
 		
 		if (!RingOfForce.fightingUnarmed(this)) {
-			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target )));
+			return Math.max(1, Math.round((attackSkill + accBonus) * accuracy * wep.accuracyFactor( this, target )));
 		} else {
-			return Math.max(1, Math.round(attackSkill * accuracy));
+			return Math.max(1, Math.round((attackSkill + accBonus) * accuracy));
 		}
 	}
 	
@@ -584,6 +603,11 @@ public class Hero extends Char {
 		}
 		
 		float evasion = defenseSkill;
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			evasion += essences.bonusEVA();
+		}
+		evasion += HeroNumberedItems.bonusEVA(this);
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
 
@@ -666,6 +690,18 @@ public class Hero extends Char {
 		if (buff(HoldFast.class) != null){
 			dr += buff(HoldFast.class).armorBonus();
 		}
+
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null && essences.bonusDEF() > 0) {
+			dr += Random.NormalIntRange(0, essences.bonusDEF());
+		}
+
+		int relicDef = HeroNumberedItems.bonusDEF(this);
+		if (relicDef > 0) {
+			dr += Random.NormalIntRange(0, relicDef);
+		} else if (relicDef < 0) {
+			dr = Math.max(0, dr + relicDef);
+		}
 		
 		return dr;
 	}
@@ -706,6 +742,21 @@ public class Hero extends Char {
 			dmg = Math.round(dmg * (1.025f + .025f*pointsInTalent(Talent.WEAPON_RECHARGING)));
 		}
 
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			dmg += essences.bonusATK();
+		}
+
+		if (heroClass == HeroClass.BARBARIAN && HP <= HT * 0.60f) {
+			dmg = Math.round(dmg * 1.20f);
+		}
+
+		if (buff(BarbarianTotem.Gigantification.class) != null) {
+			dmg = Math.round(dmg * 1.30f);
+		}
+
+		dmg = HeroNumberedItems.modifyDamageRoll(this, dmg);
+
 		if (dmg < 0) dmg = 0;
 		return dmg;
 	}
@@ -744,6 +795,13 @@ public class Hero extends Char {
 		}
 
 		speed = AscensionChallenge.modifyHeroSpeed(speed);
+
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			speed *= essences.speedMultiplier();
+		}
+
+		speed *= HeroNumberedItems.speedMultiplier(this);
 		
 		return speed;
 		
@@ -1590,6 +1648,13 @@ public class Hero extends Char {
 			break;
 		default:
 		}
+
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			damage = essences.onAttackProc(this, enemy, damage);
+		}
+
+		damage = HeroNumberedItems.onAttackProc(this, enemy, damage);
 		
 		return damage;
 	}
@@ -1618,6 +1683,18 @@ public class Hero extends Char {
 		WandOfLivingEarth.RockArmor rockArmor = buff(WandOfLivingEarth.RockArmor.class);
 		if (rockArmor != null) {
 			damage = rockArmor.absorb(damage);
+		}
+
+		HeroEssences essences = HeroEssences.peek(this);
+		if (essences != null) {
+			damage = essences.onDefenseProc(this, enemy, damage);
+		}
+
+		if (damage > 0 && heroClass == HeroClass.BARBARIAN) {
+			BarbarianTotem totem = belongings.getItem(BarbarianTotem.class);
+			if (totem != null) {
+				totem.gainCharge(8f);
+			}
 		}
 		
 		return super.defenseProc( enemy, damage );
@@ -1689,6 +1766,9 @@ public class Hero extends Char {
 
 		//we ceil this one to avoid letting the player easily take 0 dmg from tenacity early
 		dmg = (int)Math.ceil(dmg * RingOfTenacity.effectiveDamageMultiplier( this ));
+
+		dmg = HeroNumberedItems.modifyIncomingDamage( this, dmg, src );
+		if (dmg <= 0) return;
 
 		int preHP = HP + shielding();
 		if (src instanceof Hunger) preHP -= shielding();

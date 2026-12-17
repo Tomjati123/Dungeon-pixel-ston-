@@ -997,6 +997,9 @@ public enum Talent {
 			case CLERIC:
 				Collections.addAll(tierTalents, SATIATED_SPELLS, HOLY_INTUITION, SEARING_LIGHT, SHIELD_OF_LIGHT);
 				break;
+			case BARBARIAN:
+				Collections.addAll(tierTalents, STRENGTHENING_MEAL, VETERANS_INTUITION, IRON_WILL, AGGRESSIVE_BARRIER);
+				break;
 		}
 		for (Talent talent : tierTalents){
 			if (replacements.containsKey(talent)){
@@ -1026,6 +1029,9 @@ public enum Talent {
 			case CLERIC:
 				Collections.addAll(tierTalents, ENLIGHTENING_MEAL, RECALL_INSCRIPTION, SUNRAY, DIVINE_SENSE, BLESS);
 				break;
+			case BARBARIAN:
+				Collections.addAll(tierTalents, IRON_STOMACH, INVIGORATING_MEAL, LETHAL_MOMENTUM, LETHAL_HASTE, IMPROVISED_PROJECTILES);
+				break;
 		}
 		for (Talent talent : tierTalents){
 			if (replacements.containsKey(talent)){
@@ -1037,7 +1043,7 @@ public enum Talent {
 
 		//tier 3
 		switch (cls){
-			case WARRIOR: default:
+			case WARRIOR: case BARBARIAN: default:
 				Collections.addAll(tierTalents, HOLD_FAST, STRONGMAN);
 				break;
 			case MAGE:

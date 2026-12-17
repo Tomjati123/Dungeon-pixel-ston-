@@ -101,6 +101,7 @@ abstract public class ClassArmor extends Armor {
 		
 		switch (owner.heroClass) {
 			case WARRIOR:
+			case BARBARIAN:
 				classArmor = new WarriorArmor();
 				break;
 			case ROGUE:
