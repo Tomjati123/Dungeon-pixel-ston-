@@ -26,6 +26,7 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.HeroSelectScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
@@ -60,6 +61,20 @@ public class WndGame extends Window {
 			}
 		});
 		curBtn.icon(Icons.get(Icons.PREFS));
+
+		// Quick Mobile Mode toggle
+		final boolean mobileOn = SPDSettings.mobileMode();
+		addButton( curBtn = new RedButton( mobileOn
+				? ModLang.t("Mobile Mode: ON", "โหมดมือถือ: เปิด")
+				: ModLang.t("Mobile Mode: OFF", "โหมดมือถือ: ปิด") ) {
+			@Override
+			protected void onClick() {
+				SPDSettings.mobileMode(!mobileOn);
+				hide();
+				ShatteredPixelDungeon.seamlessResetScene();
+			}
+		});
+		curBtn.icon(Icons.get(Icons.DISPLAY));
 
 		// Challenges window
 		if (Dungeon.challenges > 0) {

@@ -121,6 +121,8 @@ public class SPDSettings extends GameSettings {
 	//Interface
 
 	public static final String KEY_UI_SIZE 	    = "full_ui";
+	public static final String KEY_MOBILE_MODE  = "mobile_mode";
+	public static final String KEY_MOBILE_MARGIN= "mobile_safe_margin";
 	public static final String KEY_SCALE		= "scale";
 	public static final String KEY_QUICK_SWAP	= "quickslot_swapper";
 	public static final String KEY_FLIPTOOLBAR	= "flipped_ui";
@@ -138,6 +140,9 @@ public class SPDSettings extends GameSettings {
 	}
 
 	public static int interfaceSize(){
+		if (mobileMode()) {
+			return 0;
+		}
 		int size = getInt( KEY_UI_SIZE, DeviceCompat.isDesktop() ? 2 : 0 );
 		if (size > 0){
 			//force mobile UI if there is not enough space for full UI
@@ -148,6 +153,29 @@ public class SPDSettings extends GameSettings {
 			}
 		}
 		return size;
+	}
+
+	public static void mobileMode( boolean value ){
+		put( KEY_MOBILE_MODE, value );
+		if (value) {
+			put( KEY_UI_SIZE, 0 );
+			put( KEY_QUICK_SWAP, true );
+			put( KEY_BARMODE, "SPLIT" );
+		}
+		ShatteredPixelDungeon.updateSystemUI();
+	}
+
+	public static boolean mobileMode(){
+		return getBoolean( KEY_MOBILE_MODE, DeviceCompat.isAndroid() || DeviceCompat.isiOS() );
+	}
+
+	// Extra safe screen margin for Mobile Mode (0 = off, 1 = normal, 2 = medium, 3 = high)
+	public static void mobileSafeMargin( int value ){
+		put( KEY_MOBILE_MARGIN, Math.max(0, Math.min(3, value)) );
+	}
+
+	public static int mobileSafeMargin(){
+		return getInt( KEY_MOBILE_MARGIN, (DeviceCompat.isAndroid() || DeviceCompat.isiOS()) ? 1 : 0, 0, 3 );
 	}
 
 	public static void scale( int value ) {

@@ -28,9 +28,12 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -123,8 +126,9 @@ public class WndHero extends WndTabbed {
 				buffs.visible = buffs.active = selected;
 			}
 		} );
-		ItemSprite essenceTabIcon = new ItemSprite( ItemSpriteSheet.ARTIFACT_BEACON );
-		essenceTabIcon.glow( new ItemSprite.Glowing( 0x9955FF, 0.8f ) );
+		boolean isMage = Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE;
+		ItemSprite essenceTabIcon = new ItemSprite( isMage ? ItemSpriteSheet.ARTIFACT_SPELLBOOK : ItemSpriteSheet.ARTIFACT_BEACON );
+		essenceTabIcon.glow( new ItemSprite.Glowing( isMage ? 0x44CCFF : 0x9955FF, 0.8f ) );
 		add( new IconTab( essenceTabIcon ) {
 			protected void select( boolean value ) {
 				super.select( value );
@@ -395,6 +399,7 @@ public class WndHero extends WndTabbed {
 		private float pos;
 		private ScrollPane essenceList;
 		private ArrayList<EssenceSlot> slots = new ArrayList<>();
+		private ArrayList<MageSpellSlot> mageSlots = new ArrayList<>();
 		private RedButton btnCodex;
 		private RedButton btnSynergies;
 
@@ -405,28 +410,44 @@ public class WndHero extends WndTabbed {
 			essenceList = new ScrollPane( new Component() ) {
 				@Override
 				public void onClick( float x, float y ) {
-					int size = slots.size();
-					for (int i = 0; i < size; i++) {
+					for (int i = 0; i < slots.size(); i++) {
 						if (slots.get( i ).onClick( x, y )) {
-							break;
+							return;
+						}
+					}
+					for (int i = 0; i < mageSlots.size(); i++) {
+						if (mageSlots.get( i ).onClick( x, y )) {
+							return;
 						}
 					}
 				}
 			};
 			add( essenceList );
 
-			btnCodex = new RedButton( ModLang.t( "Codex (26)", "สารานุกรม (26)" ), 6 ) {
+			final boolean isMage = Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE;
+
+			btnCodex = new RedButton(
+					isMage ? ModLang.t( "7 Circles", "7 วงแหวน" ) : ModLang.t( "Codex (26)", "สารานุกรม (26)" ), 6 ) {
 				@Override
 				protected void onClick() {
-					SoulVessel.showEssenceCodex( HeroEssences.get( Dungeon.hero ) );
+					if (isMage) {
+						MageGrimoire.showSpellCodex( Dungeon.hero );
+					} else {
+						SoulVessel.showEssenceCodex( HeroEssences.get( Dungeon.hero ) );
+					}
 				}
 			};
 			add( btnCodex );
 
-			btnSynergies = new RedButton( ModLang.t( "Synergies", "คอมโบ (6)" ), 6 ) {
+			btnSynergies = new RedButton(
+					isMage ? ModLang.t( "Essences", "สารานุกรมแกน" ) : ModLang.t( "Synergies", "คอมโบ (6)" ), 6 ) {
 				@Override
 				protected void onClick() {
-					SoulVessel.showSynergyCodex( HeroEssences.get( Dungeon.hero ) );
+					if (isMage) {
+						SoulVessel.showEssenceCodex( HeroEssences.get( Dungeon.hero ) );
+					} else {
+						SoulVessel.showSynergyCodex( HeroEssences.get( Dungeon.hero ) );
+					}
 				}
 			};
 			add( btnSynergies );
@@ -445,6 +466,12 @@ public class WndHero extends WndTabbed {
 		private void setupList() {
 			Component content = essenceList.content();
 			Hero hero = Dungeon.hero;
+
+			if (hero != null && hero.heroClass == HeroClass.MAGE) {
+				setupMageSpells( content, hero );
+				return;
+			}
+
 			HeroEssences he = HeroEssences.get( hero );
 
 			int used = he.count();
@@ -488,6 +515,111 @@ public class WndHero extends WndTabbed {
 
 			content.setSize( essenceList.width(), pos );
 			essenceList.setSize( essenceList.width(), essenceList.height() );
+		}
+
+		private void setupMageSpells( Component content, Hero hero ) {
+			MageArcaneSkills skills = MageArcaneSkills.get( hero );
+			int unlocked = MageArcaneSkills.unlockedCount( hero );
+			int total = MageArcaneSkills.Spell.values().length;
+
+			StringBuilder header = new StringBuilder();
+			header.append( ModLang.t(
+					"_Arcane Circles:_ " + unlocked + " / " + total + " _(No Essences)_",
+					"_วงแหวนเวท:_ " + unlocked + " / " + total + " _(ดูดซับแกนไม่ได้)_" ) );
+			header.append( "\n" );
+			header.append( ModLang.t( "Passive: ", "ติดตัว: " ) ).append( MageArcaneSkills.passiveSummary( hero ) );
+
+			RenderedTextBlock summary = PixelScene.renderTextBlock( header.toString(), 6 );
+			summary.maxWidth( WIDTH - 2 );
+			summary.setPos( 1, 1 );
+			content.add( summary );
+			pos = summary.bottom() + GAP + 2;
+
+			for (MageArcaneSkills.Spell spell : MageArcaneSkills.Spell.values()) {
+				MageSpellSlot slot = new MageSpellSlot( hero, skills, spell );
+				slot.setRect( 0, pos, WIDTH, Math.max( 16, slot.height() ) );
+				content.add( slot );
+				mageSlots.add( slot );
+				pos += GAP + slot.height();
+			}
+
+			content.setSize( essenceList.width(), pos );
+			essenceList.setSize( essenceList.width(), essenceList.height() );
+		}
+
+		private class MageSpellSlot extends Component {
+
+			private final Hero hero;
+			private final MageArcaneSkills.Spell spell;
+
+			ItemSprite icon;
+			RenderedTextBlock txt;
+
+			public MageSpellSlot( Hero hero, MageArcaneSkills skills, MageArcaneSkills.Spell spell ) {
+				super();
+				this.hero = hero;
+				this.spell = spell;
+
+				boolean unlocked = spell.isUnlocked( hero );
+				int cd = skills != null ? skills.getCooldown( spell ) : 0;
+
+				icon = new ItemSprite( ItemSpriteSheet.ARTIFACT_SPELLBOOK );
+				if (unlocked) {
+					icon.glow( new ItemSprite.Glowing( cd == 0 ? 0x44CCFF : 0x667799, 0.7f ) );
+				} else {
+					icon.alpha( 0.45f );
+				}
+				icon.y = this.y;
+				add( icon );
+
+				String tag;
+				int color;
+				if (!unlocked) {
+					tag = "[Lv." + spell.unlockLevel + "] ";
+					color = 0x888888;
+				} else if (cd > 0) {
+					tag = "[CD " + cd + "t] ";
+					color = 0xAACCEE;
+				} else {
+					tag = "[C" + spell.circle + "] ";
+					color = 0x66EEFF;
+				}
+
+				txt = PixelScene.renderTextBlock( tag + spell.localizedName(), 7 );
+				txt.hardlight( color );
+				txt.maxWidth( (int) (WIDTH - 18) );
+				txt.setPos(
+						16 + GAP,
+						this.y + Math.max( 0, (16 - txt.height()) / 2f )
+				);
+				PixelScene.align( txt );
+				add( txt );
+
+				height = Math.max( 16, txt.height() + 2 );
+			}
+
+			@Override
+			protected void layout() {
+				super.layout();
+				icon.x = this.x + (16 - icon.width()) / 2f;
+				icon.y = this.y + (height - icon.height()) / 2f;
+				PixelScene.align( icon );
+				txt.maxWidth( (int) (width - 18) );
+				txt.setPos(
+						16 + GAP,
+						this.y + (height - txt.height()) / 2f
+				);
+				PixelScene.align( txt );
+			}
+
+			protected boolean onClick( float x, float y ) {
+				if (inside( x, y )) {
+					Sample.INSTANCE.play( Assets.Sounds.CLICK );
+					MageGrimoire.showSpellDetail( hero, spell );
+					return true;
+				}
+				return false;
+			}
 		}
 
 		private class EssenceSlot extends Component {

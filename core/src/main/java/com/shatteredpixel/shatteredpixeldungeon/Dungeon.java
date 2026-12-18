@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.RevealedArea;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.cleric.PowerOfMany;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.huntress.SpiritHawk;
@@ -45,6 +46,8 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
@@ -551,7 +554,16 @@ public class Dungeon {
 		Dungeon.level = level;
 		hero.pos = pos;
 
-		if (hero.belongings.getItem(SoulVessel.class) == null) {
+		if (hero.heroClass == HeroClass.MAGE) {
+			if (hero.belongings.getItem(MageGrimoire.class) == null) {
+				new MageGrimoire().collect();
+			}
+			SoulVessel oldVessel = hero.belongings.getItem(SoulVessel.class);
+			if (oldVessel != null) {
+				oldVessel.detach(hero.belongings.backpack);
+			}
+			MageArcaneSkills.get(hero);
+		} else if (hero.belongings.getItem(SoulVessel.class) == null) {
 			new SoulVessel().collect();
 		}
 		HeroEssences.get(hero);
@@ -586,9 +598,21 @@ public class Dungeon {
 		observe();
 		if (level instanceof RiftLevel) {
 			RiftLevel rl = (RiftLevel) level;
+			String flavorEn;
+			String flavorTh;
+			if (rl.theme == RiftLevel.Theme.GOBLIN_FOREST) {
+				flavorEn = "Rustling tall grass and tribal war drums echo around you—watch for traps and the Goblin Warchief!";
+				flavorTh = "เสียงพงหญ้าไหวและกลองศึกก้องกังวานรอบทิศ—ระวังกับดักและราชาก๊อบลินป่าเถื่อน!";
+			} else if (rl.theme == RiftLevel.Theme.BLOOD_CITADEL) {
+				flavorEn = "The heavy scent of crimson fills the gothic hall—beware life-draining vampires and the Blood Citadel Lord!";
+				flavorTh = "กลิ่นคาวเลือดคละคลุ้งทั่วโถงปราสาท—ระวังแวมไพร์ดูดเลือดและจ้าวปราสาทโลหิต!";
+			} else {
+				flavorEn = "Essence drops 3x, Numbered Item drops 5x. Claim the North Vault Chest!";
+				flavorTh = "ดรอป Essence 3 เท่า, Numbered Item 5 เท่า คว้าหีบคลังทางทิศเหนือให้ได้!";
+			}
 			GLog.w(ModLang.t(
-					"Entered " + rl.theme.title + " (Floor " + depth + ")! Essence drops 3x, Numbered Item drops 5x. Claim the North Vault Chest!",
-					"เข้าสู่ " + rl.theme.titleTh + " (ชั้น " + depth + ")! ดรอป Essence 3 เท่า, Numbered Item 5 เท่า คว้าหีบคลังทางทิศเหนือให้ได้!"));
+					"Entered " + rl.theme.title + " (Floor " + depth + ")! " + flavorEn,
+					"เข้าสู่ " + rl.theme.titleTh + " (ชั้น " + depth + ")! " + flavorTh));
 		} else if (branch == 0 && depth > 0) {
 			for (LevelTransition t : level.transitions) {
 				if (t.type == LevelTransition.Type.BRANCH_EXIT && t.destBranch == RiftLevel.BRANCH) {

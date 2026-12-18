@@ -32,6 +32,7 @@ import com.badlogic.gdx.math.Affine2;
 import com.badlogic.gdx.math.Matrix4;
 import com.watabou.glwrap.Matrix;
 import com.watabou.glwrap.Quad;
+import com.watabou.utils.ThaiTextUtils;
 
 import java.nio.Buffer;
 import java.nio.FloatBuffer;
@@ -145,7 +146,9 @@ public class RenderedText extends Image {
 			
 			//this is identical to l.height in most cases, but we force this for consistency.
 			height = Math.round(size*0.75f);
-			renderedHeight = glyphs.height;
+			// Use constant capHeight instead of per-word glyphs.height so Thai vowels/tone marks
+			// and mixed Thai+Latin words never jump vertically on the same line!
+			renderedHeight = font.getCapHeight();
 		}
 	}
 	

@@ -47,12 +47,14 @@ public class Assets {
 
 		public static final String TILES_CAVES_CRYSTAL  = "environment/tiles_caves_crystal.png";
 		public static final String TILES_CAVES_GNOLL    = "environment/tiles_caves_gnoll.png";
+		public static final String TILES_TOWN           = "environment/tiles_town.png";
 
 		public static final String WATER_SEWERS = "environment/water0.png";
 		public static final String WATER_PRISON = "environment/water1.png";
 		public static final String WATER_CAVES  = "environment/water2.png";
 		public static final String WATER_CITY   = "environment/water3.png";
 		public static final String WATER_HALLS  = "environment/water4.png";
+		public static final String WATER_TOWN   = "environment/water_town.png";
 
 		public static final String CARPET           = "environment/custom_tiles/carpet.png";
 		public static final String RAT_KING_ROOM    = "environment/custom_tiles/rat_king_room.png";

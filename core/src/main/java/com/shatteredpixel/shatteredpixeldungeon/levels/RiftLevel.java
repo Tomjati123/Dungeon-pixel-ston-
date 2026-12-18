@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RiftMobs;
 import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceExtractor;
 import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
 import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
@@ -25,10 +26,13 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.GrippingTrap;
+import com.shatteredpixel.shatteredpixeldungeon.levels.traps.PoisonDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
@@ -48,6 +52,14 @@ import com.watabou.utils.Reflection;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+/**
+ * Random Dimensional Rift realms branching off dungeon floors (branch = 2).
+ * Features iconic Surviving the Game as a Barbarian dimensions:
+ * - Goblin Forest (ป่าก็อบลิน): Overgrown ambush glade, goblin raiders/trappers/shamans & Goblin Warchief.
+ * - Blood Citadel (ปราสาทโลหิต): Gothic crimson fortress, blood bats/vampire knights/nobles & Blood Citadel Lord.
+ * - Azure Crystal Rift (รอยแยกผลึกคราม): Floating crystal arena with double Essence vault.
+ * - Golden Vault Rift (รอยแยกคลังทองคำ): Floating golden arena with 2x Gold & 65% Numbered Item vault.
+ */
 public class RiftLevel extends Level {
 
 	public static final int BRANCH = 2;
@@ -57,9 +69,38 @@ public class RiftLevel extends Level {
 	public static final int MID = WIDTH / 2;
 
 	public enum Theme {
-		CRIMSON("Crimson Rift", "รอยแยกสีชาด (Crimson Rift)", 0xFF3355, Assets.Environment.TILES_HALLS, Assets.Environment.WATER_HALLS, Assets.Music.HALLS_TENSE),
-		AZURE("Azure Crystal Rift", "รอยแยกผลึกคราม (Azure Crystal Rift)", 0x44CCFF, Assets.Environment.TILES_CAVES_CRYSTAL, Assets.Environment.WATER_CAVES, Assets.Music.CAVES_TENSE),
-		GOLDEN("Golden Vault Rift", "รอยแยกคลังทองคำ (Golden Vault Rift)", 0xFFCC33, Assets.Environment.TILES_CITY, Assets.Environment.WATER_CITY, Assets.Music.CITY_TENSE);
+		GOBLIN_FOREST(
+				"Goblin Forest",
+				"ป่าก็อบลิน (Goblin Forest)",
+				0x55DD44,
+				Assets.Environment.TILES_SEWERS,
+				Assets.Environment.WATER_SEWERS,
+				Assets.Music.SEWERS_TENSE
+		),
+		BLOOD_CITADEL(
+				"Blood Citadel",
+				"ปราสาทโลหิต (Blood Citadel)",
+				0xFF2244,
+				Assets.Environment.TILES_HALLS,
+				Assets.Environment.WATER_HALLS,
+				Assets.Music.HALLS_TENSE
+		),
+		AZURE(
+				"Azure Crystal Rift",
+				"รอยแยกผลึกคราม (Azure Crystal Rift)",
+				0x44CCFF,
+				Assets.Environment.TILES_CAVES_CRYSTAL,
+				Assets.Environment.WATER_CAVES,
+				Assets.Music.CAVES_TENSE
+		),
+		GOLDEN(
+				"Golden Vault Rift",
+				"รอยแยกคลังทองคำ (Golden Vault Rift)",
+				0xFFCC33,
+				Assets.Environment.TILES_CITY,
+				Assets.Environment.WATER_CITY,
+				Assets.Music.CITY_TENSE
+		);
 
 		public final String title;
 		public final String titleTh;
@@ -82,7 +123,7 @@ public class RiftLevel extends Level {
 		}
 	}
 
-	public Theme theme = Theme.AZURE;
+	public Theme theme = Theme.GOBLIN_FOREST;
 	public boolean cleared = false;
 
 	private static final String THEME = "rift_theme";
@@ -108,6 +149,19 @@ public class RiftLevel extends Level {
 
 	public int guardianCell() {
 		return 7 * WIDTH + MID;
+	}
+
+	private Theme rollRandomTheme() {
+		// Floor 2 guaranteed Rift always picks randomly between the two iconic manhwa realms
+		if (Dungeon.depth == 2) {
+			return Random.Int(2) == 0 ? Theme.GOBLIN_FOREST : Theme.BLOOD_CITADEL;
+		}
+		// Other dungeon floors roll across all 4 random dimensions (60% iconic realms, 40% crystal/golden)
+		float roll = Random.Float();
+		if (roll < 0.30f) return Theme.GOBLIN_FOREST;
+		if (roll < 0.60f) return Theme.BLOOD_CITADEL;
+		if (roll < 0.80f) return Theme.AZURE;
+		return Theme.GOLDEN;
 	}
 
 	@Override
@@ -148,9 +202,208 @@ public class RiftLevel extends Level {
 
 	@Override
 	protected boolean build() {
-		theme = Random.oneOf(Theme.CRIMSON, Theme.AZURE, Theme.GOLDEN);
+		theme = rollRandomTheme();
 
 		setSize(WIDTH, HEIGHT);
+
+		switch (theme) {
+			case GOBLIN_FOREST:
+				buildGoblinForest();
+				color1 = 0x3b6628;
+				color2 = 0x88dd66;
+				viewDistance = 8;
+				break;
+			case BLOOD_CITADEL:
+				buildBloodCitadel();
+				color1 = 0x551122;
+				color2 = 0xff3355;
+				viewDistance = 7;
+				break;
+			default:
+				buildFloatingArena();
+				color1 = 0x552288;
+				color2 = 0xCC66FF;
+				viewDistance = 8;
+				break;
+		}
+
+		// South Return Rift Portal (returns back to parent floor on branch 0)
+		int entry = entranceCell();
+		map[entry] = Terrain.ENTRANCE;
+		transitions.add(new LevelTransition(
+				this,
+				entry,
+				LevelTransition.Type.BRANCH_ENTRANCE,
+				Dungeon.depth,
+				0,
+				LevelTransition.Type.BRANCH_EXIT
+		));
+
+		feeling = Feeling.NONE;
+		return true;
+	}
+
+	private void buildGoblinForest() {
+		Arrays.fill(map, Terrain.WALL);
+
+		// Main woodland clearing
+		Painter.fill(this, 2, 2, WIDTH - 4, HEIGHT - 4, Terrain.GRASS);
+
+		// Organic rocky/tree-line corners so the glade feels natural
+		Painter.fill(this, 1, 1, 4, 4, Terrain.WALL);
+		Painter.fill(this, WIDTH - 5, 1, 4, 4, Terrain.WALL);
+		Painter.fill(this, 1, HEIGHT - 5, 4, 4, Terrain.WALL);
+		Painter.fill(this, WIDTH - 5, HEIGHT - 5, 4, 4, Terrain.WALL);
+
+		// Winding shallow forest brook across the southern clearing
+		Painter.fill(this, 5, 15, 15, 2, Terrain.WATER);
+		// Stepping-stone bridge on the main trail
+		Painter.fill(this, MID - 1, 15, 3, 2, Terrain.EMPTY_SP);
+
+		// Dense tall grass ambush thickets
+		Painter.fill(this, 4, 9, 4, 5, Terrain.HIGH_GRASS);
+		Painter.fill(this, 17, 9, 4, 5, Terrain.HIGH_GRASS);
+		Painter.fill(this, 5, 17, 4, 3, Terrain.HIGH_GRASS);
+		Painter.fill(this, 16, 17, 4, 3, Terrain.HIGH_GRASS);
+
+		// Central Goblin Campfire Clearing
+		Painter.fill(this, MID - 2, MID - 2, 5, 5, Terrain.EMPTY);
+		map[(MID - 1) * WIDTH + (MID - 1)] = Terrain.EMBERS;
+		map[(MID - 1) * WIDTH + (MID + 1)] = Terrain.EMBERS;
+		map[(MID + 1) * WIDTH + (MID - 1)] = Terrain.EMBERS;
+		map[(MID + 1) * WIDTH + (MID + 1)] = Terrain.EMBERS;
+		map[MID * WIDTH + MID] = Terrain.PEDESTAL;
+
+		// North Goblin Warchief Camp with wooden barricades & flanking paths
+		Painter.fill(this, MID - 4, 2, 9, 6, Terrain.EMPTY);
+		Painter.fill(this, MID - 5, 2, 1, 5, Terrain.WALL);
+		Painter.fill(this, MID + 5, 2, 1, 5, Terrain.WALL);
+		Painter.fill(this, MID - 5, 1, 11, 1, Terrain.WALL);
+		// Front wooden palisades with open 3-tile central breach
+		Painter.fill(this, MID - 4, 8, 3, 1, Terrain.BARRICADE);
+		Painter.fill(this, MID + 2, 8, 3, 1, Terrain.BARRICADE);
+		Painter.fill(this, MID - 1, 8, 3, 1, Terrain.EMPTY_SP);
+		map[3 * WIDTH + (MID - 2)] = Terrain.EMBERS;
+		map[3 * WIDTH + (MID + 2)] = Terrain.EMBERS;
+		map[vaultCell()] = Terrain.PEDESTAL;
+
+		// West & East Hunter Supply Groves
+		Painter.fill(this, 2, MID - 1, 3, 3, Terrain.EMPTY);
+		Painter.fill(this, 20, MID - 1, 3, 3, Terrain.EMPTY);
+		map[MID * WIDTH + 3] = Terrain.PEDESTAL;
+		map[MID * WIDTH + 21] = Terrain.PEDESTAL;
+
+		// South Entry Clearing (always safe and clear)
+		Painter.fill(this, MID - 2, 18, 5, 5, Terrain.EMPTY_SP);
+
+		// Scatter organic tall grass & dirt patches (avoiding key landmarks & spawn spots)
+		for (int y = 3; y < HEIGHT - 3; y++) {
+			for (int x = 3; x < WIDTH - 3; x++) {
+				int cell = y * WIDTH + x;
+				if (map[cell] == Terrain.GRASS) {
+					int roll = Random.Int(10);
+					if (roll < 3) {
+						map[cell] = Terrain.HIGH_GRASS;
+					} else if (roll < 5) {
+						map[cell] = Terrain.EMPTY;
+					}
+				}
+			}
+		}
+
+		// Ensure guardian & central approach remain clean
+		map[guardianCell()] = Terrain.EMPTY;
+		map[entranceCell()] = Terrain.EMPTY_SP;
+		map[vaultCell()] = Terrain.PEDESTAL;
+
+		// Place a few visible tactical goblin forest traps on the side flanks
+		int[] trapCells = new int[]{
+				10 * WIDTH + 8,
+				10 * WIDTH + 16,
+				14 * WIDTH + 8,
+				14 * WIDTH + 16
+		};
+		for (int cell : trapCells) {
+			if (map[cell] == Terrain.EMPTY || map[cell] == Terrain.GRASS || map[cell] == Terrain.HIGH_GRASS) {
+				if (Random.Int(2) == 0) {
+					map[cell] = Terrain.TRAP;
+					setTrap((Random.Int(2) == 0 ? new GrippingTrap() : new PoisonDartTrap()).reveal(), cell);
+				}
+			}
+		}
+	}
+
+	private void buildBloodCitadel() {
+		Arrays.fill(map, Terrain.WALL);
+
+		// Grand Gothic Nave & Central Hall
+		Painter.fill(this, 5, 5, 15, 15, Terrain.EMPTY);
+
+		// Fortified corner walls (citadel cruciform layout)
+		Painter.fill(this, 1, 1, 4, 4, Terrain.WALL);
+		Painter.fill(this, WIDTH - 5, 1, 4, 4, Terrain.WALL);
+		Painter.fill(this, 1, HEIGHT - 5, 4, 4, Terrain.WALL);
+		Painter.fill(this, WIDTH - 5, HEIGHT - 5, 4, 4, Terrain.WALL);
+
+		// Royal Crimson Carpeted Nave from South Vestibule to North Throne
+		Painter.fill(this, MID - 2, 3, 5, 19, Terrain.EMPTY_SP);
+
+		// Flanking Crimson Blood Pools (WATER_HALLS renders blood-red!)
+		Painter.fill(this, 6, 10, 3, 5, Terrain.WATER);
+		Painter.fill(this, 16, 10, 3, 5, Terrain.WATER);
+
+		// Central Blood Altar dais
+		Painter.fill(this, MID - 1, MID - 1, 3, 3, Terrain.EMPTY_SP);
+		map[MID * WIDTH + MID] = Terrain.PEDESTAL;
+
+		// Gothic Pillars & Braziers lining the cathedral nave
+		map[8 * WIDTH + 9] = Terrain.STATUE_SP;
+		map[8 * WIDTH + 15] = Terrain.STATUE_SP;
+		map[16 * WIDTH + 9] = Terrain.STATUE_SP;
+		map[16 * WIDTH + 15] = Terrain.STATUE_SP;
+
+		map[6 * WIDTH + 9] = Terrain.EMBERS;
+		map[6 * WIDTH + 15] = Terrain.EMBERS;
+		map[18 * WIDTH + 9] = Terrain.EMBERS;
+		map[18 * WIDTH + 15] = Terrain.EMBERS;
+
+		// North Blood Throne Sanctum
+		Painter.fill(this, MID - 4, 2, 9, 4, Terrain.EMPTY_SP);
+		Painter.fill(this, MID - 5, 2, 1, 4, Terrain.WALL);
+		Painter.fill(this, MID + 5, 2, 1, 4, Terrain.WALL);
+		Painter.fill(this, MID - 5, 1, 11, 1, Terrain.WALL);
+		map[3 * WIDTH + (MID - 3)] = Terrain.STATUE_SP;
+		map[3 * WIDTH + (MID + 3)] = Terrain.STATUE_SP;
+		map[4 * WIDTH + (MID - 2)] = Terrain.EMBERS;
+		map[4 * WIDTH + (MID + 2)] = Terrain.EMBERS;
+		map[vaultCell()] = Terrain.PEDESTAL;
+
+		// West & East Crypt Libraries (behind gothic doors)
+		Painter.fill(this, 2, 10, 3, 5, Terrain.EMPTY_SP);
+		Painter.fill(this, 20, 10, 3, 5, Terrain.EMPTY_SP);
+		Painter.fill(this, 2, 9, 3, 1, Terrain.BOOKSHELF);
+		Painter.fill(this, 2, 15, 3, 1, Terrain.BOOKSHELF);
+		Painter.fill(this, 20, 9, 3, 1, Terrain.BOOKSHELF);
+		Painter.fill(this, 20, 15, 3, 1, Terrain.BOOKSHELF);
+		map[MID * WIDTH + 5] = Terrain.DOOR;
+		map[MID * WIDTH + 19] = Terrain.DOOR;
+		map[MID * WIDTH + 3] = Terrain.PEDESTAL;
+		map[MID * WIDTH + 21] = Terrain.PEDESTAL;
+
+		// South Entry Vestibule
+		Painter.fill(this, MID - 2, 19, 5, 4, Terrain.EMPTY_SP);
+		map[21 * WIDTH + (MID - 2)] = Terrain.STATUE_SP;
+		map[21 * WIDTH + (MID + 2)] = Terrain.STATUE_SP;
+
+		// Subtle gothic floor cracks & decorative masonry
+		for (int i = 0; i < length(); i++) {
+			if (map[i] == Terrain.EMPTY && Random.Int(5) == 0) {
+				map[i] = Terrain.EMPTY_DECO;
+			}
+		}
+	}
+
+	private void buildFloatingArena() {
 		Arrays.fill(map, Terrain.CHASM);
 
 		// Central octagonal floating arena (x: 5..19, y: 5..19)
@@ -195,23 +448,6 @@ public class RiftLevel extends Level {
 				map[i] = Terrain.EMPTY_DECO;
 			}
 		}
-
-		// South Return Rift Portal (returns back to parent floor on branch 0)
-		int entry = entranceCell();
-		map[entry] = Terrain.ENTRANCE;
-		transitions.add(new LevelTransition(
-				this,
-				entry,
-				LevelTransition.Type.BRANCH_ENTRANCE,
-				Dungeon.depth,
-				0,
-				LevelTransition.Type.BRANCH_EXIT
-		));
-
-		feeling = Feeling.NONE;
-		viewDistance = 8;
-
-		return true;
 	}
 
 	@Override
@@ -228,6 +464,54 @@ public class RiftLevel extends Level {
 			if (m != null) return m;
 		}
 		return Reflection.newInstance(rotation.get(0));
+	}
+
+	private Mob instantiateThemedMob(int index) {
+		int targetDepth = Math.max(1, Math.min(24, Dungeon.depth + 1));
+		if (theme == Theme.GOBLIN_FOREST) {
+			RiftMobs.RiftMob mob;
+			if (index == 0) {
+				mob = new RiftMobs.GoblinShaman();
+			} else if (index == 1) {
+				mob = new RiftMobs.GoblinTrapper();
+			} else {
+				int r = Random.Int(4);
+				if (r == 0) mob = new RiftMobs.GoblinShaman();
+				else if (r == 1) mob = new RiftMobs.GoblinTrapper();
+				else mob = new RiftMobs.GoblinRaider();
+			}
+			mob.scaleToDepth(targetDepth);
+			return mob;
+		} else if (theme == Theme.BLOOD_CITADEL) {
+			RiftMobs.RiftMob mob;
+			if (index == 0) {
+				mob = new RiftMobs.VampireKnight();
+			} else if (index == 1) {
+				mob = new RiftMobs.BloodBat();
+			} else {
+				int r = Random.Int(4);
+				if (r == 0) mob = new RiftMobs.CrimsonNoble();
+				else if (r == 1) mob = new RiftMobs.VampireKnight();
+				else mob = new RiftMobs.BloodBat();
+			}
+			mob.scaleToDepth(targetDepth);
+			return mob;
+		}
+		return instantiateSafeMob(targetDepth);
+	}
+
+	private Mob instantiateThemedGuardian() {
+		int targetDepth = Math.max(1, Math.min(24, Dungeon.depth + 2));
+		if (theme == Theme.GOBLIN_FOREST) {
+			RiftMobs.GoblinWarchief boss = new RiftMobs.GoblinWarchief();
+			boss.scaleToDepth(targetDepth);
+			return boss;
+		} else if (theme == Theme.BLOOD_CITADEL) {
+			RiftMobs.BloodLord boss = new RiftMobs.BloodLord();
+			boss.scaleToDepth(targetDepth);
+			return boss;
+		}
+		return instantiateSafeMob(targetDepth);
 	}
 
 	@SuppressWarnings("unchecked")
@@ -262,22 +546,27 @@ public class RiftLevel extends Level {
 		};
 		Random.shuffle(arenaSpots);
 
-		int mobCount = 4 + Math.min(2, Dungeon.depth / 8);
+		// Goblin Forest swarms slightly more raiders!
+		int mobCount = (theme == Theme.GOBLIN_FOREST ? 5 : 4) + Math.min(2, Dungeon.depth / 8);
 		int champCount = Math.min(mobCount, (Dungeon.depth >= 12 ? 2 : 1) + Math.max(0, Dungeon.labyrinthCycle - 1));
 
-		for (int i = 0; i < mobCount && i < arenaSpots.length; i++) {
-			Mob m = instantiateSafeMob(Dungeon.depth + 1);
+		int spawned = 0;
+		for (int i = 0; i < arenaSpots.length && spawned < mobCount; i++) {
+			int spot = arenaSpots[i];
+			if (!passable[spot]) continue;
+			Mob m = instantiateThemedMob(spawned);
 			if (m == null) continue;
-			m.pos = arenaSpots[i];
-			if (i < champCount) {
+			m.pos = spot;
+			if (spawned < champCount) {
 				applyRiftChampion(m, Dungeon.depth);
 			}
 			m.state = m.WANDERING;
 			mobs.add(m);
+			spawned++;
 		}
 
 		// Rift Guardian at North Sanctum
-		Mob guardian = instantiateSafeMob(Dungeon.depth + 2);
+		Mob guardian = instantiateThemedGuardian();
 		if (guardian != null) {
 			guardian.pos = guardianCell();
 			applyRiftChampion(guardian, Dungeon.depth + 2);
@@ -300,30 +589,64 @@ public class RiftLevel extends Level {
 		if (theme == Theme.GOLDEN) goldAmt *= 2;
 		drop(new Gold(goldAmt), vault).type = Heap.Type.CHEST;
 
-		// Guaranteed higher-tier Monster Essence(s) in the vault
+		// Guaranteed Monster Essence(s) in the vault
 		int essenceDepth = Math.min(24, Dungeon.depth + 2);
-		drop(new MonsterEssence(EssenceType.randomForDepth(essenceDepth)), vault);
-		if (theme == Theme.AZURE) {
-			drop(new MonsterEssence(EssenceType.randomForDepth(Math.min(24, Dungeon.depth + 3))), vault);
+		if (theme == Theme.GOBLIN_FOREST) {
+			// Guaranteed Goblin-tribe Essence!
+			EssenceType goblinEss = Random.element(new EssenceType[]{EssenceType.GNOLL, EssenceType.SHAMAN, EssenceType.BRUTE});
+			drop(new MonsterEssence(goblinEss), vault);
+		} else if (theme == Theme.BLOOD_CITADEL) {
+			// Guaranteed Blood-citadel vampire Essence!
+			EssenceType bloodEss = Random.element(new EssenceType[]{EssenceType.BAT, EssenceType.NECROMANCER, EssenceType.SUCCUBUS});
+			drop(new MonsterEssence(bloodEss), vault);
+		} else {
+			drop(new MonsterEssence(EssenceType.randomForDepth(essenceDepth)), vault);
+			if (theme == Theme.AZURE) {
+				drop(new MonsterEssence(EssenceType.randomForDepth(Math.min(24, Dungeon.depth + 3))), vault);
+			}
 		}
-		if (Random.Float() < 0.35f) {
+
+		float extractorChance = (theme == Theme.BLOOD_CITADEL) ? 0.40f : 0.35f;
+		if (Random.Float() < extractorChance) {
 			drop(new EssenceExtractor(), vault);
 		}
 
 		// High chance for a unique Numbered Item!
-		float numberedChance = (theme == Theme.GOLDEN) ? 0.65f : 0.40f;
+		float numberedChance;
+		switch (theme) {
+			case GOLDEN:        numberedChance = 0.65f; break;
+			case BLOOD_CITADEL: numberedChance = 0.55f; break;
+			case GOBLIN_FOREST: numberedChance = 0.45f; break;
+			default:            numberedChance = 0.40f; break;
+		}
 		if (Random.Float() < numberedChance) {
-			NumberedItemType ni = NumberedItemType.rollUnspawnedForDepth(Dungeon.depth + 2, Dungeon.depth >= 10 || theme == Theme.GOLDEN);
+			NumberedItemType ni = NumberedItemType.rollUnspawnedForDepth(
+					Dungeon.depth + 2,
+					Dungeon.depth >= 10 || theme == Theme.GOLDEN || theme == Theme.BLOOD_CITADEL
+			);
 			if (ni != null) {
 				NumberedItemType.markSpawned(ni);
 				drop(new NumberedItem(ni), vault);
 			}
 		}
 
-		// Crimson Rift combat bonus
-		if (theme == Theme.CRIMSON) {
+		// Theme-specific signature vault rewards
+		if (theme == Theme.BLOOD_CITADEL) {
 			drop(new PotionOfHealing(), vault);
 			drop(new ScrollOfUpgrade(), vault);
+		} else if (theme == Theme.GOBLIN_FOREST) {
+			// Goblin camp weapon/armor plunder + camp rations
+			Item plunder = Random.Int(2) == 0
+					? Generator.random(Generator.Category.WEAPON)
+					: Generator.random(Generator.Category.ARMOR);
+			if (plunder != null) {
+				plunder.cursed = false;
+				if (plunder.isUpgradable() && plunder.level() < 1) {
+					plunder.level(1);
+				}
+				drop(plunder, vault);
+			}
+			drop(new Food(), vault);
 		}
 
 		// Cycle 2+ Rift bonus upgraded gear
@@ -345,10 +668,20 @@ public class RiftLevel extends Level {
 			}
 		}
 
-		// Side alcove supplies
-		drop(Generator.random(Generator.Category.POTION), MID * WIDTH + 3);
-		drop(Generator.random(Generator.Category.SCROLL), MID * WIDTH + 21);
-		drop(Generator.random(Generator.Category.FOOD), MID * WIDTH + MID);
+		// Side alcove / grove / crypt library supplies
+		if (theme == Theme.GOBLIN_FOREST) {
+			drop(Generator.random(Generator.Category.MISSILE), MID * WIDTH + 3);
+			drop(Generator.random(Generator.Category.POTION), MID * WIDTH + 21);
+			drop(new Food(), MID * WIDTH + MID);
+		} else if (theme == Theme.BLOOD_CITADEL) {
+			drop(Generator.random(Generator.Category.SCROLL), MID * WIDTH + 3);
+			drop(new PotionOfHealing(), MID * WIDTH + 21);
+			drop(Generator.random(Generator.Category.SCROLL), MID * WIDTH + MID);
+		} else {
+			drop(Generator.random(Generator.Category.POTION), MID * WIDTH + 3);
+			drop(Generator.random(Generator.Category.SCROLL), MID * WIDTH + 21);
+			drop(Generator.random(Generator.Category.FOOD), MID * WIDTH + MID);
+		}
 	}
 
 	public void checkCleared() {
@@ -387,6 +720,9 @@ public class RiftLevel extends Level {
 		if (tile == Terrain.ENTRANCE) {
 			return ModLang.t("Return Rift", "รอยแยกกลับสู่เขาวงกต");
 		}
+		if (theme == Theme.BLOOD_CITADEL && tile == Terrain.WATER) {
+			return ModLang.t("Pool of Blood", "บ่อโลหิต");
+		}
 		return super.tileName(tile);
 	}
 
@@ -396,6 +732,11 @@ public class RiftLevel extends Level {
 			return ModLang.t(
 					"A shimmering tear leading safely back to Floor " + Dungeon.depth + " of the Labyrinth.",
 					"รอยแยกมิติเรืองแสงที่นำคุณกลับสู่เขาวงกตชั้น " + Dungeon.depth + " อย่างปลอดภัย");
+		}
+		if (theme == Theme.BLOOD_CITADEL && tile == Terrain.WATER) {
+			return ModLang.t(
+					"A shallow basin of dark crimson blood staining the citadel floor.",
+					"แอ่งโลหิตสีแดงฉานที่เจิ่งนองอยู่บนพื้นปราสาทแวมไพร์");
 		}
 		return super.tileDesc(tile);
 	}
@@ -419,16 +760,22 @@ public class RiftLevel extends Level {
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
 		if (bundle.contains(THEME)) {
-			try {
-				theme = Theme.valueOf(bundle.getString(THEME));
-			} catch (IllegalArgumentException ignored) {
-				theme = Theme.AZURE;
+			String saved = bundle.getString(THEME);
+			if ("CRIMSON".equals(saved)) {
+				// Backward compatibility with pre-Blood Citadel saves
+				theme = Theme.BLOOD_CITADEL;
+			} else {
+				try {
+					theme = Theme.valueOf(saved);
+				} catch (IllegalArgumentException ignored) {
+					theme = Theme.GOBLIN_FOREST;
+				}
 			}
 		}
 		cleared = bundle.getBoolean(CLEARED);
 	}
 
-	// Reusable swirling violet-magenta emitter for Dimensional Rift portals
+	// Reusable swirling emitter for Dimensional Rift portals
 	public static class RiftPortalEmitter extends Emitter {
 
 		private int pos;

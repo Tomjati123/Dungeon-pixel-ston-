@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ArabicUtils;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.services.news.News;
@@ -366,6 +367,8 @@ public class WndSettings extends WndTabbed {
 		RenderedTextBlock title;
 
 		ColorBlock sep1;
+		CheckBox chkMobileMode;
+		OptionSlider optMobileMargin;
 		OptionSlider optUIMode;
 		OptionSlider optUIScale;
 		RedButton btnToolbarSettings;
@@ -383,10 +386,41 @@ public class WndSettings extends WndTabbed {
 			sep1 = new ColorBlock(1, 1, 0xFF000000);
 			add(sep1);
 
+			chkMobileMode = new CheckBox(ModLang.t("Mobile Mode", "โหมดมือถือ (Mobile Mode)")) {
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.mobileMode(checked());
+					ShatteredPixelDungeon.seamlessResetScene();
+				}
+			};
+			chkMobileMode.checked(SPDSettings.mobileMode());
+			add(chkMobileMode);
+
+			if (SPDSettings.mobileMode()) {
+				optMobileMargin = new OptionSlider(
+						ModLang.t("Mobile Safe Margin", "ระยะหลบขอบจอมือถือ"),
+						ModLang.t("Off", "ปิด"),
+						ModLang.t("Wide", "กว้าง"),
+						0,
+						3
+				) {
+					@Override
+					protected void onChange() {
+						if (getSelectedValue() != SPDSettings.mobileSafeMargin()) {
+							SPDSettings.mobileSafeMargin(getSelectedValue());
+							ShatteredPixelDungeon.seamlessResetScene();
+						}
+					}
+				};
+				optMobileMargin.setSelectedValue(SPDSettings.mobileSafeMargin());
+				add(optMobileMargin);
+			}
+
 			//add slider for UI size only if device has enough space to support it
 			float wMin = Game.width / PixelScene.MIN_WIDTH_FULL;
 			float hMin = Game.height / PixelScene.MIN_HEIGHT_FULL;
-			if (Math.min(wMin, hMin) >= 2*Game.density){
+			if (!SPDSettings.mobileMode() && Math.min(wMin, hMin) >= 2*Game.density){
 				optUIMode = new OptionSlider(
 						Messages.get(this, "ui_mode"),
 						Messages.get(this, "mobile"),
@@ -615,6 +649,14 @@ public class WndSettings extends WndTabbed {
 			sep1.y = title.bottom() + 3*GAP;
 
 			height = sep1.y + 1;
+
+			chkMobileMode.setRect(0, height + GAP, width, BTN_HEIGHT);
+			height = chkMobileMode.bottom();
+
+			if (optMobileMargin != null) {
+				optMobileMargin.setRect(0, height + GAP, width, SLIDER_HEIGHT);
+				height = optMobileMargin.bottom();
+			}
 
 			if (optUIMode != null && optUIScale != null && width > 200){
 				optUIMode.setRect(0, height + GAP, width/2-1, SLIDER_HEIGHT);

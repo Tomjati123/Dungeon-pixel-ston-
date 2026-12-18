@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Rat;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RiftMobs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RipperDemon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Scorpio;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Shaman;
@@ -499,6 +500,14 @@ public enum EssenceType {
 		if (mob instanceof Tengu) return TENGU;
 		if (mob instanceof Goo) return GOO;
 
+		// Iconic Dimensional Rift Mobs (Goblin Forest & Blood Citadel)
+		if (mob instanceof RiftMobs.GoblinWarchief) return BRUTE;
+		if (mob instanceof RiftMobs.GoblinShaman) return SHAMAN;
+		if (mob instanceof RiftMobs.GoblinRaider || mob instanceof RiftMobs.GoblinTrapper) return GNOLL;
+		if (mob instanceof RiftMobs.BloodLord || mob instanceof RiftMobs.CrimsonNoble) return SUCCUBUS;
+		if (mob instanceof RiftMobs.VampireKnight) return NECROMANCER;
+		if (mob instanceof RiftMobs.BloodBat) return BAT;
+
 		// Demon Halls
 		if (mob instanceof YogFist) return EVIL_EYE;
 		if (mob instanceof Scorpio) return SCORPIO;
@@ -565,6 +574,8 @@ public enum EssenceType {
 	public static float dropChanceFor(Mob mob) {
 		if (isBoss(mob)) return 1.0f;
 		if (mob.buff(ChampionEnemy.class) != null
+				|| mob instanceof RiftMobs.GoblinWarchief
+				|| mob instanceof RiftMobs.BloodLord
 				|| mob instanceof FetidRat
 				|| mob instanceof GreatCrab
 				|| mob instanceof GnollTrickster

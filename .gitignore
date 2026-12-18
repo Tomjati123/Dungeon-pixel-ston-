@@ -1,5 +1,6 @@
 # Built application files
 *.apk
+*.apk.idsig
 
 # Files for the Dalvik VM
 *.dex
@@ -14,6 +15,9 @@ release/
 
 # Local configuration file (sdk path, etc)
 local.properties
+.android-sdk/
+.jdk/
+*.keystore
 
 #intellij project files
 *.iml

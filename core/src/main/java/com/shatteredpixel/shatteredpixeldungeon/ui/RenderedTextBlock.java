@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.RenderedText;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.ThaiTextUtils;
 
 import java.util.ArrayList;
 
@@ -141,7 +142,8 @@ public class RenderedTextBlock extends Component {
 			} else if (str.equals(" ")){
 				words.add(SPACE);
 			} else {
-				RenderedText word = new RenderedText(str, size, ArabicUtils.containsARChars(str));
+				RenderedText word = new RenderedText(str, size,
+						ArabicUtils.containsARChars(str) || ThaiTextUtils.containsThai(str));
 				
 				if (highlighting) word.hardlight(hightlightColor);
 				else if (color != -1) word.hardlight(color);
@@ -247,9 +249,10 @@ public class RenderedTextBlock extends Component {
 				int j = i+1;
 
 				//this is so that words split only by highlighting are still grouped in layout
-				//Chinese/Japanese always render every character separately without spaces however
+				//Chinese/Japanese/Thai split words without spaces so they wrap cleanly per token
 				while (Messages.lang() != Languages.CHI_SMPL && Messages.lang() != Languages.CHI_TRAD
 						&& Messages.lang() != Languages.JAPANESE
+						&& Messages.lang() != Languages.THAI
 						&& j < words.size() && words.get(j) != SPACE && words.get(j) != NEWLINE){
 					fullWidth += words.get(j).width() - 0.667f;
 					j++;

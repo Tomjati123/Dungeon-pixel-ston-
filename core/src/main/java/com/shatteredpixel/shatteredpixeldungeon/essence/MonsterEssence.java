@@ -9,7 +9,9 @@
 package com.shatteredpixel.shatteredpixeldungeon.essence;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
@@ -69,14 +71,29 @@ public class MonsterEssence extends Item {
 					.append(" (CD ").append(essenceType.activeCooldown).append("t): ")
 					.append(essenceType.localizedActiveDesc());
 		}
+		if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE) {
+			sb.append(ModLang.t(
+					"\n\n_Mage Restriction:_ Your arcane circuits reject Monster Essences. Sell this crystal to the Rafdonia Merchant for " + value() + " Gold, and channel your Arcane Grimoire spells instead!",
+					"\n\n_ข้อจำกัดจอมเวท:_ วงจรเวทของคุณต่อต้านแกนมอนสเตอร์ ไม่สามารถดูดซับได้ นำไปขายให้พ่อค้าเมืองราฟโดเนียเพื่อรับ " + value() + " ทอง และใช้สกิลจากคัมภีร์วงแหวนเวทแทน!"));
+		}
 		return sb.toString();
 	}
 
 	@Override
 	public ArrayList<String> actions(Hero hero) {
 		ArrayList<String> actions = super.actions(hero);
-		actions.add(AC_ABSORB);
+		if (HeroEssences.canAbsorbEssences(hero)) {
+			actions.add(AC_ABSORB);
+		}
 		return actions;
+	}
+
+	@Override
+	public String defaultAction() {
+		if (Dungeon.hero != null && !HeroEssences.canAbsorbEssences(Dungeon.hero)) {
+			return null;
+		}
+		return super.defaultAction();
 	}
 
 	@Override
@@ -91,6 +108,12 @@ public class MonsterEssence extends Item {
 	public void execute(Hero hero, String action) {
 		super.execute(hero, action);
 		if (AC_ABSORB.equals(action)) {
+			if (!HeroEssences.canAbsorbEssences(hero)) {
+				GLog.w(ModLang.t(
+						"A Mage's arcane circuits cannot absorb Monster Essences! Sell it in Rafdonia Market and unlock Arcane Circle spells by leveling up.",
+						"วงจรเวทของจอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้! นำไปขายที่ตลาดเมืองราฟโดเนีย และอัปเลเวลเพื่อปลดล็อกคาถาวงแหวนเวทแทน"));
+				return;
+			}
 			HeroEssences he = HeroEssences.get(hero);
 			if (he.has(essenceType)) {
 				GLog.w(ModLang.t(

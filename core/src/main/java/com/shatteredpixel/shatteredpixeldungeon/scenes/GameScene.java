@@ -439,10 +439,11 @@ public class GameScene extends PixelScene {
 				}
 		}
 
-		float screentop = largeInsetTop;
-		if (screentop == 0 && uiSize == 0){
+		float screentop = SPDSettings.mobileMode() ? Math.max(largeInsetTop, insets.top) : largeInsetTop;
+		if (screentop == 0 && uiSize == 0 && !SPDSettings.mobileMode()){
 			screentop--; //on mobile UI, if we render in fullscreen, clip the top 1px;
 		}
+		menuBarMaxLeft = Math.max(insets.left, Math.min(menuBarMaxLeft, uiCamera.width - insets.right - MenuPane.WIDTH));
 
 		menu = new MenuPane();
 		menu.camera = uiCamera;
@@ -453,10 +454,11 @@ public class GameScene extends PixelScene {
 		if (extraRight > 0){
 			SkinnedBlock bar = new SkinnedBlock(extraRight, 20, TextureCache.createSolid(0x88000000));
 			bar.x = uiCamera.width - extraRight;
+			bar.y = screentop;
 			bar.camera = uiCamera;
 			add(bar);
 
-			PointerArea blocker = new PointerArea(uiCamera.width - extraRight, 0, extraRight, 20);
+			PointerArea blocker = new PointerArea(uiCamera.width - extraRight, screentop, extraRight, 20);
 			blocker.camera = uiCamera;
 			add(blocker);
 		}
@@ -469,13 +471,14 @@ public class GameScene extends PixelScene {
 		StatusPane.buffBarRowAdjusts = buffBarRowAdjusts;
 		status.setRect(insets.left, uiSize > 0 ? uiCamera.height-39-insets.bottom : screentop, uiCamera.width - insets.left - insets.right, 0 );
 		add(status);
+		bringToFront(menu);
 
-		if (uiSize < 2 && largeInsetTop != 0) {
-			SkinnedBlock bar = new SkinnedBlock(uiCamera.width, largeInsetTop, TextureCache.createSolid(0x88000000));
+		if (uiSize < 2 && screentop > 0) {
+			SkinnedBlock bar = new SkinnedBlock(uiCamera.width, screentop, TextureCache.createSolid(0x88000000));
 			bar.camera = uiCamera;
 			add(bar);
 
-			PointerArea blocker = new PointerArea(0, 0, uiCamera.width, largeInsetTop);
+			PointerArea blocker = new PointerArea(0, 0, uiCamera.width, screentop);
 			blocker.camera = uiCamera;
 			add(blocker);
 		}
@@ -527,9 +530,9 @@ public class GameScene extends PixelScene {
 			inventory.setPos(uiCamera.width - inventory.width() - insets.right, uiCamera.height - inventory.height() - insets.bottom);
 			add(inventory);
 
-			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - inventory.height() - insets.bottom, uiCamera.width - insets.right, toolbar.height() );
+			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - inventory.height() - insets.bottom, uiCamera.width - insets.left - insets.right, toolbar.height() );
 		} else {
-			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - insets.bottom, uiCamera.width - insets.right, toolbar.height() );
+			toolbar.setRect( insets.left, uiCamera.height - toolbar.height() - insets.bottom, uiCamera.width - insets.left - insets.right, toolbar.height() );
 		}
 
 		if (insets.bottom > 0){

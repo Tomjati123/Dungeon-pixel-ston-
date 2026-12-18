@@ -33,6 +33,7 @@ import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceSynergy;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
@@ -278,6 +279,7 @@ public class Hero extends Char {
 		if (essences != null) {
 			HT += essences.bonusHT();
 		}
+		HT += MageArcaneSkills.bonusHT(this);
 
 		if (heroClass == HeroClass.BARBARIAN) {
 			HT += 2 * (lvl - 1);
@@ -582,7 +584,9 @@ public class Hero extends Char {
 		}
 
 		HeroEssences essences = HeroEssences.peek(this);
-		int accBonus = (essences != null ? essences.bonusACC() : 0) + HeroNumberedItems.bonusACC(this);
+		int accBonus = (essences != null ? essences.bonusACC() : 0)
+				+ HeroNumberedItems.bonusACC(this)
+				+ MageArcaneSkills.bonusACC(this);
 		
 		if (!RingOfForce.fightingUnarmed(this)) {
 			return Math.max(1, Math.round((attackSkill + accBonus) * accuracy * wep.accuracyFactor( this, target )));
@@ -611,6 +615,7 @@ public class Hero extends Char {
 			evasion += essences.bonusEVA();
 		}
 		evasion += HeroNumberedItems.bonusEVA(this);
+		evasion += MageArcaneSkills.bonusEVA(this);
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
 
@@ -702,6 +707,11 @@ public class Hero extends Char {
 		int relicDef = HeroNumberedItems.bonusDEF(this);
 		if (relicDef > 0) {
 			dr += Random.NormalIntRange(0, relicDef);
+		}
+
+		int mageDef = MageArcaneSkills.bonusDEF(this);
+		if (mageDef > 0) {
+			dr += Random.NormalIntRange(0, mageDef);
 		} else if (relicDef < 0) {
 			dr = Math.max(0, dr - Random.NormalIntRange(0, -relicDef));
 		}
@@ -2181,6 +2191,7 @@ public class Hero extends Char {
 				updateHT( true );
 				attackSkill++;
 				defenseSkill++;
+				MageArcaneSkills.onLevelUp( this );
 
 			} else {
 				Buff.prolong(this, Bless.class, Bless.DURATION);

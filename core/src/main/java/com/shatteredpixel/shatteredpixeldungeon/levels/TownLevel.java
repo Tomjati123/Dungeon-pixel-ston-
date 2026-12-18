@@ -17,26 +17,9 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownEssenceAlta
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownGuildMaster;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownInnkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownShopkeeper;
-import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceExtractor;
-import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
-import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
-import com.shatteredpixel.shatteredpixeldungeon.items.Item;
-import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
-import com.shatteredpixel.shatteredpixeldungeon.items.TownReturnStone;
-import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
-import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
-import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
-import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAugmentation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
-import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Group;
@@ -51,6 +34,13 @@ import com.watabou.utils.Random;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+/**
+ * Rafdonia: Open-Air Sunlit Fantasy Town Hub (depth = 0).
+ * Designed with bright outdoor daylight (full-town FOV), sunlit cobblestone streets,
+ * lush green meadow parks, sparkling blue town canals with oak footbridges,
+ * an open-air Market Square, Explorers' Guild Hall, Alchemy Cottage & Essence Altar,
+ * and The Barbarian's Rest Tavern surrounding the central Labyrinth Gate.
+ */
 public class TownLevel extends Level {
 
 	public static final int WIDTH = 31;
@@ -58,10 +48,15 @@ public class TownLevel extends Level {
 	public static final int MID_X = WIDTH / 2;
 	public static final int MID_Y = HEIGHT / 2;
 
+	private static final String[] TOWN_MUSIC_LIST = new String[]{
+			Assets.Music.THEME_1, Assets.Music.THEME_2
+	};
+	private static final float[] TOWN_MUSIC_CHANCES = new float[]{1, 1};
+
 	{
-		color1 = 0x4b6636;
-		color2 = 0xf2f2f2;
-		viewDistance = 12;
+		color1 = 0x5ca641;
+		color2 = 0xf5e8c8;
+		viewDistance = 20;
 	}
 
 	public int gateCell() {
@@ -78,90 +73,185 @@ public class TownLevel extends Level {
 
 	@Override
 	public void playLevelMusic() {
-		Music.INSTANCE.playTracks(CityLevel.CITY_TRACK_LIST, CityLevel.CITY_TRACK_CHANCES, false);
+		Music.INSTANCE.playTracks(TOWN_MUSIC_LIST, TOWN_MUSIC_CHANCES, false);
 	}
 
 	@Override
 	public String tilesTex() {
-		return Assets.Environment.TILES_CITY;
+		return Assets.Environment.TILES_TOWN;
 	}
 
 	@Override
 	public String waterTex() {
-		return Assets.Environment.WATER_CITY;
+		return Assets.Environment.WATER_TOWN;
+	}
+
+	@Override
+	public void updateFieldOfView(Char c, boolean[] fieldOfView) {
+		if (c == Dungeon.hero && fieldOfView != null) {
+			// Bright open-air daylight across the entire town (no dark dungeon shadows!)
+			Arrays.fill(fieldOfView, true);
+			if (visited != null) Arrays.fill(visited, true);
+			if (mapped != null) Arrays.fill(mapped, true);
+			return;
+		}
+		super.updateFieldOfView(c, fieldOfView);
 	}
 
 	@Override
 	protected boolean build() {
 		setSize(WIDTH, HEIGHT);
-		Arrays.fill(map, Terrain.EMPTY);
 
-		// Outer fortified city walls
+		// 1. Lush sunlit green outdoor meadow as the base of Rafdonia
+		Arrays.fill(map, Terrain.GRASS);
+
+		// Outer fortified sunlit limestone city walls
 		Painter.fill(this, 0, 0, WIDTH, 1, Terrain.WALL);
 		Painter.fill(this, 0, HEIGHT - 1, WIDTH, 1, Terrain.WALL);
 		Painter.fill(this, 0, 0, 1, HEIGHT, Terrain.WALL);
 		Painter.fill(this, WIDTH - 1, 0, 1, HEIGHT, Terrain.WALL);
 
-		// Four decorative corner gardens with water fountains
-		paintGarden(2, 2);
-		paintGarden(22, 2);
-		paintGarden(2, 22);
-		paintGarden(22, 22);
+		// Decorative flowering hedges along the outer greenbelt edges
+		for (int x = 2; x < WIDTH - 2; x += 2) {
+			map[1 * WIDTH + x] = Terrain.HIGH_GRASS;
+			map[(HEIGHT - 2) * WIDTH + x] = Terrain.HIGH_GRASS;
+		}
+		for (int y = 2; y < HEIGHT - 2; y += 2) {
+			map[y * WIDTH + 1] = Terrain.HIGH_GRASS;
+			map[y * WIDTH + (WIDTH - 2)] = Terrain.HIGH_GRASS;
+		}
 
-		// Four wide paved boulevards meeting at the center
-		Painter.fill(this, MID_X - 1, 8, 3, 15, Terrain.EMPTY_SP);
-		Painter.fill(this, 8, MID_Y - 1, 15, 3, Terrain.EMPTY_SP);
+		// 2. Sparkling Blue Town Canals & Corner Park Ponds
+		// North-West Park Duck Pond
+		Painter.fill(this, 3, 3, 4, 3, Terrain.WATER);
+		map[4 * WIDTH + 5] = Terrain.STATUE;
 
-		// Grand Central Plaza surrounding the Labyrinth Gate
-		Painter.fill(this, MID_X - 4, MID_Y - 4, 9, 9, Terrain.EMPTY_DECO);
-		Painter.fill(this, MID_X - 3, MID_Y - 3, 7, 7, Terrain.EMPTY_SP);
+		// South-West & South-East Scenic Canals
+		Painter.fill(this, 2, 20, 8, 2, Terrain.WATER);
+		Painter.fill(this, 21, 20, 8, 2, Terrain.WATER);
 
-		// Keep boulevard entrances cleanly paved through the plaza rim
-		Painter.fill(this, MID_X - 1, MID_Y - 4, 3, 1, Terrain.EMPTY_SP);
-		Painter.fill(this, MID_X - 1, MID_Y + 4, 3, 1, Terrain.EMPTY_SP);
-		Painter.fill(this, MID_X - 4, MID_Y - 1, 1, 3, Terrain.EMPTY_SP);
-		Painter.fill(this, MID_X + 4, MID_Y - 1, 1, 3, Terrain.EMPTY_SP);
+		// Warm Oak Wooden Footbridges crossing the canals
+		Painter.fill(this, 5, 20, 2, 2, Terrain.EMPTY_SP);
+		Painter.fill(this, 24, 20, 2, 2, Terrain.EMPTY_SP);
 
-		// Four guardian statues framing the central plaza
+		// 3. Sunlit Cobblestone Streets, Promenade & Grand Town Square
+		// Outer walkable cobblestone ring road around the town districts
+		Painter.fill(this, 9, 8, 13, 2, Terrain.EMPTY);
+		Painter.fill(this, 9, 20, 13, 2, Terrain.EMPTY);
+		Painter.fill(this, 9, 8, 2, 14, Terrain.EMPTY);
+		Painter.fill(this, 20, 8, 2, 14, Terrain.EMPTY);
+
+		// Wide Cobblestone Boulevards connecting the 4 districts to Central Square
+		Painter.fill(this, MID_X - 1, 7, 3, 16, Terrain.EMPTY);
+		Painter.fill(this, 6, MID_Y - 1, 18, 3, Terrain.EMPTY);
+
+		// Grand Central Town Square (x: 11..19, y: 11..19)
+		Painter.fill(this, MID_X - 4, MID_Y - 4, 9, 9, Terrain.EMPTY);
+		Painter.fill(this, MID_X - 3, MID_Y - 3, 7, 7, Terrain.EMPTY_DECO);
+		// Ceremonial warm timber/stone inner dais around the Labyrinth Gate
+		Painter.fill(this, MID_X - 2, MID_Y - 2, 5, 5, Terrain.EMPTY_SP);
+
+		// Four classical town statues & plaza greenery framing the square
 		map[(MID_Y - 3) * WIDTH + (MID_X - 3)] = Terrain.STATUE_SP;
 		map[(MID_Y - 3) * WIDTH + (MID_X + 3)] = Terrain.STATUE_SP;
 		map[(MID_Y + 3) * WIDTH + (MID_X - 3)] = Terrain.STATUE_SP;
 		map[(MID_Y + 3) * WIDTH + (MID_X + 3)] = Terrain.STATUE_SP;
 
-		// North Building: Explorers' Guild Hall (x: 10..20, y: 2..8)
-		paintBuilding(10, 2, 11, 7, MID_X, 8);
+		// 4. North District: Explorers' Guild Hall (x: 10..20, y: 2..7) - Open Grand Archway
+		paintOpenBuilding(10, 2, 11, 6);
+		// Wide 3-tile welcoming archway facing south into the sunlit square
+		Painter.fill(this, MID_X - 1, 7, 3, 1, Terrain.EMPTY_SP);
 		Painter.fill(this, 11, 3, 9, 1, Terrain.BOOKSHELF);
 		map[3 * WIDTH + MID_X] = Terrain.PEDESTAL;
 		map[2 * WIDTH + 12] = Terrain.WALL_DECO;
 		map[2 * WIDTH + 18] = Terrain.WALL_DECO;
+		map[7 * WIDTH + 13] = Terrain.STATUE;
+		map[7 * WIDTH + 17] = Terrain.STATUE;
 
-		// West Building: Rafdonia Market (x: 2..8, y: 10..20)
-		paintBuilding(2, 10, 7, 11, 8, MID_Y);
-		map[10 * WIDTH + 4] = Terrain.WALL_DECO;
-		map[10 * WIDTH + 6] = Terrain.WALL_DECO;
+		// 5. West District: Rafdonia Open-Air Market Square (x: 2..9, y: 10..18)
+		// Open outdoor cobbled market courtyard (NO dungeon walls trapping the shop!)
+		Painter.fill(this, 3, 11, 7, 8, Terrain.EMPTY);
+		// Timber market stall platform & back awning wall on the west
+		Painter.fill(this, 2, 12, 1, 7, Terrain.WALL);
+		Painter.fill(this, 3, 12, 4, 1, Terrain.WALL);
+		Painter.fill(this, 3, 18, 4, 1, Terrain.WALL);
+		Painter.fill(this, 3, 13, 4, 5, Terrain.EMPTY_SP);
+		// Merchant stall shelves, counter pedestal, market barrels & cozy street lanterns
+		map[13 * WIDTH + 3] = Terrain.BOOKSHELF;
+		map[17 * WIDTH + 3] = Terrain.BOOKSHELF;
+		map[13 * WIDTH + 4] = Terrain.REGION_DECO;
+		map[17 * WIDTH + 4] = Terrain.REGION_DECO;
+		map[MID_Y * WIDTH + 6] = Terrain.PEDESTAL;
+		map[12 * WIDTH + 7] = Terrain.EMBERS;
+		map[18 * WIDTH + 7] = Terrain.EMBERS;
 
-		// East Building: Alchemy Workshop & Storage (x: 22..28, y: 10..20)
-		paintBuilding(22, 10, 7, 11, 22, MID_Y);
+		// 6. East District: Alchemy Cottage, Storage Yard & Essence Sanctuary (x: 22..28, y: 10..18)
+		// Outdoor paved storage courtyard in front of the cottage
+		Painter.fill(this, 21, 11, 2, 8, Terrain.EMPTY);
+		paintOpenBuilding(23, 10, 6, 9);
+		// Wide 3-tile welcoming entrance opening onto the courtyard
+		Painter.fill(this, 23, MID_Y - 1, 1, 3, Terrain.EMPTY_SP);
 		map[MID_Y * WIDTH + 26] = Terrain.ALCHEMY;
 		map[11 * WIDTH + 27] = Terrain.BOOKSHELF;
 		map[12 * WIDTH + 27] = Terrain.BOOKSHELF;
-		map[18 * WIDTH + 27] = Terrain.BOOKSHELF;
-		map[19 * WIDTH + 27] = Terrain.BOOKSHELF;
+		map[16 * WIDTH + 27] = Terrain.BOOKSHELF;
+		map[17 * WIDTH + 27] = Terrain.BOOKSHELF;
 		map[12 * WIDTH + 25] = Terrain.PEDESTAL;
-		map[18 * WIDTH + 25] = Terrain.PEDESTAL;
-		map[10 * WIDTH + 24] = Terrain.WALL_DECO;
-		map[10 * WIDTH + 26] = Terrain.WALL_DECO;
+		map[17 * WIDTH + 25] = Terrain.PEDESTAL;
+		map[10 * WIDTH + 25] = Terrain.WALL_DECO;
+		map[10 * WIDTH + 27] = Terrain.WALL_DECO;
 
-		// South Building: The Barbarian's Rest Inn (x: 10..20, y: 22..28)
-		paintBuilding(10, 22, 11, 7, MID_X, 22);
+		// 7. South District: The Barbarian's Rest Tavern (x: 10..20, y: 22..28)
+		paintOpenBuilding(10, 22, 11, 7);
+		// Wide 3-tile inviting tavern entrance facing north onto the square
+		Painter.fill(this, MID_X - 1, 22, 3, 1, Terrain.EMPTY_SP);
+		// Cozy wooden tables, tavern hearths & ale barrels
 		map[24 * WIDTH + 12] = Terrain.PEDESTAL;
 		map[24 * WIDTH + 18] = Terrain.PEDESTAL;
-		map[26 * WIDTH + 12] = Terrain.PEDESTAL;
-		map[26 * WIDTH + 18] = Terrain.PEDESTAL;
+		map[26 * WIDTH + 12] = Terrain.EMBERS;
+		map[26 * WIDTH + 18] = Terrain.EMBERS;
+		map[27 * WIDTH + 11] = Terrain.REGION_DECO;
+		map[27 * WIDTH + 19] = Terrain.REGION_DECO;
 		map[22 * WIDTH + 12] = Terrain.WALL_DECO;
 		map[22 * WIDTH + 18] = Terrain.WALL_DECO;
 
-		// Exact Center: The Labyrinth Gate (leads down to Depth 1)
+		// 8. Neighborhood Outdoor Corners (Parks & Barbarian Sparring Yard)
+		// North-East Open-Air Training Yard (x: 23..28, y: 3..8)
+		Painter.fill(this, 23, 3, 5, 5, Terrain.EMPTY);
+		map[4 * WIDTH + 24] = Terrain.BARRICADE;
+		map[4 * WIDTH + 26] = Terrain.STATUE;
+		map[6 * WIDTH + 25] = Terrain.EMBERS;
+		// Path from NE Training Yard to East Courtyard
+		Painter.fill(this, 21, 5, 2, 6, Terrain.EMPTY);
+
+		// North-West Park Walkways around the duck pond
+		Painter.fill(this, 5, 6, 2, 5, Terrain.EMPTY);
+		Painter.fill(this, 7, 4, 3, 2, Terrain.EMPTY);
+		map[7 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[8 * WIDTH + 4] = Terrain.HIGH_GRASS;
+
+		// South-West Riverside Park & Garden (x: 3..8, y: 23..28)
+		Painter.fill(this, 5, 22, 2, 5, Terrain.EMPTY);
+		map[24 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[26 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[25 * WIDTH + 7] = Terrain.STATUE;
+		map[27 * WIDTH + 5] = Terrain.EMBERS;
+
+		// South-East Fountain Park (x: 22..28, y: 23..28)
+		Painter.fill(this, 24, 22, 2, 5, Terrain.EMPTY);
+		Painter.fill(this, 25, 24, 3, 3, Terrain.WATER);
+		map[25 * WIDTH + 26] = Terrain.STATUE;
+		map[23 * WIDTH + 27] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 23] = Terrain.HIGH_GRASS;
+
+		// Subtle sunlit cobblestone wear on open streets
+		for (int i = 0; i < length(); i++) {
+			if (map[i] == Terrain.EMPTY && Random.Int(6) == 0) {
+				map[i] = Terrain.EMPTY_DECO;
+			}
+		}
+
+		// 9. Exact Center: The Labyrinth Gate (leads down to Depth 1)
 		int gate = gateCell();
 		map[gate] = Terrain.EXIT;
 		LevelTransition labyrinthGate = new LevelTransition(
@@ -175,24 +265,18 @@ public class TownLevel extends Level {
 		transitions.add(labyrinthGate);
 
 		feeling = Feeling.NONE;
-		viewDistance = 12;
+		viewDistance = 20;
 
-		// Reveal the whole town map so the player sees the city layout immediately
+		// Reveal the whole sunlit town immediately
 		Arrays.fill(mapped, true);
+		Arrays.fill(visited, true);
 
 		return true;
 	}
 
-	private void paintBuilding(int x, int y, int w, int h, int doorX, int doorY) {
+	private void paintOpenBuilding(int x, int y, int w, int h) {
 		Painter.fill(this, x, y, w, h, Terrain.WALL);
 		Painter.fill(this, x + 1, y + 1, w - 2, h - 2, Terrain.EMPTY_SP);
-		map[doorY * WIDTH + doorX] = Terrain.DOOR;
-	}
-
-	private void paintGarden(int x, int y) {
-		Painter.fill(this, x, y, 7, 7, Terrain.GRASS);
-		Painter.fill(this, x + 2, y + 2, 3, 3, Terrain.WATER);
-		map[(y + 3) * WIDTH + (x + 3)] = Terrain.STATUE;
 	}
 
 	@Override
@@ -207,11 +291,12 @@ public class TownLevel extends Level {
 		mobs.add(guildMaster);
 
 		TownShopkeeper shopkeeper = new TownShopkeeper();
-		shopkeeper.pos = MID_Y * WIDTH + 4;
+		shopkeeper.pos = MID_Y * WIDTH + 5;
+		shopkeeper.restockInventory();
 		mobs.add(shopkeeper);
 
 		TownInnkeeper innkeeper = new TownInnkeeper();
-		innkeeper.pos = 26 * WIDTH + MID_X;
+		innkeeper.pos = 25 * WIDTH + MID_X;
 		mobs.add(innkeeper);
 
 		TownEssenceAltar altar = new TownEssenceAltar();
@@ -222,7 +307,9 @@ public class TownLevel extends Level {
 	@Override
 	public void restoreFromBundle(Bundle bundle) {
 		super.restoreFromBundle(bundle);
+		viewDistance = 20;
 		ensureEssenceAltar();
+		migrateLegacyShopHeaps();
 	}
 
 	private void ensureEssenceAltar() {
@@ -236,6 +323,27 @@ public class TownLevel extends Level {
 		mobs.add(altar);
 	}
 
+	/**
+	 * Removes legacy FOR_SALE floor heaps from older saves now that Rafdonia Merchant
+	 * uses an interactive Buy/Sell shop window.
+	 */
+	private void migrateLegacyShopHeaps() {
+		ArrayList<Heap> legacy = new ArrayList<>();
+		for (Heap h : heaps.valueList()) {
+			if (h.type == Heap.Type.FOR_SALE) {
+				legacy.add(h);
+			}
+		}
+		for (Heap h : legacy) {
+			h.destroy();
+		}
+		for (Mob m : mobs) {
+			if (m instanceof TownShopkeeper) {
+				((TownShopkeeper) m).ensureStockInitialized();
+			}
+		}
+	}
+
 	@Override
 	public Actor addRespawner() {
 		return null;
@@ -247,44 +355,10 @@ public class TownLevel extends Level {
 	}
 
 	public void restockMarket() {
-		placeShopItemIfEmpty(new PotionOfHealing(), 5, 12);
-		placeShopItemIfEmpty(new PotionOfHealing(), 6, 12);
-		placeShopItemIfEmpty(new SmallRation(), 5, 13);
-		placeShopItemIfEmpty(new SmallRation(), 6, 13);
-		placeShopItemIfEmpty(new ScrollOfIdentify(), 5, 17);
-		placeShopItemIfEmpty(new ScrollOfRemoveCurse(), 6, 17);
-		placeShopItemIfEmpty(new Torch(), 5, 18);
-		placeShopItemIfEmpty(new StoneOfAugmentation(), 6, 18);
-		placeShopItemIfEmpty(new Ankh(), 3, 13);
-		placeShopItemIfEmpty(new TownReturnStone(), 3, 14);
-		placeShopItemIfEmpty(new TownReturnStone(), 3, 16);
-		placeShopItemIfEmpty(new ScrollOfMagicMapping(), 3, 17);
-		placeShopItemIfEmpty(new EssenceExtractor(), 3, 18);
-
-		// Explorer Rank specialty market stock
-		GuildProgression.ExplorerRank rank = GuildProgression.rank();
-		if (rank.ordinal() >= GuildProgression.ExplorerRank.E.ordinal()) {
-			placeShopItemIfEmpty(new PotionOfHealing(), 4, 12);
-		}
-		if (rank.ordinal() >= GuildProgression.ExplorerRank.D.ordinal()) {
-			placeShopItemIfEmpty(new PotionOfExperience(), 4, 13);
-			placeShopItemIfEmpty(new ScrollOfUpgrade(), 4, 17);
-		}
-		if (rank.ordinal() >= GuildProgression.ExplorerRank.B.ordinal()) {
-			placeShopItemIfEmpty(new ScrollOfTransmutation(), 4, 18);
-		}
-		if (rank.ordinal() >= GuildProgression.ExplorerRank.A.ordinal()) {
-			placeShopItemIfEmpty(new PotionOfStrength(), 3, 12);
-		}
-	}
-
-	private void placeShopItemIfEmpty(Item item, int x, int y) {
-		int cell = y * WIDTH + x;
-		if (heaps.get(cell) == null) {
-			Heap h = drop(item, cell);
-			h.type = Heap.Type.FOR_SALE;
-			if (h.sprite != null) {
-				h.sprite.view(h).place(cell);
+		for (Mob m : mobs) {
+			if (m instanceof TownShopkeeper) {
+				((TownShopkeeper) m).restockInventory();
+				return;
 			}
 		}
 	}
@@ -309,12 +383,14 @@ public class TownLevel extends Level {
 			case Terrain.EXIT:
 				return ModLang.t("Labyrinth Gate", "ประตูเขาวงกต");
 			case Terrain.WATER:
-				return Messages.get(CityLevel.class, "water_name");
+				return ModLang.t("Rafdonia Canal", "ลำคลองเมืองราฟโดเนีย");
+			case Terrain.GRASS:
+				return ModLang.t("Town Lawn", "สนามหญ้าในเมือง");
 			case Terrain.HIGH_GRASS:
-				return Messages.get(CityLevel.class, "high_grass_name");
+				return ModLang.t("Flowering Hedge", "พุ่มไม้ดอกในสวน");
 			case Terrain.REGION_DECO:
 			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CityLevel.class, "region_deco_name");
+				return ModLang.t("Merchant Barrel", "ถังไม้สินค้า");
 			default:
 				return super.tileName(tile);
 		}
@@ -325,13 +401,25 @@ public class TownLevel extends Level {
 		switch (tile) {
 			case Terrain.EXIT:
 				return ModLang.t(
-						"The massive portal at the heart of Rafdonia leading down into Floor 1 of the Labyrinth. Step inside when you are prepared to begin your expedition.",
-						"ประตูมิติขนาดมหึมาใจกลางเมืองราฟโดเนียที่เชื่อมลงสู่เขาวงกตชั้น 1 ก้าวเข้าไปเมื่อคุณเตรียมพร้อมออกสำรวจแล้ว");
-			case Terrain.BOOKSHELF:
-				return Messages.get(CityLevel.class, "bookshelf_desc");
+						"The massive portal at the heart of Rafdonia's sunlit plaza leading down into Floor 1 of the Labyrinth. Step inside when you are prepared to begin your expedition.",
+						"ประตูมิติขนาดมหึมากลางจัตุรัสเมืองราฟโดเนียที่เชื่อมลงสู่เขาวงกตชั้น 1 ก้าวเข้าไปเมื่อคุณเตรียมพร้อมออกสำรวจแล้ว");
+			case Terrain.WATER:
+				return ModLang.t(
+						"Clear blue water flowing gently through Rafdonia's town canals and park fountains.",
+						"สายน้ำสีฟ้าใสที่ไหลเอื่อยผ่านลำคลองและน้ำพุในสวนสาธารณะเมืองราฟโดเนีย");
+			case Terrain.GRASS:
+				return ModLang.t(
+						"Fresh sunlit grass carpeting the parks and avenues of Rafdonia.",
+						"ผืนหญ้าเขียวขจีต้องแสงแดดที่ปูลาดทั่วสวนและริมถนนเมืองราฟโดเนีย");
+			case Terrain.HIGH_GRASS:
+				return ModLang.t(
+						"Trimmed ornamental hedges and flower bushes lining Rafdonia's city gardens.",
+						"พุ่มไม้ดอกที่ได้รับการดูแลอย่างดีเรียงรายตามสวนสาธารณะของเมืองราฟโดเนีย");
 			case Terrain.REGION_DECO:
 			case Terrain.REGION_DECO_ALT:
-				return Messages.get(CityLevel.class, "region_deco_desc");
+				return ModLang.t(
+						"Sturdy oak barrels filled with market provisions and tavern ale.",
+						"ถังไม้โอ๊คที่บรรจุเสบียงตลาดและเอลชั้นดีของโรงเตี๊ยม");
 			default:
 				return super.tileDesc(tile);
 		}
@@ -340,10 +428,72 @@ public class TownLevel extends Level {
 	@Override
 	public Group addVisuals() {
 		super.addVisuals();
-		CityLevel.addCityVisuals(this, visuals);
 		visuals.add(new LabyrinthGateAura(gateCell()));
 		visuals.add(new RiftLevel.RiftPortalEmitter(altarCell(), 0xFFCC44));
+		// Gentle sunlit breeze motes floating over the outdoor parks & plaza
+		visuals.add(new SunlitBreezeEmitter(4 * WIDTH + 5));
+		visuals.add(new SunlitBreezeEmitter(25 * WIDTH + 26));
+		visuals.add(new SunlitBreezeEmitter(MID_Y * WIDTH + 7));
+		visuals.add(new SunlitBreezeEmitter(12 * WIDTH + MID_X));
 		return visuals;
+	}
+
+	public static class SunlitBreezeEmitter extends Emitter {
+
+		private int pos;
+
+		private static final Emitter.Factory FACTORY = new Factory() {
+			@Override
+			public void emit(Emitter emitter, int index, float x, float y) {
+				SunMote p = (SunMote) emitter.recycle(SunMote.class);
+				p.reset(x, y);
+			}
+
+			@Override
+			public boolean lightMode() {
+				return true;
+			}
+		};
+
+		public SunlitBreezeEmitter(int pos) {
+			super();
+			this.pos = pos;
+			PointF p = DungeonTilemap.tileCenterToWorld(pos);
+			pos(p.x - 24, p.y - 24, 48, 48);
+			pour(FACTORY, 0.35f);
+		}
+
+		@Override
+		public void update() {
+			if (visible = (Dungeon.level != null && pos < Dungeon.level.heroFOV.length && Dungeon.level.heroFOV[pos])) {
+				super.update();
+			}
+		}
+	}
+
+	public static class SunMote extends PixelParticle {
+
+		public SunMote() {
+			super();
+			color(0xFFF3B0);
+			lifespan = 2.2f;
+		}
+
+		public void reset(float x, float y) {
+			revive();
+			this.x = x;
+			this.y = y;
+			left = lifespan;
+			size = Random.Float(1.0f, 2.2f);
+			speed.set(Random.Float(3f, 8f), Random.Float(-4f, 2f));
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			float p = left / lifespan;
+			am = (p > 0.5f ? (1f - p) : p) * 1.1f;
+		}
 	}
 
 	public static class LabyrinthGateAura extends Emitter {

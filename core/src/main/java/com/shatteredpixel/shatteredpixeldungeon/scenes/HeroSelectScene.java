@@ -357,13 +357,13 @@ public class HeroSelectScene extends PixelScene {
 
 			title.setPos(insets.left + (w - title.width()) / 2f, insets.top + (h - HeroBtn.HEIGHT - title.height() - 4));
 
-			btnOptions.setRect(heroBtns.get(0).left() + 16, Camera.main.height-HeroBtn.HEIGHT-16, 20, 21);
-			optionsPane.setPos(heroBtns.get(0).left(), 0);
+			btnOptions.setRect(heroBtns.get(0).left() + 16, insets.top + h - HeroBtn.HEIGHT - 16, 20, 21);
+			optionsPane.setPos(heroBtns.get(0).left(), insets.top);
 		}
 
 		btnExit = new ExitButton();
 		int ofs = PixelScene.landscape() ? 0 : 4;
-		btnExit.setPos( Camera.main.width - btnExit.width() - ofs, ofs );
+		btnExit.setPos( Camera.main.width - insets.right - btnExit.width() - ofs, insets.top + ofs );
 		add( btnExit );
 		btnExit.visible = btnExit.active = !SPDSettings.intro();
 

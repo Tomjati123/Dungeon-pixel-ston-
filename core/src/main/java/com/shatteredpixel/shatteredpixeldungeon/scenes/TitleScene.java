@@ -214,11 +214,18 @@ public class TitleScene extends PixelScene {
 		add(btnAbout);
 		
 		final int BTN_HEIGHT = 20;
-		int GAP = (int)(h - topRegion - (landscape() ? 3 : 4)*BTN_HEIGHT)/3;
-		GAP /= landscape() ? 3 : 5;
+		int rows = landscape() ? 3 : 5;
+		float minButtonBlock = rows * BTN_HEIGHT + (rows + 1) * 2 + 16;
+		if (!landscape() && topRegion + minButtonBlock > h) {
+			topRegion = Math.max(title.height - 10, h - minButtonBlock);
+			title.y = insets.top + Math.max(0, (topRegion - title.height()) / 2f);
+			align(title);
+		}
+		int GAP = (int)((h - topRegion - 14 - rows * BTN_HEIGHT) / (rows + 1));
 		GAP = Math.max(GAP, 2);
+		GAP = Math.min(GAP, 6);
 
-		float buttonAreaWidth = landscape() ? PixelScene.MIN_WIDTH_L-6 : PixelScene.MIN_WIDTH_P-2;
+		float buttonAreaWidth = landscape() ? Math.min(w - 4, PixelScene.MIN_WIDTH_L - 6) : Math.min(w - 4, PixelScene.MIN_WIDTH_P - 2);
 		float btnAreaLeft = insets.left + (w - buttonAreaWidth) / 2f;
 		if (landscape()) {
 			btnPlay.setRect(btnAreaLeft, insets.top + topRegion+GAP, (buttonAreaWidth/2)-1, BTN_HEIGHT);

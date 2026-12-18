@@ -28,6 +28,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g2d.PixmapPacker;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.watabou.input.ControllerHandler;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
@@ -153,6 +154,8 @@ public class DesktopPlatformSupport extends PlatformSupport {
 			return thaiFontGenerator;
 		} else if (smoothMatcher.reset(input).find()){
 			return smoothFontGenerator;
+		} else if (SPDSettings.language() == Languages.THAI && thaiFontGenerator != null){
+			return thaiFontGenerator;
 		} else {
 			return pixelFontGenerator;
 		}

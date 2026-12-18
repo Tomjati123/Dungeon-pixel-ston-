@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Weakness;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Lightning;
@@ -80,12 +81,18 @@ public class HeroEssences extends Buff {
 		return hero == null ? null : hero.buff(HeroEssences.class);
 	}
 
+	public static boolean canAbsorbEssences(Hero hero) {
+		return hero == null || hero.heroClass != HeroClass.MAGE;
+	}
+
 	public int baseSlots(Hero hero) {
+		if (!canAbsorbEssences(hero)) return 0;
 		int lvl = hero == null ? 1 : hero.lvl;
 		return 1 + (lvl / 5);
 	}
 
 	public int maxSlots(Hero hero) {
+		if (!canAbsorbEssences(hero)) return 0;
 		int synSlots = 0;
 		for (EssenceSynergy syn : activeSynergies()) {
 			synSlots += syn.extraSlots;
@@ -94,6 +101,7 @@ public class HeroEssences extends Buff {
 	}
 
 	public int nextSlotLevel(Hero hero) {
+		if (!canAbsorbEssences(hero)) return -1;
 		int lvl = hero == null ? 1 : hero.lvl;
 		int next = ((lvl / 5) + 1) * 5;
 		return next <= Hero.MAX_LEVEL ? next : -1;
@@ -136,7 +144,7 @@ public class HeroEssences extends Buff {
 	}
 
 	public boolean absorb(Hero hero, EssenceType type) {
-		if (type == null || has(type) || absorbed.size() >= maxSlots(hero)) {
+		if (!canAbsorbEssences(hero) || type == null || has(type) || absorbed.size() >= maxSlots(hero)) {
 			return false;
 		}
 		ArrayList<EssenceSynergy> before = activeSynergies();

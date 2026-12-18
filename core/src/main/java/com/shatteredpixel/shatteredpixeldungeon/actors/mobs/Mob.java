@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
 import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem;
@@ -1054,6 +1055,7 @@ public abstract class Mob extends Char {
 				}
 
 				HeroNumberedItems.onEnemyKill(Dungeon.hero, this);
+				MageArcaneSkills.onEnemyKill(Dungeon.hero);
 				GuildProgression.onMobKilled(this);
 
 				BarbarianTotem totem = Dungeon.hero.belongings.getItem(BarbarianTotem.class);

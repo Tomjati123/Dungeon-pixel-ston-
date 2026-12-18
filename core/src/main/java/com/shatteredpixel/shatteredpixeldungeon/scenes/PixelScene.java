@@ -418,10 +418,27 @@ public class PixelScene extends Scene {
 		RectF all = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
 		RectF blocking = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
 
-		all.left =  blocking.left;
-		all.right = blocking.right;
+		if (SPDSettings.mobileMode()) {
+			all.left = Math.max(all.left, blocking.left);
+			all.right = Math.max(all.right, blocking.right);
+		} else {
+			all.left =  blocking.left;
+			all.right = blocking.right;
+		}
 
-		return all.scale(1f/defaultZoom);
+		all.scale(1f/defaultZoom);
+
+		if (SPDSettings.mobileMode()) {
+			int marginLevel = SPDSettings.mobileSafeMargin();
+			float extraY = marginLevel == 0 ? 0f : (marginLevel == 1 ? 4f : (marginLevel == 2 ? 10f : 16f));
+			float extraX = marginLevel == 0 ? 0f : 2f;
+			all.top += extraY;
+			all.bottom += extraY;
+			all.left += extraX;
+			all.right += extraX;
+		}
+
+		return all;
 	}
 	
 	protected static class Fader extends ColorBlock {

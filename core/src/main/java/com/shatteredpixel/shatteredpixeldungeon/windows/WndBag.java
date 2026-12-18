@@ -23,6 +23,7 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
@@ -100,10 +101,16 @@ public class WndBag extends WndTabbed {
 		
 		lastBag = bag;
 
-		slotWidth = PixelScene.landscape() ? SLOT_WIDTH_L : SLOT_WIDTH_P;
-		slotHeight = PixelScene.landscape() ? SLOT_HEIGHT_L : SLOT_HEIGHT_P;
-
-		nCols = PixelScene.landscape() ? COLS_L : COLS_P;
+		boolean mobilePortrait = SPDSettings.mobileMode() && !PixelScene.landscape();
+		if (mobilePortrait) {
+			nCols = 4;
+			slotWidth = 30;
+			slotHeight = 28;
+		} else {
+			slotWidth = PixelScene.landscape() ? SLOT_WIDTH_L : SLOT_WIDTH_P;
+			slotHeight = PixelScene.landscape() ? SLOT_HEIGHT_L : SLOT_HEIGHT_P;
+			nCols = PixelScene.landscape() ? COLS_L : COLS_P;
+		}
 		nRows = (int)Math.ceil(25/(float)nCols); //we expect to lay out 25 slots in all cases
 
 		int windowWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
@@ -115,9 +122,15 @@ public class WndBag extends WndTabbed {
 				windowHeight -= nRows;
 			}
 		} else {
-			while (slotWidth >= 26 && (windowWidth + chrome.marginHor()) > PixelScene.uiCamera.width){
+			while (slotWidth >= 24 && (windowWidth + chrome.marginHor()) > PixelScene.uiCamera.width - 4){
 				slotWidth--;
 				windowWidth -= nCols;
+			}
+			// Keep backpack cleanly between top status bar and bottom 2-row mobile toolbar
+			float maxH = PixelScene.uiCamera.height - (mobilePortrait ? 78 : 26) - chrome.marginVer();
+			while (slotHeight >= 20 && windowHeight > maxH){
+				slotHeight--;
+				windowHeight -= nRows;
 			}
 		}
 

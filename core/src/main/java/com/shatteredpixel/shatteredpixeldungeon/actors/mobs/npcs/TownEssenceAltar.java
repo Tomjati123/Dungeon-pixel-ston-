@@ -18,6 +18,7 @@ import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
 import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.PylonSprite;
@@ -104,6 +105,30 @@ public class TownEssenceAltar extends NPC {
 			@Override
 			public void call() {
 				final HeroEssences he = HeroEssences.get(Dungeon.hero);
+				if (!HeroEssences.canAbsorbEssences(Dungeon.hero)) {
+					GameScene.show(new WndScrollableOptions(
+							sprite(),
+							name(),
+							ModLang.t(
+									"The crystalline spire vibrates uneasily against your Mage's mana circuits.\n\n"
+											+ "Mages cannot absorb Monster Essences—instead, your _Arcane Grimoire_ unlocks 7 Arcane Circle spells as you level up! You can still sell dropped Essences to the Rafdonia Merchant for gold.",
+									"เสาผลึกสกัดแกนสั่นสะเทือนเมื่อสัมผัสกับวงจรเวทของจอมเวท\n\n"
+											+ "จอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้ แต่จะปลดล็อกคาถาทั้ง 7 วงแหวนใน _คัมภีร์วงแหวนเวท_ ตามเลเวลแทน! ส่วนผลึกแกนที่ดรอปสามารถนำไปขายทำเงินที่ตลาดเมืองราฟโดเนียได้เลย"),
+							ModLang.t("View Arcane Circle Codex (7 Spells)", "ดูคู่มือวงแหวนเวทจอมเวท (7 คาถา)"),
+							ModLang.t("View Essence Codex (26 Types)", "ดูสารานุกรมแกนทั้งหมด (26 ชนิด)"),
+							ModLang.t("Leave", "ออก")
+					) {
+						@Override
+						protected void onSelect(int index) {
+							if (index == 0) {
+								MageGrimoire.showSpellCodex(Dungeon.hero);
+							} else if (index == 1) {
+								SoulVessel.showEssenceCodex(he);
+							}
+						}
+					});
+					return;
+				}
 				int nextLvl = he.nextSlotLevel(Dungeon.hero);
 				String slotLineEn = "Slots: _" + he.count() + " / " + he.maxSlots(Dungeon.hero) + "_"
 						+ (nextLvl > 0 ? " (Next base slot at Lv." + nextLvl + ")" : " (Max base slots reached)");

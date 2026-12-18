@@ -36,6 +36,7 @@ import android.provider.DocumentsContract;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.android.AndroidApplication;
@@ -45,6 +46,7 @@ import com.badlogic.gdx.graphics.g2d.PixmapPacker;
 import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
+import com.shatteredpixel.shatteredpixeldungeon.messages.Languages;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.RectF;
@@ -84,7 +86,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 
 		//some extra logic here is because cutouts can apparently be returned inverted
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			DisplayCutout cutout = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets().getDisplayCutout();
+			WindowInsets rootInsets = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
+			DisplayCutout cutout = rootInsets != null ? rootInsets.getDisplayCutout() : null;
 
 			Rect largest = null;
 			if (cutout != null) {
@@ -112,66 +115,115 @@ public class AndroidPlatformSupport extends PlatformSupport {
 		RectF insets = new RectF();
 
 		//getting insets technically works down to 6.0 Marshmallow, but we let the device handle all of that prior to 9.0 Pie
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !AndroidLauncher.instance.isInMultiWindowMode()) {
+		try {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+				&& AndroidLauncher.instance != null
+				&& !AndroidLauncher.instance.isInMultiWindowMode()
+				&& AndroidLauncher.instance.getApplicationWindow() != null
+				&& AndroidLauncher.instance.getApplicationWindow().getDecorView() != null) {
 			WindowInsets rootInsets = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
 			if (rootInsets != null) {
+				boolean mobile = SPDSettings.mobileMode();
 
-				//Navigation bar (never on the top)
-				if (supportsFullScreen() && !SPDSettings.fullscreen()) {
-					insets.left = Math.max(insets.left, rootInsets.getStableInsetLeft());
-					insets.right = Math.max(insets.right, rootInsets.getStableInsetRight());
-					insets.bottom = Math.max(insets.bottom, rootInsets.getStableInsetBottom());
-				}
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+					// Android 11–16 modern WindowInsets API (properly handles edge-to-edge!)
+					android.graphics.Insets cutoutIns = rootInsets.getInsets(WindowInsets.Type.displayCutout());
+					android.graphics.Insets sysBars = rootInsets.getInsets(WindowInsets.Type.systemBars());
+					android.graphics.Insets navBars = rootInsets.getInsets(WindowInsets.Type.navigationBars());
 
-				//display cutout
-				if (level > INSET_BLK) {
-					DisplayCutout cutout = rootInsets.getDisplayCutout();
+					// Respect navigation bar when visible or in Mobile Mode
+					if (!SPDSettings.fullscreen() || mobile) {
+						insets.left = Math.max(insets.left, navBars.left);
+						insets.right = Math.max(insets.right, navBars.right);
+						insets.bottom = Math.max(insets.bottom, navBars.bottom);
+					}
+					if (!SPDSettings.fullscreen()) {
+						insets.top = Math.max(insets.top, sysBars.top);
+					} else if (mobile) {
+						// Even in fullscreen, respect status bar if the OS keeps it visible (e.g. edge-to-edge)
+						insets.top = Math.max(insets.top, sysBars.top);
+					}
 
-					if (cutout != null) {
-						boolean largeCutout = false;
-						boolean cutoutsPresent = false;
+					// Always protect against display cutouts (notch / punch-hole) in Mobile Mode or higher inset levels
+					if (mobile || level > INSET_BLK) {
+						insets.left = Math.max(insets.left, cutoutIns.left);
+						insets.top = Math.max(insets.top, cutoutIns.top);
+						insets.right = Math.max(insets.right, cutoutIns.right);
+						insets.bottom = Math.max(insets.bottom, cutoutIns.bottom);
+					}
+				} else {
+					// Android 9–10 fallback
+					if ((supportsFullScreen() && !SPDSettings.fullscreen()) || mobile) {
+						insets.left = Math.max(insets.left, rootInsets.getStableInsetLeft());
+						insets.right = Math.max(insets.right, rootInsets.getStableInsetRight());
+						insets.bottom = Math.max(insets.bottom, rootInsets.getStableInsetBottom());
+					}
 
-						int screenSize = Game.width * Game.height;
-						for (Rect r : cutout.getBoundingRects()) {
-							//use abs as some cutouts can apparently be returned inverted
-							int cutoutSize = Math.abs(r.height() * r.width());
-							//display cutouts are considered large if they take up more than 0.75%
-							// of the screen/ in reality we want less than about 0.5%,
-							// but some cutouts over-report their size, Pixel devices especially =S
-							if (cutoutSize > 0){
-								cutoutsPresent = true;
-								if (cutoutSize * 133.33f >= screenSize) {
-									largeCutout = true;
+					if (mobile || level > INSET_BLK) {
+						DisplayCutout cutout = rootInsets.getDisplayCutout();
+
+						if (cutout != null) {
+							boolean largeCutout = mobile;
+							boolean cutoutsPresent = false;
+
+							int screenSize = Game.width * Game.height;
+							for (Rect r : cutout.getBoundingRects()) {
+								int cutoutSize = Math.abs(r.height() * r.width());
+								if (cutoutSize > 0){
+									cutoutsPresent = true;
+									if (cutoutSize * 133.33f >= screenSize) {
+										largeCutout = true;
+									}
 								}
 							}
-						}
 
-						if (!cutoutsPresent){
-							//if we get no cutouts reported, assume the device is lying to us
-							// and there actually is a cutout, which we must assume is large =S
-							largeCutout = true;
-						}
+							if (!cutoutsPresent){
+								largeCutout = true;
+							}
 
-						if (largeCutout || level == INSET_ALL) {
-							insets.left = Math.max(insets.left, cutout.getSafeInsetLeft());
-							insets.top = Math.max(insets.top, cutout.getSafeInsetTop());
-							insets.right = Math.max(insets.right, cutout.getSafeInsetRight());
-							insets.bottom = Math.max(insets.bottom, cutout.getSafeInsetBottom());
+							if (largeCutout || level == INSET_ALL) {
+								insets.left = Math.max(insets.left, cutout.getSafeInsetLeft());
+								insets.top = Math.max(insets.top, cutout.getSafeInsetTop());
+								insets.right = Math.max(insets.right, cutout.getSafeInsetRight());
+								insets.bottom = Math.max(insets.bottom, cutout.getSafeInsetBottom());
+							}
 						}
 					}
 				}
 			}
 		}
+		} catch (Exception ignored) {
+		}
 		return insets;
 	}
 
 	public void updateSystemUI() {
-		
+		if (AndroidLauncher.instance == null) return;
 		AndroidLauncher.instance.runOnUiThread(new Runnable() {
 			@Override
 			public void run() {
+				try {
 				boolean fullscreen = Build.VERSION.SDK_INT < Build.VERSION_CODES.N
 						|| !AndroidLauncher.instance.isInMultiWindowMode();
+
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+					if (AndroidLauncher.instance.getWindow() != null) {
+						WindowInsetsController controller = AndroidLauncher.instance.getWindow().getInsetsController();
+						if (controller != null) {
+							if (fullscreen && SPDSettings.fullscreen()) {
+								controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+								controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+							} else if (fullscreen) {
+								controller.hide(WindowInsets.Type.statusBars());
+								controller.show(WindowInsets.Type.navigationBars());
+								controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+							} else {
+								controller.show(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+							}
+						}
+					}
+					return;
+				}
 				
 				if (fullscreen){
 					AndroidLauncher.instance.getWindow().setFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -190,6 +242,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 					//still want to hide the status bar and cutout void
 					AndroidLauncher.instance.getWindow().getDecorView().setSystemUiVisibility(
 							View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN );
+				}
+				} catch (Exception ignored) {
 				}
 			}
 		});
@@ -493,6 +547,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 			return JPFontGenerator;
 		} else if (ARMatcher.reset(input).find()){
 			return ARFontGenerator;
+		} else if (SPDSettings.language() == Languages.THAI && THFontGenerator != null){
+			return THFontGenerator;
 		} else {
 			return basicFontGenerator;
 		}

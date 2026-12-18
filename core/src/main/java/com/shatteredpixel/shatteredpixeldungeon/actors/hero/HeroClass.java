@@ -27,6 +27,8 @@ import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
@@ -119,8 +121,8 @@ public enum HeroClass {
 		Waterskin waterskin = new Waterskin();
 		waterskin.collect();
 
-		SoulVessel soulVessel = new SoulVessel();
-		soulVessel.collect();
+		Item soulRelic = (this == MAGE) ? new MageGrimoire() : new SoulVessel();
+		soulRelic.collect();
 
 		new ScrollOfIdentify().identify();
 
@@ -165,7 +167,7 @@ public enum HeroClass {
 
 		for (int s = 0; s < QuickSlot.SIZE; s++) {
 			if (Dungeon.quickslot.getItem(s) == null) {
-				Dungeon.quickslot.setSlot(s, soulVessel);
+				Dungeon.quickslot.setSlot(s, soulRelic);
 				break;
 			}
 		}
@@ -217,6 +219,8 @@ public enum HeroClass {
 		hero.belongings.weapon.activate(hero);
 
 		Dungeon.quickslot.setSlot(0, staff);
+
+		MageArcaneSkills.get(hero);
 
 		new ScrollOfUpgrade().identify();
 		new PotionOfLiquidFlame().identify();

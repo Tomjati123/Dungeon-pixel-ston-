@@ -29,10 +29,14 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HoldFast;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
+import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -47,7 +51,9 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndUseItem;
 import com.watabou.input.ControllerHandler;
 import com.watabou.input.GameAction;
 import com.watabou.input.KeyBindings;
+import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Image;
@@ -62,9 +68,11 @@ public class Toolbar extends Component {
 
 	private Tool btnWait;
 	private Tool btnSearch;
+	private Tool btnRelic;
 	private Tool btnInventory;
 	private QuickslotTool[] btnQuick;
 	private SlotSwapTool btnSwap;
+	private ColorBlock mobileQuickBg;
 	
 	private PickedUpItem pickedUp;
 	
@@ -79,12 +87,16 @@ public class Toolbar extends Component {
 		CENTER
 	}
 	
+	public static boolean isTwoRowMobile() {
+		return SPDSettings.mobileMode() && SPDSettings.interfaceSize() == 0 && !PixelScene.landscape();
+	}
+
 	public Toolbar() {
 		super();
 
 		instance = this;
 
-		height = btnInventory.height();
+		height = isTwoRowMobile() ? (btnInventory.height() + 25) : btnInventory.height();
 	}
 
 	@Override
@@ -96,12 +108,77 @@ public class Toolbar extends Component {
 	@Override
 	protected void createChildren() {
 
+		mobileQuickBg = new ColorBlock(1, 1, 0xCC1E201D);
+		mobileQuickBg.visible = false;
+		add(mobileQuickBg);
+
 		add(btnSwap = new SlotSwapTool(128, 0, 21, 23));
 
 		btnQuick = new QuickslotTool[QuickSlot.SIZE];
 		for (int i = 0; i < btnQuick.length; i++){
 			add( btnQuick[i] = new QuickslotTool(64, 0, 22, 24, i) );
 		}
+
+		// Mobile quick-access Soul Vessel / Arcane Grimoire button (sits beside Inventory in 2-row Mobile Mode)
+		add( btnRelic = new Tool(0, 0, 24, 26) {
+			private ItemSprite relicIcon;
+
+			@Override
+			protected void createChildren() {
+				super.createChildren();
+				boolean isMage = Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE;
+				relicIcon = new ItemSprite(isMage ? ItemSpriteSheet.ARTIFACT_SPELLBOOK : ItemSpriteSheet.ARTIFACT_BEACON);
+				relicIcon.glow(new ItemSprite.Glowing(isMage ? 0x44CCFF : 0x9955FF, 0.8f));
+				add(relicIcon);
+			}
+
+			@Override
+			protected void layout() {
+				super.layout();
+				if (relicIcon != null) {
+					relicIcon.x = x + (width - relicIcon.width()) / 2f;
+					relicIcon.y = y + (height - relicIcon.height()) / 2f;
+					PixelScene.align(relicIcon);
+				}
+			}
+
+			@Override
+			public void alpha(float value) {
+				super.alpha(value);
+				if (relicIcon != null) relicIcon.alpha(value);
+			}
+
+			@Override
+			public void enable(boolean value) {
+				super.enable(value);
+				if (relicIcon != null) relicIcon.alpha(value ? 1f : 0.4f);
+			}
+
+			@Override
+			protected void onClick() {
+				if (Dungeon.hero == null || !Dungeon.hero.ready || GameScene.cancel()) return;
+				if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+					MageGrimoire grimoire = Dungeon.hero.belongings.getItem(MageGrimoire.class);
+					if (grimoire != null) {
+						grimoire.openSpellMenu(Dungeon.hero);
+					}
+				} else {
+					SoulVessel vessel = Dungeon.hero.belongings.getItem(SoulVessel.class);
+					if (vessel != null) {
+						vessel.execute(Dungeon.hero, SoulVessel.AC_OPEN);
+					}
+				}
+			}
+
+			@Override
+			protected String hoverText() {
+				boolean isMage = Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE;
+				return isMage
+						? ModLang.t("Arcane Grimoire", "คัมภีร์วงแหวนเวท")
+						: ModLang.t("Soul Vessel", "ภาชนะวิญญาณ");
+			}
+		});
+		btnRelic.visible = btnRelic.active = false;
 
 		//hidden button for quickslot selector keybind
 		add(new Button(){
@@ -524,7 +601,71 @@ public class Toolbar extends Component {
 	@Override
 	protected void layout() {
 
-		float right = width;
+		float right = x + width;
+
+		if (isTwoRowMobile()) {
+			// Two-row Mobile HUD (matching classic mobile portrait layout):
+			// Row 1 (top): Wait + Search on left, Soul Vessel/Grimoire + Inventory on right
+			// Row 2 (bottom): Full-width row of 5 large square Quickslots [1..5]
+			mobileQuickBg.visible = true;
+			btnSwap.visible = btnSwap.active = false;
+			btnSwap.setPos(0, PixelScene.uiCamera.height);
+
+			btnRelic.visible = true;
+			btnRelic.enable(lastEnabled);
+
+			float row1Y = y;
+			float row2Y = y + btnInventory.height() + 1;
+
+			if (!SPDSettings.flipToolbar()) {
+				btnWait.setPos(x, row1Y);
+				btnSearch.setPos(btnWait.right(), row1Y);
+				btnInventory.setPos(right - btnInventory.width(), row1Y);
+				btnRelic.setPos(btnInventory.left() - btnRelic.width(), row1Y);
+			} else {
+				btnInventory.setPos(x, row1Y);
+				btnRelic.setPos(btnInventory.right(), row1Y);
+				btnWait.setPos(right - btnWait.width(), row1Y);
+				btnSearch.setPos(btnWait.left() - btnSearch.width(), row1Y);
+			}
+
+			int slotsToShow = width >= 156 ? 6 : 5;
+			QuickSlotButton.lastVisible = slotsToShow;
+
+			mobileQuickBg.x = x;
+			mobileQuickBg.y = row2Y;
+			mobileQuickBg.size(width, 24);
+
+			float gap = 1f;
+			float slotW = Math.min(28f, (width - gap * (slotsToShow - 1)) / slotsToShow);
+			float totalW = slotW * slotsToShow + gap * (slotsToShow - 1);
+			float curX = x + (width - totalW) / 2f;
+
+			for (int i = 0; i < btnQuick.length; i++) {
+				if (i < slotsToShow) {
+					btnQuick[i].visible = true;
+					btnQuick[i].enable(lastEnabled);
+					btnQuick[i].frame(64, 0, 22, 24);
+					btnQuick[i].setMobileWidth(slotW, true);
+					btnQuick[i].border(2, 2);
+					btnQuick[i].setPos(curX, row2Y);
+					curX += slotW + gap;
+				} else {
+					btnQuick[i].visible = false;
+					btnQuick[i].enable(false);
+					btnQuick[i].setMobileWidth(0, false);
+					btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
+				}
+			}
+			return;
+		}
+
+		mobileQuickBg.visible = false;
+		btnRelic.visible = btnRelic.active = false;
+		btnRelic.setPos(0, PixelScene.uiCamera.height);
+		for (int i = 0; i < btnQuick.length; i++) {
+			btnQuick[i].setMobileWidth(0, false);
+		}
 
 		int quickslotsToShow = 4;
 		if (PixelScene.uiCamera.width > 152) quickslotsToShow ++;
@@ -708,6 +849,7 @@ public class Toolbar extends Component {
 	public void alpha( float value ){
 		btnWait.alpha( value );
 		btnSearch.alpha( value );
+		btnRelic.alpha( value );
 		btnInventory.alpha( value );
 		for (QuickslotTool tool : btnQuick){
 			tool.alpha(value);
@@ -740,8 +882,8 @@ public class Toolbar extends Component {
 		
 		private static final int BGCOLOR = 0x7B8073;
 		
-		private Image base;
-		private Image icon;
+		protected Image base;
+		protected Image icon;
 		
 		public Tool( int x, int y, int width, int height ) {
 			super();
@@ -815,14 +957,30 @@ public class Toolbar extends Component {
 	private static class QuickslotTool extends Tool {
 		
 		private QuickSlotButton slot;
+		private BitmapText mobileNum;
 		private int borderLeft = 2;
 		private int borderRight = 2;
+		private float customMobileWidth = 0;
 		
 		public QuickslotTool( int x, int y, int width, int height, int slotNum ) {
 			super( x, y, width, height );
 
 			slot = new QuickSlotButton( slotNum );
 			add( slot );
+
+			mobileNum = new BitmapText( Integer.toString( slotNum + 1 ), PixelScene.pixelFont );
+			mobileNum.hardlight( 0xCCCCCC );
+			mobileNum.measure();
+			mobileNum.visible = false;
+			add( mobileNum );
+		}
+
+		public void setMobileWidth( float w, boolean showNumber ) {
+			customMobileWidth = w;
+			mobileNum.visible = showNumber;
+			if (w > 0) {
+				this.width = w;
+			}
 		}
 
 		public void border( int left, int right ){
@@ -834,14 +992,27 @@ public class Toolbar extends Component {
 		@Override
 		protected void layout() {
 			super.layout();
+			if (customMobileWidth > 0) {
+				this.width = customMobileWidth;
+				base.scale.set(customMobileWidth / Math.max(1f, base.width), 1f);
+				hotArea.width = width;
+			} else {
+				base.scale.set(1f);
+			}
 			slot.setRect( x, y, width, height );
 			slot.slotMargins(borderLeft, 2, borderRight, 2);
+			if (mobileNum != null && mobileNum.visible) {
+				mobileNum.x = x + width - mobileNum.width() - 2;
+				mobileNum.y = y + 2;
+				PixelScene.align(mobileNum);
+			}
 		}
 
 		@Override
 		public void alpha(float value) {
 			super.alpha(value);
 			slot.alpha(value);
+			if (mobileNum != null) mobileNum.alpha(value);
 		}
 
 		@Override
