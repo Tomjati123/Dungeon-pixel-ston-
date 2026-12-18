@@ -24,29 +24,26 @@ package com.shatteredpixel.shatteredpixeldungeon.windows;
 import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.abilities.ArmorAbility;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.ui.MageSkillPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.DeviceCompat;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-
 public class WndHeroInfo extends WndTabbed {
 
 	private HeroInfoTab heroInfo;
-	private TalentInfoTab talentInfo;
+	private ProgressionInfoTab progressionInfo;
 	private SubclassInfoTab subclassInfo;
 	private ArmorAbilityInfoTab abilityInfo;
 
@@ -96,16 +93,28 @@ public class WndHeroInfo extends WndTabbed {
 			}
 		});
 
-		talentInfo = new TalentInfoTab(cl);
-		add(talentInfo);
-		talentInfo.setSize(WIDTH, MIN_HEIGHT);
-		finalHeight = (int)Math.max(finalHeight, talentInfo.height());
+		progressionInfo = new ProgressionInfoTab(cl);
+		add(progressionInfo);
+		progressionInfo.setSize(WIDTH, MIN_HEIGHT);
+		finalHeight = (int)Math.max(finalHeight, progressionInfo.height());
 
-		add( new IconTab( Icons.get(Icons.TALENT) ){
+		Image progressionIcon;
+		if (cl == HeroClass.MAGE) {
+			ItemSprite spellIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_SPELLBOOK, null);
+			spellIcon.hardlight(0x44CCFF);
+			spellIcon.glow(new ItemSprite.Glowing(0x44CCFF, 0.8f));
+			progressionIcon = spellIcon;
+		} else {
+			ItemSprite essenceIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_BEACON, null);
+			essenceIcon.glow(new ItemSprite.Glowing(0x9955FF, 0.8f));
+			progressionIcon = essenceIcon;
+		}
+
+		add( new IconTab( progressionIcon ){
 			@Override
 			protected void select(boolean value) {
 				super.select(value);
-				talentInfo.visible = talentInfo.active = value;
+				progressionInfo.visible = progressionInfo.active = value;
 			}
 		});
 
@@ -142,7 +151,7 @@ public class WndHeroInfo extends WndTabbed {
 		resize(WIDTH, finalHeight);
 
 		layoutTabs();
-		talentInfo.layout();
+		progressionInfo.setSize(WIDTH, finalHeight);
 
 		select(0);
 
@@ -151,7 +160,7 @@ public class WndHeroInfo extends WndTabbed {
 	@Override
 	public void offset(int xOffset, int yOffset) {
 		super.offset(xOffset, yOffset);
-		talentInfo.layout();
+		progressionInfo.layout();
 	}
 
 	private static class HeroInfoTab extends Component {
@@ -247,40 +256,93 @@ public class WndHeroInfo extends WndTabbed {
 		}
 	}
 
-	private static class TalentInfoTab extends Component {
+	private static class ProgressionInfoTab extends Component {
 
+		private final boolean isMage;
 		private RenderedTextBlock title;
 		private RenderedTextBlock message;
-		private TalentsPane talentPane;
+		private MageSkillPane mageSkillPane;
+		private ScrollPane essenceScroll;
+		private RenderedTextBlock essenceText;
 
-		public TalentInfoTab( HeroClass cls ){
+		public ProgressionInfoTab( HeroClass cls ){
 			super();
-			title = PixelScene.renderTextBlock(Messages.titleCase(Messages.get(WndHeroInfo.class, "talents")), 9);
-			title.hardlight(TITLE_COLOR);
-			add(title);
+			this.isMage = (cls == HeroClass.MAGE);
 
-			message = PixelScene.renderTextBlock(Messages.get(WndHeroInfo.class, "talents_msg"), 6);
-			add(message);
+			if (isMage) {
+				title = PixelScene.renderTextBlock(
+						ModLang.t("Arcane Skills", "สกิลเวท 3 สาย"), 9);
+				title.hardlight(TITLE_COLOR);
+				add(title);
 
-			ArrayList<LinkedHashMap<Talent, Integer>> talents = new ArrayList<>();
-			Talent.initClassTalents(cls, talents);
-			talents.get(2).clear(); //we show T3 talents with subclasses
+				message = PixelScene.renderTextBlock(
+						ModLang.t(
+								"Mages cannot absorb Essences. Invest Skill Points across 3 Arcane Branches (12 active spells).",
+								"จอมเวทดูดซับแกนไม่ได้ แต่อัปแต้มสกิลเวท 3 สาย (12 สกิลกดใช้) แทน"
+						), 6);
+				add(message);
 
-			talentPane = new TalentsPane(TalentButton.Mode.INFO, talents);
-			add(talentPane);
+				mageSkillPane = new MageSkillPane(MageSkillPane.Mode.INFO);
+				add(mageSkillPane);
+			} else {
+				title = PixelScene.renderTextBlock(
+						ModLang.t("Monster Essences", "ระบบแกนมอนสเตอร์"), 9);
+				title.hardlight(TITLE_COLOR);
+				add(title);
+
+				essenceText = PixelScene.renderTextBlock(
+						ModLang.t(
+								"Classic Talents are replaced by the _Monster Essence System_.\n\n"
+										+ "_• 26 Essences (Rank 9 -> 1):_\n"
+										+ "Slay monsters and bosses to drop Essence crystals, then absorb them for permanent stats, passives, and active skills via your _Soul Vessel_.\n\n"
+										+ "_• Level-Based Slots:_\n"
+										+ "Capacity is _1 + Level / 5_ (up to 7 base slots) + bonuses from Essence Synergies, Numbered Items, and Potions of Inspiration.\n\n"
+										+ "_• 6 Essence Synergies:_\n"
+										+ "Absorb 2 Essences from the same family to awaken permanent Synergy set bonuses.\n\n"
+										+ "_• Extraction:_\n"
+										+ "Extract absorbed Essences back into crystals at _Rafdonia's Extraction Altar (500 Gold)_ or with a portable _Essence Extractor_.",
+								"ระบบพรสวรรค์แบบเดิมถูกแทนที่ด้วย _ระบบแกน (Monster Essences)_\n\n"
+										+ "_• ผลึกแกน 26 ชนิด (แรงก์ 9 → 1):_\n"
+										+ "สังหารมอนสเตอร์และบอสเพื่อรับผลึกแกน แล้วดูดซับรับสเตตัสถาวร พาสซีฟ และสกิลกดใช้ผ่าน _ภาชนะวิญญาณ (Soul Vessel)_\n\n"
+										+ "_• จำกัดสล็อตแกนตามเลเวล:_\n"
+										+ "พื้นฐาน _1 + เลเวล ÷ 5_ (สูงสุด 7 ช่อง) + โบนัสจากคอมโบแกน ไอเทมหมายเลข และน้ำยาแรงบันดาลใจ\n\n"
+										+ "_• คอมโบแกน 6 ชุด (Essence Synergies):_\n"
+										+ "จับคู่แกนตระกูลเดียวกัน 2 ชิ้นเพื่อปลุกโบนัสคอมโบถาวร\n\n"
+										+ "_• การถอดแกนคืนเป็นผลึก:_\n"
+										+ "ถอดแกนคืนเข้ากระเป๋าได้ที่ _แท่นสกัดแกนในเมืองราฟโดเนีย (500 ทอง)_ หรือใช้ _ผลึกสกัดแกนพกพา_"
+						), 6);
+
+				Component content = new Component();
+				content.add(essenceText);
+				essenceScroll = new ScrollPane(content);
+				add(essenceScroll);
+			}
 		}
 
 		@Override
 		protected void layout() {
 			super.layout();
 
-			title.setPos((width-title.width())/2, MARGIN);
-			message.maxWidth((int)width);
-			message.setPos(0, title.bottom()+4*MARGIN);
+			title.setPos((width - title.width()) / 2, MARGIN);
 
-			talentPane.setRect(0, message.bottom() + 3*MARGIN, width, 85);
+			if (isMage) {
+				message.maxWidth((int) width);
+				message.setPos(0, title.bottom() + 2 * MARGIN);
 
-			height = Math.max(height, talentPane.bottom());
+				float paneTop = message.bottom() + 2 * MARGIN;
+				float paneH = Math.max(85, height - paneTop);
+				mageSkillPane.setRect(0, paneTop, width, paneH);
+				height = Math.max(height, mageSkillPane.bottom());
+			} else {
+				float paneTop = title.bottom() + 2 * MARGIN;
+				float paneH = Math.max(85, height - paneTop);
+
+				essenceText.maxWidth((int) width - 4);
+				essenceText.setPos(2, 0);
+				essenceScroll.content().setSize(width, essenceText.bottom() + 4);
+				essenceScroll.setRect(0, paneTop, width, paneH);
+				height = Math.max(height, essenceScroll.bottom());
+			}
 		}
 	}
 

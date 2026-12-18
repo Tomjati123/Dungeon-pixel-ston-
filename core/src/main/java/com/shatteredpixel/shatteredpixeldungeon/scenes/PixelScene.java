@@ -130,7 +130,10 @@ public class PixelScene extends Scene {
 		float w = Game.width - insets.left - insets.right;
 		float h = Game.height - insets.top - insets.bottom;
 
-		maxDefaultZoom = (int)Math.min(w/minWidth, h/minHeight);
+		float effMinW = minWidth + getMobileExtraMarginX() * 2f;
+		float effMinH = minHeight + getMobileExtraMarginY() * 2f;
+
+		maxDefaultZoom = (int)Math.min(w/effMinW, h/effMinH);
 		maxDefaultZoom = Math.max(2, maxDefaultZoom);
 		defaultZoom = SPDSettings.scale();
 
@@ -412,9 +415,28 @@ public class PixelScene extends Scene {
 		Camera.main.shake(magnitude, duration);
 	}
 
-	//returns insets for the common case of all on top/bottom and only blocking on left/right
-	//plus scaled to pixel zoom
-	public RectF getCommonInsets(){
+	public static float getMobileExtraMarginX(){
+		if (!SPDSettings.mobileMode()) return 0f;
+		int marginLevel = SPDSettings.mobileSafeMargin();
+		if (landscape()) {
+			return marginLevel == 0 ? 0f : (marginLevel == 1 ? 3f : (marginLevel == 2 ? 8f : 12f));
+		} else {
+			return marginLevel == 0 ? 0f : (marginLevel == 1 ? 2f : (marginLevel == 2 ? 4f : 6f));
+		}
+	}
+
+	public static float getMobileExtraMarginY(){
+		if (!SPDSettings.mobileMode()) return 0f;
+		int marginLevel = SPDSettings.mobileSafeMargin();
+		if (landscape()) {
+			return marginLevel == 0 ? 0f : (marginLevel == 1 ? 1f : (marginLevel == 2 ? 3f : 6f));
+		} else {
+			return marginLevel == 0 ? 0f : (marginLevel == 1 ? 2f : (marginLevel == 2 ? 6f : 12f));
+		}
+	}
+
+	//returns safe insets in logical UI pixels for windows and scenes
+	public static RectF getWindowSafeInsets(){
 		RectF all = Game.platform.getSafeInsets(PlatformSupport.INSET_ALL);
 		RectF blocking = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
 
@@ -422,16 +444,16 @@ public class PixelScene extends Scene {
 			all.left = Math.max(all.left, blocking.left);
 			all.right = Math.max(all.right, blocking.right);
 		} else {
-			all.left =  blocking.left;
+			all.left = blocking.left;
 			all.right = blocking.right;
 		}
 
-		all.scale(1f/defaultZoom);
+		float zoom = defaultZoom > 0 ? defaultZoom : 1f;
+		all.scale(1f / zoom);
 
 		if (SPDSettings.mobileMode()) {
-			int marginLevel = SPDSettings.mobileSafeMargin();
-			float extraY = marginLevel == 0 ? 0f : (marginLevel == 1 ? 4f : (marginLevel == 2 ? 10f : 16f));
-			float extraX = marginLevel == 0 ? 0f : 2f;
+			float extraX = getMobileExtraMarginX();
+			float extraY = getMobileExtraMarginY();
 			all.top += extraY;
 			all.bottom += extraY;
 			all.left += extraX;
@@ -439,6 +461,18 @@ public class PixelScene extends Scene {
 		}
 
 		return all;
+	}
+
+	//returns safe insets in raw screen pixels for Camera positioning
+	public static RectF getWindowSafeInsetsPx(){
+		float zoom = defaultZoom > 0 ? defaultZoom : 1f;
+		return getWindowSafeInsets().scale(zoom);
+	}
+
+	//returns insets for the common case of all on top/bottom and only blocking on left/right
+	//plus scaled to pixel zoom
+	public RectF getCommonInsets(){
+		return getWindowSafeInsets();
 	}
 	
 	protected static class Fader extends ColorBlock {

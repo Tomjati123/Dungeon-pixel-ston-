@@ -261,7 +261,7 @@ public class AboutScene extends PixelScene {
 
 		ExitButton btnExit = new ExitButton();
 		int ofs = PixelScene.landscape() ? 0 : 4;
-		btnExit.setPos( Camera.main.width - btnExit.width() - ofs, ofs );
+		btnExit.setPos( Camera.main.width - insets.right - btnExit.width() - ofs, insets.top + ofs );
 		add( btnExit );
 
 		//fadeIn();

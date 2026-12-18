@@ -105,7 +105,7 @@ public class ChangesScene extends PixelScene {
 
 		NinePatch panel = Chrome.get(Chrome.Type.TOAST);
 
-		int pw = 135 + panel.marginLeft() + panel.marginRight() - 2;
+		int pw = Math.min(w, 135 + panel.marginLeft() + panel.marginRight() - 2);
 		int ph = h - 36;
 
 		if (h >= PixelScene.MIN_HEIGHT_FULL && w >= 300) {
@@ -115,8 +115,8 @@ public class ChangesScene extends PixelScene {
 
 			rightPanel = Chrome.get(Chrome.Type.TOAST);
 			rightPanel.size( pw, ph );
-			rightPanel.x = (w - pw) / 2f + pw/2 + 1;
-			rightPanel.y = 20;
+			rightPanel.x = insets.left + (w - pw) / 2f + pw/2 + 1;
+			rightPanel.y = insets.top + 20;
 			add(rightPanel);
 
 			rightScroll = new ScrollPane(new Component());

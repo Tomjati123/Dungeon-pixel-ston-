@@ -27,7 +27,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.WindowInsets;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 import com.badlogic.gdx.Files;
@@ -180,6 +182,25 @@ public class AndroidLauncher extends AndroidApplication {
 		Button.longClick = ViewConfiguration.getLongPressTimeout()/1000f;
 		
 		initialize(new ShatteredPixelDungeon(support), config);
+
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && getWindow() != null) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+				getWindow().setDecorFitsSystemWindows(false);
+			}
+			View decorView = getWindow().getDecorView();
+			if (decorView != null) {
+				decorView.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+					@Override
+					public WindowInsets onApplyWindowInsets(View v, WindowInsets insets) {
+						if (support != null) {
+							support.onWindowInsetsApplied(insets);
+						}
+						return v.onApplyWindowInsets(insets);
+					}
+				});
+				decorView.requestApplyInsets();
+			}
+		}
 
 		support.updateSystemUI();
 		

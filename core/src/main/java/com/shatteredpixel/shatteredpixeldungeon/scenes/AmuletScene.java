@@ -122,8 +122,15 @@ public class AmuletScene extends PixelScene {
 		add( btnStay );
 
 		RectF insets = getCommonInsets();
-		int w = (int) (Camera.main.width - insets.left + insets.right);
-		int h = (int) (Camera.main.height - insets.top + insets.bottom);
+		int w = (int) (Camera.main.width - insets.left - insets.right);
+		int h = (int) (Camera.main.height - insets.top - insets.bottom);
+
+		int btnW = Math.min(WIDTH, Math.max(96, w - 4));
+		btnExit.setSize( btnW, BTN_HEIGHT );
+		btnStay.setSize( btnW, BTN_HEIGHT );
+		if (text != null) {
+			text.maxWidth( Math.min(w - 8, PixelScene.landscape() ? 2*WIDTH-4 : WIDTH) );
+		}
 
 		float height;
 		if (noText) {

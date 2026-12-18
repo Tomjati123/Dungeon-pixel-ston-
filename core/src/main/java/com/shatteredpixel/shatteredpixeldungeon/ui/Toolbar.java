@@ -22,6 +22,7 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.QuickSlot;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
@@ -57,6 +58,7 @@ import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Gizmo;
 import com.watabou.noosa.Image;
+import com.watabou.noosa.NinePatch;
 import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.ui.Component;
 import com.watabou.utils.Point;
@@ -68,6 +70,7 @@ public class Toolbar extends Component {
 
 	private Tool btnWait;
 	private Tool btnSearch;
+	private Tool btnExamine;
 	private Tool btnRelic;
 	private Tool btnInventory;
 	private QuickslotTool[] btnQuick;
@@ -96,7 +99,7 @@ public class Toolbar extends Component {
 
 		instance = this;
 
-		height = isTwoRowMobile() ? (btnInventory.height() + 25) : btnInventory.height();
+		height = isTwoRowMobile() ? 51 : btnInventory.height();
 	}
 
 	@Override
@@ -108,7 +111,7 @@ public class Toolbar extends Component {
 	@Override
 	protected void createChildren() {
 
-		mobileQuickBg = new ColorBlock(1, 1, 0xCC1E201D);
+		mobileQuickBg = new ColorBlock(1, 1, 0xF0141613);
 		mobileQuickBg.visible = false;
 		add(mobileQuickBg);
 
@@ -365,7 +368,13 @@ public class Toolbar extends Component {
 			@Override
 			protected void onClick() {
 				if (Dungeon.hero != null && Dungeon.hero.ready) {
-					if (!examining && !GameScene.cancel()) {
+					if (isTwoRowMobile()) {
+						// In 2-row Remixed Mobile Mode, Search taps immediately (Examine has its own '?' button!)
+						if (!GameScene.cancel()) {
+							examining = false;
+							Dungeon.hero.search(true);
+						}
+					} else if (!examining && !GameScene.cancel()) {
 						GameScene.selectCell(informer);
 						examining = true;
 					} else if (examining) {
@@ -382,16 +391,87 @@ public class Toolbar extends Component {
 
 			@Override
 			protected String hoverText() {
-				return Messages.titleCase(Messages.get(WndKeyBindings.class, "examine"));
+				return isTwoRowMobile()
+						? ModLang.t("Search", "ค้นหา")
+						: Messages.titleCase(Messages.get(WndKeyBindings.class, "examine"));
 			}
 			
 			@Override
 			protected boolean onLongClick() {
-				Dungeon.hero.search(true);
+				if (Dungeon.hero != null && Dungeon.hero.ready) {
+					Dungeon.hero.search(true);
+				}
 				return true;
 			}
 		});
 		btnSearch.icon( 192, 0, 16, 16 );
+
+		// Dedicated Examine / Inspect ('?') button for 2-row Remixed Mobile Mode
+		add(btnExamine = new Tool(44, 0, 23, 24) {
+			private BitmapText qShadow;
+			private BitmapText qMark;
+
+			@Override
+			protected void createChildren() {
+				super.createChildren();
+				qShadow = new BitmapText("?", PixelScene.pixelFont);
+				qShadow.scale.set(2.2f);
+				qShadow.hardlight(0x180808);
+				qShadow.measure();
+				add(qShadow);
+
+				qMark = new BitmapText("?", PixelScene.pixelFont);
+				qMark.scale.set(2.2f);
+				qMark.hardlight(0x882218);
+				qMark.measure();
+				add(qMark);
+			}
+
+			@Override
+			protected void layout() {
+				super.layout();
+				if (qMark != null) {
+					qMark.x = x + (width - qMark.width()) / 2f;
+					qMark.y = y + (height - qMark.height()) / 2f;
+					PixelScene.align(qMark);
+					qShadow.x = qMark.x + 1f;
+					qShadow.y = qMark.y + 1f;
+				}
+			}
+
+			@Override
+			public void alpha(float value) {
+				super.alpha(value);
+				if (qMark != null) qMark.alpha(value);
+				if (qShadow != null) qShadow.alpha(value);
+			}
+
+			@Override
+			public void enable(boolean value) {
+				super.enable(value);
+				if (qMark != null) qMark.alpha(value ? 1f : 0.4f);
+				if (qShadow != null) qShadow.alpha(value ? 1f : 0.4f);
+			}
+
+			@Override
+			protected void onClick() {
+				if (Dungeon.hero != null && Dungeon.hero.ready) {
+					if (!examining && !GameScene.cancel()) {
+						GameScene.selectCell(informer);
+						examining = true;
+					} else if (examining) {
+						GameScene.cancel();
+						examining = false;
+					}
+				}
+			}
+
+			@Override
+			protected String hoverText() {
+				return Messages.titleCase(Messages.get(WndKeyBindings.class, "examine"));
+			}
+		});
+		btnExamine.visible = btnExamine.active = false;
 		
 		add(btnInventory = new Tool(0, 0, 24, 26) {
 			private CurrencyIndicator ind;
@@ -604,56 +684,72 @@ public class Toolbar extends Component {
 		float right = x + width;
 
 		if (isTwoRowMobile()) {
-			// Two-row Mobile HUD (matching classic mobile portrait layout):
-			// Row 1 (top): Wait + Search on left, Soul Vessel/Grimoire + Inventory on right
-			// Row 2 (bottom): Full-width row of 5 large square Quickslots [1..5]
+			// Two-row Remixed Mobile HUD:
+			// Row 1 (top, 24px): Wait + Search + Examine(?) on left, Soul Vessel/Grimoire + Inventory on right
+			// Row 2 (bottom, 26px): Full-width dock of 5 equal-width framed square Quickslots [1..5]
 			mobileQuickBg.visible = true;
 			btnSwap.visible = btnSwap.active = false;
 			btnSwap.setPos(0, PixelScene.uiCamera.height);
 
+			btnExamine.visible = true;
+			btnExamine.enable(lastEnabled);
 			btnRelic.visible = true;
 			btnRelic.enable(lastEnabled);
 
+			float row1H = 24f;
+			float row2H = 26f;
 			float row1Y = y;
-			float row2Y = y + btnInventory.height() + 1;
+			float row2Y = y + row1H + 1f;
+
+			float leftBtnW = width >= 142 ? 24f : 22f;
+			float rightBtnW = 24f;
+			float btnGap = 1f;
+
+			btnWait.setMobileBox(leftBtnW, row1H);
+			btnSearch.setMobileBox(leftBtnW, row1H);
+			btnExamine.setMobileBox(leftBtnW, row1H);
+			btnRelic.setMobileBox(rightBtnW, row1H);
+			btnInventory.setMobileBox(rightBtnW, row1H);
 
 			if (!SPDSettings.flipToolbar()) {
 				btnWait.setPos(x, row1Y);
-				btnSearch.setPos(btnWait.right(), row1Y);
+				btnSearch.setPos(btnWait.right() + btnGap, row1Y);
+				btnExamine.setPos(btnSearch.right() + btnGap, row1Y);
+
 				btnInventory.setPos(right - btnInventory.width(), row1Y);
-				btnRelic.setPos(btnInventory.left() - btnRelic.width(), row1Y);
+				btnRelic.setPos(btnInventory.left() - btnGap - btnRelic.width(), row1Y);
 			} else {
 				btnInventory.setPos(x, row1Y);
-				btnRelic.setPos(btnInventory.right(), row1Y);
+				btnRelic.setPos(btnInventory.right() + btnGap, row1Y);
+
 				btnWait.setPos(right - btnWait.width(), row1Y);
-				btnSearch.setPos(btnWait.left() - btnSearch.width(), row1Y);
+				btnSearch.setPos(btnWait.left() - btnGap - btnSearch.width(), row1Y);
+				btnExamine.setPos(btnSearch.left() - btnGap - btnExamine.width(), row1Y);
 			}
 
-			int slotsToShow = width >= 156 ? 6 : 5;
+			int slotsToShow = 5;
 			QuickSlotButton.lastVisible = slotsToShow;
 
 			mobileQuickBg.x = x;
 			mobileQuickBg.y = row2Y;
-			mobileQuickBg.size(width, 24);
+			mobileQuickBg.size(width, row2H);
 
 			float gap = 1f;
-			float slotW = Math.min(28f, (width - gap * (slotsToShow - 1)) / slotsToShow);
-			float totalW = slotW * slotsToShow + gap * (slotsToShow - 1);
-			float curX = x + (width - totalW) / 2f;
+			float slotW = (width - gap * (slotsToShow - 1)) / slotsToShow;
+			float curX = x;
 
 			for (int i = 0; i < btnQuick.length; i++) {
 				if (i < slotsToShow) {
 					btnQuick[i].visible = true;
 					btnQuick[i].enable(lastEnabled);
-					btnQuick[i].frame(64, 0, 22, 24);
-					btnQuick[i].setMobileWidth(slotW, true);
+					btnQuick[i].setMobileSlot(slotW, row2H, true);
 					btnQuick[i].border(2, 2);
 					btnQuick[i].setPos(curX, row2Y);
 					curX += slotW + gap;
 				} else {
 					btnQuick[i].visible = false;
 					btnQuick[i].enable(false);
-					btnQuick[i].setMobileWidth(0, false);
+					btnQuick[i].setMobileSlot(0, 0, false);
 					btnQuick[i].setPos(btnQuick[i].left(), PixelScene.uiCamera.height);
 				}
 			}
@@ -661,15 +757,20 @@ public class Toolbar extends Component {
 		}
 
 		mobileQuickBg.visible = false;
+		btnWait.clearMobileBox();
+		btnSearch.clearMobileBox();
+		btnInventory.clearMobileBox();
+		btnExamine.visible = btnExamine.active = false;
+		btnExamine.setPos(0, PixelScene.uiCamera.height);
 		btnRelic.visible = btnRelic.active = false;
 		btnRelic.setPos(0, PixelScene.uiCamera.height);
 		for (int i = 0; i < btnQuick.length; i++) {
-			btnQuick[i].setMobileWidth(0, false);
+			btnQuick[i].setMobileSlot(0, 0, false);
 		}
 
 		int quickslotsToShow = 4;
-		if (PixelScene.uiCamera.width > 152) quickslotsToShow ++;
-		if (PixelScene.uiCamera.width > 170) quickslotsToShow ++;
+		if (width > 152) quickslotsToShow ++;
+		if (width > 170) quickslotsToShow ++;
 
 		int startingSlot;
 		if (SPDSettings.quickSwapper() && quickslotsToShow < 6){
@@ -772,7 +873,7 @@ public class Toolbar extends Component {
 					if (slot.visible) toolbarWidth += slot.width();
 				}
 				if (btnSwap.visible) toolbarWidth += btnSwap.width()-2;
-				right = (width + toolbarWidth)/2;
+				right = x + (width + toolbarWidth)/2;
 
 			case GROUP:
 				btnWait.setPos(right - btnWait.width(), y);
@@ -782,12 +883,12 @@ public class Toolbar extends Component {
 				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
 				for (int i = startingSlot+1; i <= endingSlot; i++) {
 					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
-					shift = -btnQuick[i].left();
+					shift = x - btnQuick[i].left();
 				}
 
 				if (btnSwap.visible){
 					btnSwap.setPos(btnQuick[endingSlot].left() - (btnSwap.width()-2), y+3);
-					shift = -btnSwap.left();
+					shift = x - btnSwap.left();
 				}
 				
 				break;
@@ -803,20 +904,20 @@ public class Toolbar extends Component {
 			}
 		}
 
-		right = width;
+		float mirrorAxis = x + (x + width);
 
 		if (SPDSettings.flipToolbar()) {
 
-			btnWait.setPos( (right - btnWait.right()), y);
-			btnSearch.setPos( (right - btnSearch.right()), y);
-			btnInventory.setPos( (right - btnInventory.right()), y);
+			btnWait.setPos( (mirrorAxis - btnWait.right()), y);
+			btnSearch.setPos( (mirrorAxis - btnSearch.right()), y);
+			btnInventory.setPos( (mirrorAxis - btnInventory.right()), y);
 
 			for(int i = startingSlot; i <= endingSlot; i++) {
-				btnQuick[i].setPos( right - btnQuick[i].right(), y+2);
+				btnQuick[i].setPos( mirrorAxis - btnQuick[i].right(), y+2);
 			}
 
 			if (btnSwap.visible){
-				btnSwap.setPos( right - btnSwap.right(), y+3);
+				btnSwap.setPos( mirrorAxis - btnSwap.right(), y+3);
 			}
 
 		}
@@ -836,7 +937,7 @@ public class Toolbar extends Component {
 			
 			for (Gizmo tool : members.toArray(new Gizmo[0])) {
 				if (tool instanceof Tool) {
-					((Tool)tool).enable( lastEnabled );
+					((Tool)tool).enable( lastEnabled && tool.visible );
 				}
 			}
 		}
@@ -849,8 +950,10 @@ public class Toolbar extends Component {
 	public void alpha( float value ){
 		btnWait.alpha( value );
 		btnSearch.alpha( value );
+		btnExamine.alpha( value );
 		btnRelic.alpha( value );
 		btnInventory.alpha( value );
+		if (mobileQuickBg != null) mobileQuickBg.alpha( 0.94f * value );
 		for (QuickslotTool tool : btnQuick){
 			tool.alpha(value);
 		}
@@ -883,7 +986,10 @@ public class Toolbar extends Component {
 		private static final int BGCOLOR = 0x7B8073;
 		
 		protected Image base;
+		protected NinePatch mobileBox;
 		protected Image icon;
+		protected boolean useMobileBox = false;
+		private int origW, origH;
 		
 		public Tool( int x, int y, int width, int height ) {
 			super();
@@ -894,9 +1000,33 @@ public class Toolbar extends Component {
 
 		public void frame( int x, int y, int width, int height) {
 			base.frame( x, y, width, height );
+			this.origW = width;
+			this.origH = height;
 
-			this.width = width;
-			this.height = height;
+			if (!useMobileBox) {
+				this.width = width;
+				this.height = height;
+			}
+		}
+
+		public void setMobileBox( float w, float h ) {
+			useMobileBox = true;
+			if (mobileBox == null) {
+				mobileBox = Chrome.get(Chrome.Type.GREY_BUTTON);
+				addToBack(mobileBox);
+			}
+			mobileBox.visible = true;
+			base.visible = false;
+			this.width = w;
+			this.height = h;
+		}
+
+		public void clearMobileBox() {
+			useMobileBox = false;
+			if (mobileBox != null) mobileBox.visible = false;
+			base.visible = true;
+			this.width = origW;
+			this.height = origH;
 		}
 
 		public void icon( int x, int y, int width, int height){
@@ -921,25 +1051,43 @@ public class Toolbar extends Component {
 			base.x = x;
 			base.y = y;
 
+			if (mobileBox != null && useMobileBox) {
+				mobileBox.x = x;
+				mobileBox.y = y;
+				mobileBox.size(width, height);
+			}
+
 			if (icon != null){
 				icon.x = x + (width()- icon.width())/2f;
 				icon.y = y + (height()- icon.height())/2f;
+				PixelScene.align(icon);
 			}
 		}
 
 		public void alpha( float value ){
 			base.alpha(value);
+			if (mobileBox != null) mobileBox.alpha(value);
 			if (icon != null) icon.alpha(value);
 		}
 
 		@Override
 		protected void onPointerDown() {
-			base.brightness( 1.4f );
+			if (useMobileBox && mobileBox != null) {
+				mobileBox.brightness( 1.35f );
+			} else {
+				base.brightness( 1.4f );
+			}
 		}
 		
 		@Override
 		protected void onPointerUp() {
-			if (active) {
+			if (useMobileBox && mobileBox != null) {
+				if (active) {
+					mobileBox.resetColor();
+				} else {
+					mobileBox.tint( BGCOLOR, 0.7f );
+				}
+			} else if (active) {
 				base.resetColor();
 			} else {
 				base.tint( BGCOLOR, 0.7f );
@@ -957,29 +1105,48 @@ public class Toolbar extends Component {
 	private static class QuickslotTool extends Tool {
 		
 		private QuickSlotButton slot;
+		private ColorBlock mobileInner;
+		private BitmapText mobileNumShadow;
 		private BitmapText mobileNum;
 		private int borderLeft = 2;
 		private int borderRight = 2;
 		private float customMobileWidth = 0;
+		private float customMobileHeight = 0;
 		
 		public QuickslotTool( int x, int y, int width, int height, int slotNum ) {
 			super( x, y, width, height );
 
+			mobileInner = new ColorBlock(1, 1, 0xFF53584E);
+			mobileInner.visible = false;
+			add( mobileInner );
+
 			slot = new QuickSlotButton( slotNum );
 			add( slot );
 
+			mobileNumShadow = new BitmapText( Integer.toString( slotNum + 1 ), PixelScene.pixelFont );
+			mobileNumShadow.hardlight( 0x101010 );
+			mobileNumShadow.measure();
+			mobileNumShadow.visible = false;
+			add( mobileNumShadow );
+
 			mobileNum = new BitmapText( Integer.toString( slotNum + 1 ), PixelScene.pixelFont );
-			mobileNum.hardlight( 0xCCCCCC );
+			mobileNum.hardlight( 0xFFFFFF );
 			mobileNum.measure();
 			mobileNum.visible = false;
 			add( mobileNum );
 		}
 
-		public void setMobileWidth( float w, boolean showNumber ) {
+		public void setMobileSlot( float w, float h, boolean showNumber ) {
 			customMobileWidth = w;
+			customMobileHeight = h;
 			mobileNum.visible = showNumber;
-			if (w > 0) {
-				this.width = w;
+			mobileNumShadow.visible = showNumber;
+			if (w > 0 && h > 0) {
+				setMobileBox(w, h);
+				mobileInner.visible = true;
+			} else {
+				clearMobileBox();
+				mobileInner.visible = false;
 			}
 		}
 
@@ -992,27 +1159,40 @@ public class Toolbar extends Component {
 		@Override
 		protected void layout() {
 			super.layout();
-			if (customMobileWidth > 0) {
+			if (customMobileWidth > 0 && customMobileHeight > 0) {
 				this.width = customMobileWidth;
-				base.scale.set(customMobileWidth / Math.max(1f, base.width), 1f);
+				this.height = customMobileHeight;
 				hotArea.width = width;
-			} else {
-				base.scale.set(1f);
+				hotArea.height = height;
+				if (mobileBox != null) {
+					mobileBox.x = x;
+					mobileBox.y = y;
+					mobileBox.size(width, height);
+				}
+				if (mobileInner != null) {
+					mobileInner.x = x + 2;
+					mobileInner.y = y + 2;
+					mobileInner.size(Math.max(1, width - 4), Math.max(1, height - 4));
+				}
 			}
 			slot.setRect( x, y, width, height );
 			slot.slotMargins(borderLeft, 2, borderRight, 2);
 			if (mobileNum != null && mobileNum.visible) {
-				mobileNum.x = x + width - mobileNum.width() - 2;
-				mobileNum.y = y + 2;
+				mobileNum.x = x + width - mobileNum.width() - 2.5f;
+				mobileNum.y = y + 2.5f;
 				PixelScene.align(mobileNum);
+				mobileNumShadow.x = mobileNum.x + 0.75f;
+				mobileNumShadow.y = mobileNum.y + 0.75f;
 			}
 		}
 
 		@Override
 		public void alpha(float value) {
 			super.alpha(value);
+			if (mobileInner != null) mobileInner.alpha(value);
 			slot.alpha(value);
 			if (mobileNum != null) mobileNum.alpha(value);
+			if (mobileNumShadow != null) mobileNumShadow.alpha(value);
 		}
 
 		@Override

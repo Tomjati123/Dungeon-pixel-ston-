@@ -30,9 +30,13 @@
 		android:allowBackup="true"
 		android:fullBackupOnly="true"
 		android:backupAgent=".AndroidBackupHandler">
+		<!-- Support modern tall aspect ratios (19.5:9, 20:9, 21:9) and display cutouts without letterboxing -->
+		<meta-data android:name="android.max_aspect" android:value="3.0" />
+		<meta-data android:name="notch.config" android:value="landscape|portrait" />
 		<activity
 			android:name=".AndroidLauncher"
 			android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
+			android:maxAspectRatio="3.0"
 			android:exported="true">
 			<intent-filter>
 				<action android:name="android.intent.action.MAIN" />

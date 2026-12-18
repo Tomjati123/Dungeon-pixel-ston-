@@ -25,6 +25,7 @@ import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.WandmakerSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CurrencyIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
+import com.shatteredpixel.shatteredpixeldungeon.windows.WndMessage;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndScrollableMessage;
 import com.shatteredpixel.shatteredpixeldungeon.windows.WndScrollableOptions;
@@ -477,6 +478,14 @@ public class TownGuildMaster extends NPC {
 	}
 
 	private void showPurifyMenu() {
+		if (!HeroEssences.canAbsorbEssences(Dungeon.hero)) {
+			GameScene.show(new WndMessage(ModLang.t(
+					"Mages cannot absorb Monster Essences because their arcane circuits reject monster souls, so there is nothing to purify.\n\n"
+							+ "Instead, channel your Arcane Grimoire to learn and cast Mage spells across 3 magic branches!",
+					"จอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้เนื่องจากวงจรเวทปฏิเสธวิญญาณมอนสเตอร์ จึงไม่มีแกนให้ชำระล้าง\n\n"
+							+ "จงใช้คัมภีร์วงแหวนเวทเพื่อเรียนรู้และร่ายเวทมนตร์ทั้ง 3 สายแทน!")));
+			return;
+		}
 		final HeroEssences he = HeroEssences.get(Dungeon.hero);
 		final List<EssenceType> absorbed = he.list();
 		if (absorbed.isEmpty()) {

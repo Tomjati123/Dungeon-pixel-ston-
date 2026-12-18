@@ -36,6 +36,7 @@ import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.RectF;
 
 import java.util.ArrayList;
 
@@ -63,9 +64,13 @@ public class WndTownShop extends Window {
 
 		CurrencyIndicator.showGold = true;
 
+		RectF safeInsets = PixelScene.getWindowSafeInsets();
+		float safeW = PixelScene.uiCamera.width - safeInsets.left - safeInsets.right;
+		float safeH = PixelScene.uiCamera.height - safeInsets.top - safeInsets.bottom;
+
 		int slotSize = PixelScene.landscape() ? 28 : 30;
 		int gridWidth = slotSize * COLS + SLOT_MARGIN * (COLS - 1);
-		while (slotSize >= 24 && (gridWidth + chrome.marginHor()) > PixelScene.uiCamera.width - 6) {
+		while (slotSize >= 22 && (gridWidth + chrome.marginHor()) > safeW - 6) {
 			slotSize--;
 			gridWidth = slotSize * COLS + SLOT_MARGIN * (COLS - 1);
 		}
@@ -119,8 +124,8 @@ public class WndTownShop extends Window {
 		int totalCells = rows * COLS;
 		float totalGridHeight = rows * slotSize + (rows - 1) * SLOT_MARGIN;
 
-		float maxWinH = Math.max(120, PixelScene.uiCamera.height - 76 - chrome.marginVer());
-		float maxGridH = Math.max(slotSize * 3, maxWinH - gridTop - CLOSE_HEIGHT - 4);
+		float maxWinH = Math.max(110, safeH - (PixelScene.landscape() ? 16 : 56) - chrome.marginVer());
+		float maxGridH = Math.max(slotSize * 2, maxWinH - gridTop - CLOSE_HEIGHT - 4);
 		boolean needsScroll = totalGridHeight > maxGridH;
 		float visibleGridH = needsScroll ? maxGridH : totalGridHeight;
 

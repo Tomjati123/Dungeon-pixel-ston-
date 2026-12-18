@@ -31,13 +31,17 @@ import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Belongings;
-import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroSubClass;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.items.EquipableItem;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.quest.EscapeCrystal;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.Trinket;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.Wand;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -49,10 +53,10 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.CheckBox;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ItemSlot;
+import com.shatteredpixel.shatteredpixeldungeon.ui.MageSkillPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentButton;
-import com.shatteredpixel.shatteredpixeldungeon.ui.TalentsPane;
+import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.shatteredpixel.shatteredpixeldungeon.utils.DungeonSeed;
 import com.watabou.noosa.ColorBlock;
@@ -65,6 +69,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.DeviceCompat;
 
 import java.text.NumberFormat;
+import java.util.ArrayList;
 import java.util.Locale;
 
 public class WndRanking extends WndTabbed {
@@ -76,6 +81,7 @@ public class WndRanking extends WndTabbed {
 	
 	private String gameID;
 	private Rankings.Record record;
+	private ProgressionTab progressionTab;
 	
 	public WndRanking( final Rankings.Record rec ) {
 		
@@ -109,13 +115,36 @@ public class WndRanking extends WndTabbed {
 		}
 	}
 	
+	@Override
+	public void offset(int xOffset, int yOffset) {
+		super.offset(xOffset, yOffset);
+		if (progressionTab != null) {
+			progressionTab.layoutContent();
+		}
+	}
+
 	private void createControls() {
 
 		if (Dungeon.hero != null) {
-			Icons[] icons =
-					{Icons.RANKINGS, Icons.TALENT, Icons.BACKPACK_LRG, Icons.BADGES, Icons.CHALLENGE_COLOR};
+			boolean isMage = Dungeon.hero.heroClass == HeroClass.MAGE;
+			Image tab1Icon;
+			if (isMage) {
+				ItemSprite spellIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_SPELLBOOK);
+				spellIcon.hardlight(0x44CCFF);
+				spellIcon.glow(new ItemSprite.Glowing(0x44CCFF, 0.8f));
+				tab1Icon = spellIcon;
+			} else {
+				ItemSprite essenceIcon = new ItemSprite(ItemSpriteSheet.ARTIFACT_BEACON);
+				essenceIcon.glow(new ItemSprite.Glowing(0x9955FF, 0.8f));
+				tab1Icon = essenceIcon;
+			}
+
+			progressionTab = new ProgressionTab();
+
+			Image[] icons =
+					{Icons.get(Icons.RANKINGS), tab1Icon, Icons.get(Icons.BACKPACK_LRG), Icons.get(Icons.BADGES), Icons.get(Icons.CHALLENGE_COLOR)};
 			Group[] pages =
-					{new StatsTab(), new TalentsTab(), new ItemsTab(), new BadgesTab(), null};
+					{new StatsTab(), progressionTab, new ItemsTab(), new BadgesTab(), null};
 
 			if (Dungeon.challenges != 0) pages[4] = new ChallengesTab();
 
@@ -145,8 +174,8 @@ public class WndRanking extends WndTabbed {
 		
 		private Group page;
 		
-		public RankingTab( Icons icon, Group page ) {
-			super( Icons.get(icon) );
+		public RankingTab( Image icon, Group page ) {
+			super( icon );
 			this.page = page;
 		}
 		
@@ -325,29 +354,163 @@ public class WndRanking extends WndTabbed {
 		}
 	}
 
-	private class TalentsTab extends Group{
+	private class ProgressionTab extends Group {
 
-		public TalentsTab(){
+		private static final int GAP = 2;
+
+		private Component paneComponent;
+		private final ArrayList<RankingEssenceSlot> slots = new ArrayList<>();
+
+		public ProgressionTab() {
 			super();
 
 			camera = WndRanking.this.camera;
 
-			int tiers = 1;
-			if (Dungeon.hero.lvl >= 6) tiers++;
-			if (Dungeon.hero.lvl >= 12 && Dungeon.hero.subClass != HeroSubClass.NONE) tiers++;
-			if (Dungeon.hero.lvl >= 20 && Dungeon.hero.armorAbility != null) tiers++;
-			while (Dungeon.hero.talents.size() > tiers){
-				Dungeon.hero.talents.remove(Dungeon.hero.talents.size()-1);
+			if (Dungeon.hero.heroClass == HeroClass.MAGE) {
+				MageArcaneSkills skills = MageArcaneSkills.peek(Dungeon.hero);
+				MageSkillPane p = skills != null
+						? new MageSkillPane(MageSkillPane.Mode.INFO, skills, Dungeon.hero.lvl)
+						: new MageSkillPane(MageSkillPane.Mode.INFO);
+				add(p);
+				p.setPos(0, 0);
+				p.setSize(WIDTH, HEIGHT);
+				p.setPos(0, 0);
+				paneComponent = p;
+				return;
 			}
 
-			TalentsPane p = new TalentsPane(TalentButton.Mode.INFO);
-			add(p);
-			p.setPos(0, 0);
-			p.setSize(WIDTH, HEIGHT);
-			p.setPos(0, 0);
+			HeroEssences he = HeroEssences.peek(Dungeon.hero);
+			if (he != null && he.count() > 0) {
+				ScrollPane scrollPane = new ScrollPane(new Component()) {
+					@Override
+					public void onClick(float x, float y) {
+						for (int i = 0; i < slots.size(); i++) {
+							if (slots.get(i).onClick(x, y)) {
+								return;
+							}
+						}
+					}
+				};
+				add(scrollPane);
+				scrollPane.setRect(0, 0, WIDTH, HEIGHT);
 
+				Component content = scrollPane.content();
+
+				StringBuilder header = new StringBuilder();
+				header.append(ModLang.t(
+						"_Essences:_ " + he.count() + " / " + he.maxSlots(Dungeon.hero),
+						"_แกนที่ดูดซับ:_ " + he.count() + " / " + he.maxSlots(Dungeon.hero)));
+				header.append("\n");
+				header.append(ModLang.t("Bonuses: ", "โบนัส: ")).append(he.totalStatsText()).append("\n");
+				header.append(ModLang.t("Synergies: ", "คอมโบ: ")).append(he.activeSynergiesText());
+
+				RenderedTextBlock summary = PixelScene.renderTextBlock(header.toString(), 6);
+				summary.maxWidth(WIDTH - 2);
+				summary.setPos(1, 1);
+				content.add(summary);
+				float pos = summary.bottom() + GAP + 2;
+
+				for (EssenceType type : he.list()) {
+					RankingEssenceSlot slot = new RankingEssenceSlot(type);
+					slot.setRect(0, pos, WIDTH, Math.max(16, slot.height()));
+					content.add(slot);
+					slots.add(slot);
+					pos += GAP + slot.height();
+				}
+
+				content.setSize(WIDTH, pos + 2);
+				scrollPane.setSize(WIDTH, HEIGHT);
+				paneComponent = scrollPane;
+			} else {
+				ItemSprite icon = new ItemSprite(ItemSpriteSheet.ARTIFACT_BEACON);
+				icon.glow(new ItemSprite.Glowing(0x9955FF, 0.8f));
+				icon.x = (WIDTH - icon.width()) / 2f;
+				icon.y = 26;
+				PixelScene.align(icon);
+				add(icon);
+
+				RenderedTextBlock title = PixelScene.renderTextBlock(
+						ModLang.t("Monster Essences", "ระบบแกนมอนสเตอร์"), 8);
+				title.hardlight(Window.TITLE_COLOR);
+				title.setPos((WIDTH - title.width()) / 2f, icon.y + icon.height() + 6);
+				PixelScene.align(title);
+				add(title);
+
+				RenderedTextBlock empty = PixelScene.renderTextBlock(
+						ModLang.t("No essences absorbed in this run.", "ยังไม่ได้ดูดซับแกนในรอบนี้"), 6);
+				empty.maxWidth(WIDTH - 8);
+				empty.align(RenderedTextBlock.CENTER_ALIGN);
+				empty.setPos((WIDTH - empty.width()) / 2f, title.bottom() + 6);
+				PixelScene.align(empty);
+				add(empty);
+			}
 		}
 
+		public void layoutContent() {
+			if (paneComponent != null) {
+				paneComponent.setRect(0, 0, WIDTH, HEIGHT);
+			}
+		}
+
+		private class RankingEssenceSlot extends Component {
+
+			private final EssenceType type;
+			ItemSprite icon;
+			RenderedTextBlock txt;
+
+			public RankingEssenceSlot(EssenceType type) {
+				super();
+				this.type = type;
+
+				icon = new ItemSprite(type.spriteIcon);
+				icon.glow(new ItemSprite.Glowing(type.rankColor(), 0.6f));
+				add(icon);
+
+				txt = PixelScene.renderTextBlock("[R" + type.rank + "] " + type.localizedName(), 7);
+				txt.hardlight(type.rankColor());
+				txt.maxWidth(WIDTH - 18);
+				add(txt);
+
+				height = Math.max(16, txt.height() + 2);
+			}
+
+			@Override
+			protected void layout() {
+				super.layout();
+				icon.x = this.x + (16 - icon.width()) / 2f;
+				icon.y = this.y + (height - icon.height()) / 2f;
+				PixelScene.align(icon);
+				txt.maxWidth((int)(width - 18));
+				txt.setPos(16 + GAP, this.y + (height - txt.height()) / 2f);
+				PixelScene.align(txt);
+			}
+
+			protected boolean onClick(float x, float y) {
+				if (inside(x, y)) {
+					Sample.INSTANCE.play(Assets.Sounds.CLICK);
+					StringBuilder sb = new StringBuilder();
+					sb.append(ModLang.t("Rank: _Rank ", "ระดับ: _ระดับ ")).append(type.rank).append("_\n");
+					sb.append(ModLang.t("Source: ", "แหล่งดรอป: ")).append(type.localizedSource()).append("\n\n");
+					sb.append(ModLang.t("_Stats:_ ", "_สเตตัส:_ ")).append(type.statSummary()).append("\n\n");
+					sb.append(ModLang.t("_Passive - ", "_ติดตัว - ")).append(type.localizedPassiveName()).append(":_ ")
+							.append(type.localizedPassiveDesc());
+					if (type.hasActiveSkill()) {
+						sb.append(ModLang.t("\n\n_Active - ", "\n\n_สกิลกดใช้ - ")).append(type.localizedActiveName())
+								.append(" (CD ").append(type.activeCooldown).append("t):_ ")
+								.append(type.localizedActiveDesc());
+					}
+					ItemSprite detailIcon = new ItemSprite(type.spriteIcon);
+					detailIcon.glow(new ItemSprite.Glowing(type.rankColor(), 0.6f));
+					ShatteredPixelDungeon.scene().addToFront(new WndScrollableMessage(
+							detailIcon,
+							ModLang.t("[Rank " + type.rank + "] ", "[ระดับ " + type.rank + "] ") + type.localizedName(),
+							sb.toString().trim()
+					));
+					return true;
+				}
+				return false;
+			}
+		}
 	}
 
 	private class ItemsTab extends Group {

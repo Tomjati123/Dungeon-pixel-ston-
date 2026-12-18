@@ -267,9 +267,9 @@ public class InterlevelScene extends PixelScene {
 			}
 		};
 		im.angle = 90;
-		im.x = insets.left + w;
-		im.scale.x = h/5f;
-		im.scale.y = w;
+		im.x = Camera.main.width;
+		im.scale.x = Camera.main.height/5f;
+		im.scale.y = Camera.main.width;
 		add(im);
 
 		String text = Messages.get(Mode.class, mode.name());
@@ -285,8 +285,9 @@ public class InterlevelScene extends PixelScene {
 		if (mode == Mode.DESCEND && lastRegion <= 5 && !DeviceCompat.isDebug() && (curTransition == null || curTransition.destBranch == 0)){
 			if (Dungeon.hero == null || (loadingDepth > Statistics.deepestFloor && loadingDepth % 5 == 1)){
 					storyMessage = PixelScene.renderTextBlock(Document.INTROS.pageBody(region), 6);
-					storyMessage.maxWidth( PixelScene.landscape() ? 180 : 125);
-					storyMessage.setPos(insets.left+(w-storyMessage.width())/2f, insets.top+(h-storyMessage.height())/2f);
+					storyMessage.maxWidth( Math.min(w - 16, PixelScene.landscape() ? 180 : 125));
+					float storyY = insets.top + Math.max(8, (h - storyMessage.height() - 32)/2f);
+					storyMessage.setPos(insets.left+(w-storyMessage.width())/2f, storyY);
 
 					storyBG = new ShadowBox();
 					storyBG.boxRect(storyMessage.left()-10, storyMessage.top()-10, storyMessage.width()+20, storyMessage.height()+20);
@@ -341,7 +342,8 @@ public class InterlevelScene extends PixelScene {
 						}
 					});
 
-					btnContinue.setPos(insets.left + (w - btnContinue.width())/2f, storyMessage.bottom()+10);
+					float contY = Math.min(insets.top + h - btnContinue.height() - 16, storyMessage.bottom()+10);
+					btnContinue.setPos(insets.left + (w - btnContinue.width())/2f, contY);
 					add(btnContinue);
 
 					btnHideStory = new IconButton(Icons.CHEVRON.get()){

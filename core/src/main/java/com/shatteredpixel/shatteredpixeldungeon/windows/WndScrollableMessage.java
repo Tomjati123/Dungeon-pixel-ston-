@@ -14,6 +14,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.RectF;
 
 public class WndScrollableMessage extends Window {
 
@@ -24,14 +25,18 @@ public class WndScrollableMessage extends Window {
 	public WndScrollableMessage(Image icon, String title, String message) {
 		super();
 
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		RectF safeInsets = PixelScene.getWindowSafeInsets();
+		int safeW = (int)(PixelScene.uiCamera.width - safeInsets.left - safeInsets.right) - chrome.marginHor() - 6;
+		int safeH = (int)(PixelScene.uiCamera.height - safeInsets.top - safeInsets.bottom) - chrome.marginVer() - 10;
+
+		int width = Math.min(PixelScene.landscape() ? WIDTH_L : WIDTH_P, Math.max(104, safeW));
 
 		IconTitle titlebar = new IconTitle(icon, title);
 		titlebar.setRect(0, 0, width, 0);
 		add(titlebar);
 
 		float bodyTop = titlebar.bottom() + 2 * GAP;
-		int maxWindowHeight = Math.max(100, PixelScene.uiCamera.height - 24);
+		int maxWindowHeight = Math.max(96, safeH);
 		float availableHeight = Math.max(60, maxWindowHeight - bodyTop - 2);
 
 		RenderedTextBlock text = PixelScene.renderTextBlock(6);

@@ -22,8 +22,10 @@
 package com.shatteredpixel.shatteredpixeldungeon.ui;
 
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
+import com.shatteredpixel.shatteredpixeldungeon.Chrome;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.SPDAction;
+import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CircleArc;
@@ -37,9 +39,11 @@ import com.shatteredpixel.shatteredpixeldungeon.windows.WndKeyBindings;
 import com.watabou.input.GameAction;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Camera;
+import com.watabou.noosa.ColorBlock;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.NinePatch;
+import com.watabou.noosa.PointerArea;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.ui.Component;
@@ -78,6 +82,35 @@ public class StatusPane extends Component {
 	private CircleArc counter;
 
 	private boolean large;
+	private boolean remixedMobile;
+
+	// Remixed-style full-width mobile top bar visuals
+	private ColorBlock remixedBarBg;
+	private ColorBlock remixedBarTopLine;
+	private ColorBlock remixedBarBotLine;
+	private ColorBlock remixedBarBotShadow;
+	private PointerArea remixedBarBlocker;
+	private NinePatch remixedAvatarFrame;
+	private ColorBlock remixedAvatarInner;
+	private NinePatch remixedLvlFrame;
+	private ColorBlock remixedLvlInner;
+
+	private ColorBlock remixedHpBorder;
+	private ColorBlock remixedHpBg;
+	private ColorBlock remixedShieldFill;
+	private ColorBlock remixedHpFill;
+	private ColorBlock remixedHpHi;
+	private ColorBlock remixedDotFill;
+	private BitmapText hpTextShadow;
+
+	private ColorBlock remixedExpBorder;
+	private ColorBlock remixedExpBg;
+	private ColorBlock remixedExpFill;
+	private ColorBlock remixedExpHi;
+	private BitmapText expTextShadow;
+
+	private float remixedHpBarW = 50f;
+	private float remixedExpBarW = 47f;
 
 	//potentially extends the hero portrait space to avoid some cutouts
 	public static float heroPaneExtraWidth = 0;
@@ -95,9 +128,51 @@ public class StatusPane extends Component {
 		String asset = Assets.Interfaces.STATUS;
 
 		this.large = large;
+		this.remixedMobile = !large && SPDSettings.mobileMode();
+
+		if (remixedMobile) {
+			remixedBarBg = new ColorBlock(1, 1, 0xF0181A17);
+			add(remixedBarBg);
+			remixedBarTopLine = new ColorBlock(1, 1, 0xFF8C9284);
+			add(remixedBarTopLine);
+			remixedBarBotLine = new ColorBlock(1, 1, 0xFF6B7064);
+			add(remixedBarBotLine);
+			remixedBarBotShadow = new ColorBlock(1, 1, 0xFF0E100E);
+			add(remixedBarBotShadow);
+			remixedBarBlocker = new PointerArea(0, 0, 1, 1);
+			add(remixedBarBlocker);
+
+			remixedAvatarFrame = Chrome.get(Chrome.Type.GREY_BUTTON);
+			add(remixedAvatarFrame);
+			remixedAvatarInner = new ColorBlock(1, 1, 0xFF33372F);
+			add(remixedAvatarInner);
+
+			remixedHpBorder = new ColorBlock(1, 1, 0xFF0D0E0D);
+			add(remixedHpBorder);
+			remixedHpBg = new ColorBlock(1, 1, 0xFF2B1515);
+			add(remixedHpBg);
+			remixedShieldFill = new ColorBlock(1, 1, 0xFF55A8EE);
+			add(remixedShieldFill);
+			remixedHpFill = new ColorBlock(1, 1, 0xFFD93636);
+			add(remixedHpFill);
+			remixedHpHi = new ColorBlock(1, 1, 0xFFFF7272);
+			add(remixedHpHi);
+			remixedDotFill = new ColorBlock(1, 1, 0x66000000);
+			add(remixedDotFill);
+
+			remixedExpBorder = new ColorBlock(1, 1, 0xFF0D0E0D);
+			add(remixedExpBorder);
+			remixedExpBg = new ColorBlock(1, 1, 0xFF142233);
+			add(remixedExpBg);
+			remixedExpFill = new ColorBlock(1, 1, 0xFF3385D6);
+			add(remixedExpFill);
+			remixedExpHi = new ColorBlock(1, 1, 0xFF70BAFF);
+			add(remixedExpHi);
+		}
 
 		if (large)  bg = new NinePatch( asset, 0, 64, 41, 39, 33, 0, 4, 0 );
 		else        bg = new NinePatch( asset, 0,  0, 82, 38, 32, 0, 5, 0 );
+		bg.visible = !remixedMobile;
 		add( bg );
 
 		heroPaneCutout = new NinePatch(asset, 0, 0, 5, 36, 4, 0, 0, 0);
@@ -112,14 +187,22 @@ public class StatusPane extends Component {
 			@Override
 			protected void onPointerDown() {
 				Sample.INSTANCE.play( Assets.Sounds.CLICK );
-				bg.brightness(1.2f);
-				heroPaneCutout.brightness(1.2f);
+				if (remixedMobile && remixedAvatarFrame != null) {
+					remixedAvatarFrame.brightness(1.25f);
+				} else {
+					bg.brightness(1.2f);
+					heroPaneCutout.brightness(1.2f);
+				}
 			}
 
 			@Override
 			protected void onPointerUp() {
-				bg.resetColor();
-				heroPaneCutout.resetColor();
+				if (remixedMobile && remixedAvatarFrame != null) {
+					remixedAvatarFrame.resetColor();
+				} else {
+					bg.resetColor();
+					heroPaneCutout.resetColor();
+				}
 			}
 
 			@Override
@@ -150,34 +233,51 @@ public class StatusPane extends Component {
 
 		if (large)  shieldHP = new Image(asset, 0, 112, 128, 9);
 		else        shieldHP = new Image(asset, 0, 44, 50, 4);
+		shieldHP.visible = !remixedMobile;
 		add(shieldHP);
 
 		if (large)  hp = new Image(asset, 0, 103, 128, 9);
 		else        hp = new Image(asset, 0, 40, 50, 4);
+		hp.visible = !remixedMobile;
 		add( hp );
 
 		if (large)  Dot = new Image(asset, 0, 103, 128, 9);
 		else        Dot = new Image(asset, 0, 40, 50, 4);
 		Dot.hardlight(0, 0, 0);
 		Dot.alpha(0.25f);
+		Dot.visible = !remixedMobile;
 		add( Dot );
 
+		if (remixedMobile) {
+			hpTextShadow = new BitmapText(PixelScene.pixelFont);
+			hpTextShadow.hardlight(0x101010);
+			add(hpTextShadow);
+		}
+
 		hpText = new BitmapText(PixelScene.pixelFont);
-		hpText.alpha(0.6f);
+		hpText.alpha(remixedMobile ? 1f : 0.6f);
 		add(hpText);
 
 		heroInfoOnBar = new Button(){
 			@Override
 			protected void onPointerDown() {
 				Sample.INSTANCE.play( Assets.Sounds.CLICK );
-				bg.brightness(1.2f);
-				heroPaneCutout.brightness(1.2f);
+				if (remixedMobile && remixedAvatarFrame != null) {
+					remixedAvatarFrame.brightness(1.25f);
+				} else {
+					bg.brightness(1.2f);
+					heroPaneCutout.brightness(1.2f);
+				}
 			}
 
 			@Override
 			protected void onPointerUp() {
-				bg.resetColor();
-				heroPaneCutout.resetColor();
+				if (remixedMobile && remixedAvatarFrame != null) {
+					remixedAvatarFrame.resetColor();
+				} else {
+					bg.resetColor();
+					heroPaneCutout.resetColor();
+				}
 			}
 
 			@Override
@@ -190,12 +290,26 @@ public class StatusPane extends Component {
 
 		if (large)  exp = new Image(asset, 0, 121, 128, 7);
 		else        exp = new Image(asset, 0, 48, 17, 4);
+		exp.visible = !remixedMobile;
 		add( exp );
 
+		if (remixedMobile) {
+			expTextShadow = new BitmapText(PixelScene.pixelFont);
+			expTextShadow.hardlight(0x101010);
+			add(expTextShadow);
+		}
+
 		expText = new BitmapText(PixelScene.pixelFont);
-		expText.hardlight( 0xFFFFAA );
-		expText.alpha(0.6f);
+		expText.hardlight( remixedMobile ? 0xFFFFFF : 0xFFFFAA );
+		expText.alpha(remixedMobile ? 1f : 0.6f);
 		add(expText);
+
+		if (remixedMobile) {
+			remixedLvlFrame = Chrome.get(Chrome.Type.GREY_BUTTON);
+			add(remixedLvlFrame);
+			remixedLvlInner = new ColorBlock(1, 1, 0xFF282C25);
+			add(remixedLvlInner);
+		}
 
 		level = new BitmapText( PixelScene.pixelFont);
 		level.hardlight( 0xFFFFAA );
@@ -214,6 +328,143 @@ public class StatusPane extends Component {
 
 	@Override
 	protected void layout() {
+
+		if (remixedMobile) {
+			height = 31;
+
+			// Full-width dark top bar strip spanning across the screen
+			float barStripH = 19f;
+			remixedBarBg.x = x;
+			remixedBarBg.y = y;
+			remixedBarBg.size(width, barStripH);
+
+			remixedBarTopLine.x = x;
+			remixedBarTopLine.y = y;
+			remixedBarTopLine.size(width, 1);
+
+			remixedBarBotLine.x = x;
+			remixedBarBotLine.y = y + barStripH - 1;
+			remixedBarBotLine.size(width, 1);
+
+			remixedBarBotShadow.x = x;
+			remixedBarBotShadow.y = y + barStripH;
+			remixedBarBotShadow.size(width, 1);
+
+			remixedBarBlocker.x = x;
+			remixedBarBlocker.y = y;
+			remixedBarBlocker.width = width;
+			remixedBarBlocker.height = barStripH;
+
+			// Left Hero Portrait Box (28x28)
+			float avatarBoxSize = 28f;
+			remixedAvatarFrame.x = x;
+			remixedAvatarFrame.y = y;
+			remixedAvatarFrame.size(avatarBoxSize, avatarBoxSize);
+
+			remixedAvatarInner.x = x + 3;
+			remixedAvatarInner.y = y + 3;
+			remixedAvatarInner.size(avatarBoxSize - 6, avatarBoxSize - 6);
+
+			avatar.x = x + (avatarBoxSize - avatar.width) / 2f;
+			avatar.y = y + (avatarBoxSize - avatar.height) / 2f;
+			PixelScene.align(avatar);
+
+			compass.x = avatar.x + avatar.width / 2f - compass.origin.x;
+			compass.y = avatar.y + avatar.height / 2f - compass.origin.y;
+			PixelScene.align(compass);
+
+			heroInfo.setRect(x, y, avatarBoxSize, avatarBoxSize);
+
+			// Level badge overlapping bottom-right of Hero Portrait Box
+			remixedLvlFrame.x = x + 19;
+			remixedLvlFrame.y = y + 19;
+			remixedLvlFrame.size(12, 12);
+
+			remixedLvlInner.x = x + 21;
+			remixedLvlInner.y = y + 21;
+			remixedLvlInner.size(8, 8);
+
+			// Wide HP (Red) & EXP (Blue) bars beside Hero Portrait
+			float barX = x + avatarBoxSize + 1;
+			float reservedRight = MenuPane.MOBILE_WIDTH + 34f; // Menu stack + Depth & Key counters
+			remixedHpBarW = Math.max(42f, Math.min(76f, width - avatarBoxSize - reservedRight - 4f));
+			remixedExpBarW = Math.max(38f, remixedHpBarW - 3f);
+
+			float hpY = y + 2;
+			remixedHpBorder.x = barX;
+			remixedHpBorder.y = hpY;
+			remixedHpBorder.size(remixedHpBarW + 2, 8);
+
+			remixedHpBg.x = barX + 1;
+			remixedHpBg.y = hpY + 1;
+			remixedHpBg.size(remixedHpBarW, 6);
+
+			remixedShieldFill.x = barX + 1;
+			remixedShieldFill.y = hpY + 1;
+			remixedShieldFill.size(remixedHpBarW, 6);
+
+			remixedHpFill.x = barX + 1;
+			remixedHpFill.y = hpY + 1;
+			remixedHpFill.size(remixedHpBarW, 6);
+
+			remixedHpHi.x = barX + 1;
+			remixedHpHi.y = hpY + 1;
+			remixedHpHi.size(remixedHpBarW, 1);
+
+			remixedDotFill.x = barX + 1;
+			remixedDotFill.y = hpY + 1;
+			remixedDotFill.size(0, 6);
+
+			hpText.scale.set(PixelScene.align(0.75f));
+			hpText.x = barX + 3;
+			hpText.y = hpY + 1.5f;
+			PixelScene.align(hpText);
+
+			hpTextShadow.scale.set(hpText.scale.x);
+			hpTextShadow.x = hpText.x + 0.5f;
+			hpTextShadow.y = hpText.y + 0.5f;
+
+			float expY = y + 10;
+			remixedExpBorder.x = barX;
+			remixedExpBorder.y = expY;
+			remixedExpBorder.size(remixedExpBarW + 2, 7);
+
+			remixedExpBg.x = barX + 1;
+			remixedExpBg.y = expY + 1;
+			remixedExpBg.size(remixedExpBarW, 5);
+
+			remixedExpFill.x = barX + 1;
+			remixedExpFill.y = expY + 1;
+			remixedExpFill.size(remixedExpBarW, 5);
+
+			remixedExpHi.x = barX + 1;
+			remixedExpHi.y = expY + 1;
+			remixedExpHi.size(remixedExpBarW, 1);
+
+			expText.scale.set(PixelScene.align(0.67f));
+			expText.x = barX + 3;
+			expText.y = expY + 1.2f;
+			PixelScene.align(expText);
+
+			expTextShadow.scale.set(expText.scale.x);
+			expTextShadow.x = expText.x + 0.5f;
+			expTextShadow.y = expText.y + 0.5f;
+
+			heroInfoOnBar.setRect(barX, y, remixedHpBarW + 2, barStripH);
+
+			if (buffBarRowMaxWidths != null){
+				buffs.rowWidthLimits = buffBarRowMaxWidths;
+			}
+			if (buffBarRowAdjusts != null){
+				buffs.rowHeightAdjusts = buffBarRowAdjusts;
+			}
+			buffs.setRect(x + 33, y + 21, Math.max(55, width - 54), 16);
+
+			busy.x = x + 2;
+			busy.y = y + 30;
+			counter.point(busy.center());
+			return;
+		}
 
 		height = large ? 39 : 38;
 
@@ -353,35 +604,69 @@ public class StatusPane extends Component {
 			DOTPercent    /= excess;
 		}
 
-		hp.scale.x = healthPercent;
-		shieldHP.scale.x = healthPercent + shieldPercent;
-		Dot.scale.x = Math.min(DOTPercent, shieldHP.scale.x);
-		Dot.x = shieldHP.x + shieldHP.width() - Dot.width();
+		if (remixedMobile) {
+			float hpW = Math.max(0, remixedHpBarW * healthPercent);
+			float shieldW = Math.max(0, remixedHpBarW * (healthPercent + shieldPercent));
+			float dotW = Math.max(0, remixedHpBarW * Math.min(DOTPercent, healthPercent + shieldPercent));
 
-		if (oldHP != health || oldShield != shield || oldMax != max){
-			if (shield <= 0) {
-				hpText.text(health + "/" + max);
-			} else {
-				hpText.text(health + "+" + shield + "/" + max);
+			remixedShieldFill.size(shieldW, 6);
+			remixedHpFill.size(hpW, 6);
+			remixedHpHi.size(hpW, 1);
+			remixedDotFill.size(dotW, 6);
+			remixedDotFill.x = remixedShieldFill.x + shieldW - dotW;
+
+			if (oldHP != health || oldShield != shield || oldMax != max){
+				String txt = shield <= 0 ? (health + "/" + max) : (health + "+" + shield + "/" + max);
+				hpText.text(txt);
+				hpText.measure();
+				hpTextShadow.text(txt);
+				hpTextShadow.measure();
+				oldHP = health;
+				oldShield = shield;
+				oldMax = max;
 			}
-			oldHP = health;
-			oldShield = shield;
-			oldMax = max;
-		}
 
-		if (large) {
-			exp.scale.x = (128 / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
+			float expPct = GameMath.gate(0f, Dungeon.hero.exp / (float)Math.max(1, Dungeon.hero.maxExp()), 1f);
+			float expW = remixedExpBarW * expPct;
+			remixedExpFill.size(expW, 5);
+			remixedExpHi.size(expW, 1);
 
-			hpText.measure();
-			hpText.x = hp.x + (128 - hpText.width())/2f;
-
-			expText.text(Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+			String expStr = Dungeon.hero.exp + "/" + Dungeon.hero.maxExp();
+			expText.text(expStr);
 			expText.measure();
-			expText.x = hp.x + (128 - expText.width())/2f;
-
+			expTextShadow.text(expStr);
+			expTextShadow.measure();
 		} else {
-			exp.scale.x = ((17 + heroPaneExtraWidth) / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
-			expText.text(Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+			hp.scale.x = healthPercent;
+			shieldHP.scale.x = healthPercent + shieldPercent;
+			Dot.scale.x = Math.min(DOTPercent, shieldHP.scale.x);
+			Dot.x = shieldHP.x + shieldHP.width() - Dot.width();
+
+			if (oldHP != health || oldShield != shield || oldMax != max){
+				if (shield <= 0) {
+					hpText.text(health + "/" + max);
+				} else {
+					hpText.text(health + "+" + shield + "/" + max);
+				}
+				oldHP = health;
+				oldShield = shield;
+				oldMax = max;
+			}
+
+			if (large) {
+				exp.scale.x = (128 / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
+
+				hpText.measure();
+				hpText.x = hp.x + (128 - hpText.width())/2f;
+
+				expText.text(Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+				expText.measure();
+				expText.x = hp.x + (128 - expText.width())/2f;
+
+			} else {
+				exp.scale.x = ((17 + heroPaneExtraWidth) / exp.width) * Dungeon.hero.exp / Dungeon.hero.maxExp();
+				expText.text(Dungeon.hero.exp + "/" + Dungeon.hero.maxExp());
+			}
 		}
 
 		if (Dungeon.hero.lvl != lastLvl) {
@@ -392,7 +677,13 @@ public class StatusPane extends Component {
 
 			lastLvl = Dungeon.hero.lvl;
 
-			if (large){
+			if (remixedMobile) {
+				level.text( Integer.toString( lastLvl ) );
+				level.scale.set(PixelScene.align(lastLvl >= 10 ? 0.85f : 1.0f));
+				level.measure();
+				level.x = x + 25f - level.width() / 2f;
+				level.y = y + 25f - level.baseLine() / 2f;
+			} else if (large){
 				level.text( "lv. " + lastLvl );
 				level.measure();
 				level.x = x + (30f - level.width()) / 2f;
@@ -427,9 +718,31 @@ public class StatusPane extends Component {
 		avatar.alpha(value);
 		shieldHP.alpha(value);
 		hp.alpha(value);
-		hpText.alpha(0.6f*value);
+		hpText.alpha((remixedMobile ? 1f : 0.6f)*value);
+		if (hpTextShadow != null) hpTextShadow.alpha(value);
 		exp.alpha(value);
-		if (expText != null) expText.alpha(0.6f*value);
+		if (expText != null) expText.alpha((remixedMobile ? 1f : 0.6f)*value);
+		if (expTextShadow != null) expTextShadow.alpha(value);
+		if (remixedBarBg != null) {
+			remixedBarBg.alpha(0.94f * value);
+			remixedBarTopLine.alpha(value);
+			remixedBarBotLine.alpha(value);
+			remixedBarBotShadow.alpha(value);
+			remixedAvatarFrame.alpha(value);
+			remixedAvatarInner.alpha(value);
+			remixedLvlFrame.alpha(value);
+			remixedLvlInner.alpha(value);
+			remixedHpBorder.alpha(value);
+			remixedHpBg.alpha(value);
+			remixedShieldFill.alpha(value);
+			remixedHpFill.alpha(value);
+			remixedHpHi.alpha(value);
+			remixedDotFill.alpha(0.4f * value);
+			remixedExpBorder.alpha(value);
+			remixedExpBg.alpha(value);
+			remixedExpFill.alpha(value);
+			remixedExpHi.alpha(value);
+		}
 		level.alpha(value);
 		compass.alpha(value);
 		busy.alpha(value);

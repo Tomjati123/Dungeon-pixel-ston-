@@ -17,6 +17,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ui.Window;
 import com.watabou.noosa.Image;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.noosa.ui.Component;
+import com.watabou.utils.RectF;
 
 import java.util.ArrayList;
 
@@ -30,7 +31,11 @@ public class WndScrollableOptions extends Window {
 	public WndScrollableOptions(Image icon, String title, String message, String... options) {
 		super();
 
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
+		RectF safeInsets = PixelScene.getWindowSafeInsets();
+		int safeW = (int)(PixelScene.uiCamera.width - safeInsets.left - safeInsets.right) - chrome.marginHor() - 6;
+		int safeH = (int)(PixelScene.uiCamera.height - safeInsets.top - safeInsets.bottom) - chrome.marginVer() - 10;
+
+		int width = Math.min(PixelScene.landscape() ? WIDTH_L : WIDTH_P, Math.max(104, safeW));
 
 		float pos = 0;
 		if (title != null) {
@@ -47,7 +52,7 @@ public class WndScrollableOptions extends Window {
 
 		float listTop = tfMessage.bottom() + 2 * MARGIN;
 		float buttonsHeight = options.length > 0 ? options.length * (BUTTON_HEIGHT + MARGIN) - MARGIN : 0;
-		int maxWindowHeight = Math.max(100, PixelScene.uiCamera.height - 24);
+		int maxWindowHeight = Math.max(96, safeH);
 		float availableHeight = Math.max(BUTTON_HEIGHT * 2, maxWindowHeight - listTop);
 
 		if (buttonsHeight <= availableHeight) {

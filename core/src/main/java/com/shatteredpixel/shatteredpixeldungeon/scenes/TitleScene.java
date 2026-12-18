@@ -107,10 +107,18 @@ public class TitleScene extends PixelScene {
 		title = BannerSprites.get( landscape() ? BannerSprites.Type.TITLE_LAND : BannerSprites.Type.TITLE_PORT);
 		add( title );
 
-		float topRegion = Math.max(title.height - 6, h*0.45f);
+		final int BTN_HEIGHT = 20;
+		int rows = landscape() ? 3 : 5;
+		float minButtonBlock = rows * BTN_HEIGHT + (rows + 1) * 2 + 18;
+		float topRegion = Math.max(title.height - 6, Math.min(h * 0.45f, title.height + 28));
+		if (!landscape() && topRegion + minButtonBlock > h) {
+			topRegion = Math.max(title.height - 10, h - minButtonBlock);
+		} else if (landscape() && topRegion + minButtonBlock > h) {
+			topRegion = Math.max(title.height - 8, h - minButtonBlock);
+		}
 
 		title.x = insets.left + (w - title.width()) / 2f;
-		title.y = insets.top + 2 + (topRegion - title.height()) / 2f;
+		title.y = insets.top + Math.max(0, (topRegion - title.height()) / 2f);
 
 		align(title);
 
@@ -213,22 +221,17 @@ public class TitleScene extends PixelScene {
 		btnAbout.icon(Icons.get(Icons.SHPX));
 		add(btnAbout);
 		
-		final int BTN_HEIGHT = 20;
-		int rows = landscape() ? 3 : 5;
-		float minButtonBlock = rows * BTN_HEIGHT + (rows + 1) * 2 + 16;
-		if (!landscape() && topRegion + minButtonBlock > h) {
-			topRegion = Math.max(title.height - 10, h - minButtonBlock);
-			title.y = insets.top + Math.max(0, (topRegion - title.height()) / 2f);
-			align(title);
-		}
-		int GAP = (int)((h - topRegion - 14 - rows * BTN_HEIGHT) / (rows + 1));
+		int GAP = (int)((h - topRegion - 16 - rows * BTN_HEIGHT) / (rows + 1));
 		GAP = Math.max(GAP, 2);
 		GAP = Math.min(GAP, 6);
+
+		float buttonBlockH = rows * BTN_HEIGHT + (rows - 1) * GAP;
+		float buttonsTop = insets.top + topRegion + Math.max(GAP, (h - topRegion - 16 - buttonBlockH) / 2f);
 
 		float buttonAreaWidth = landscape() ? Math.min(w - 4, PixelScene.MIN_WIDTH_L - 6) : Math.min(w - 4, PixelScene.MIN_WIDTH_P - 2);
 		float btnAreaLeft = insets.left + (w - buttonAreaWidth) / 2f;
 		if (landscape()) {
-			btnPlay.setRect(btnAreaLeft, insets.top + topRegion+GAP, (buttonAreaWidth/2)-1, BTN_HEIGHT);
+			btnPlay.setRect(btnAreaLeft, buttonsTop, (buttonAreaWidth/2)-1, BTN_HEIGHT);
 			align(btnPlay);
 			btnSupport.setRect(btnPlay.right()+2, btnPlay.top(), btnPlay.width(), BTN_HEIGHT);
 			btnRankings.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, (float) (Math.floor(buttonAreaWidth/3f)-1), BTN_HEIGHT);
@@ -238,7 +241,7 @@ public class TitleScene extends PixelScene {
 			btnChanges.setRect(btnSettings.right()+2, btnSettings.top(), btnRankings.width(), BTN_HEIGHT);
 			btnAbout.setRect(btnChanges.right()+2, btnSettings.top(), btnRankings.width(), BTN_HEIGHT);
 		} else {
-			btnPlay.setRect(btnAreaLeft, insets.top + topRegion+GAP, buttonAreaWidth, BTN_HEIGHT);
+			btnPlay.setRect(btnAreaLeft, buttonsTop, buttonAreaWidth, BTN_HEIGHT);
 			align(btnPlay);
 			btnSupport.setRect(btnPlay.left(), btnPlay.bottom()+ GAP, btnPlay.width(), BTN_HEIGHT);
 			btnRankings.setRect(btnPlay.left(), btnSupport.bottom()+ GAP, (btnPlay.width()/2)-1, BTN_HEIGHT);

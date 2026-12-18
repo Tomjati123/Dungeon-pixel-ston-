@@ -112,8 +112,12 @@ public class WndJournal extends WndTabbed {
 			INSTANCE.hide();
 		}
 		
-		int width = PixelScene.landscape() ? WIDTH_L : WIDTH_P;
-		int height = PixelScene.landscape() ? HEIGHT_L : HEIGHT_P;
+		RectF safeInsets = PixelScene.getWindowSafeInsets();
+		int safeW = (int)(PixelScene.uiCamera.width - safeInsets.left - safeInsets.right) - chrome.marginHor() - 4;
+		int safeH = (int)(PixelScene.uiCamera.height - safeInsets.top - safeInsets.bottom) - tabHeight() - chrome.marginTop() - 4;
+
+		int width = Math.min(PixelScene.landscape() ? WIDTH_L : WIDTH_P, Math.max(108, safeW));
+		int height = Math.min(PixelScene.landscape() ? HEIGHT_L : HEIGHT_P, Math.max(100, safeH));
 		
 		resize(width, height);
 		

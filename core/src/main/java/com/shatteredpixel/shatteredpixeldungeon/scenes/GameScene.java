@@ -38,6 +38,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.blobs.Blob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.AscensionChallenge;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.actors.hero.HeroClass;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Talent;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Ghoul;
@@ -74,7 +75,9 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.Room;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.DiscardedItemSprite;
@@ -381,76 +384,86 @@ public class GameScene extends PixelScene {
 
 		int uiSize = SPDSettings.interfaceSize();
 
+		boolean remixedMobile = SPDSettings.mobileMode() && uiSize == 0;
+		float menuWidth = remixedMobile ? MenuPane.MOBILE_WIDTH : MenuPane.WIDTH;
+
 		//display cutouts can obstruct various UI elements, so we need to adjust for that sometimes
-		float heroPaneExtraWidth = insets.left;
-		float menuBarMaxLeft = uiCamera.width-insets.right-MenuPane.WIDTH;
+		//Note: status is already positioned at insets.left, so heroPaneExtraWidth starts at 0
+		float heroPaneExtraWidth = 0;
+		float menuBarMaxLeft = uiCamera.width-insets.right-menuWidth;
 		int hpBarMaxWidth = 50; //default max width
 		float[] buffBarRowLimits = new float[9];
 		float[] buffBarRowAdjusts = new float[9];
-
-		if (largeInsetTop == 0 && insets.top > 0){
-				//smaller non-notch cutouts are of varying size and may obstruct various UI elements
-				// some are small hole punches, some are huge dynamic islands
-				RectF cutout = Game.platform.getDisplayCutout().scale(1f / defaultZoom);
-				//if the cutout is positioned to obstruct the hero portrait in the status pane
-				if (cutout.top < 30
-						&& cutout.left < 20
-						&& cutout.right > 12) {
-					heroPaneExtraWidth = Math.max(heroPaneExtraWidth, cutout.right-12);
-					//make sure we have space to actually move it though
-					heroPaneExtraWidth = Math.min(heroPaneExtraWidth, uiCamera.width - PixelScene.MIN_WIDTH_P);
-				}
-				//if the cutout is positioned to obstruct the menu bar
-				else if (cutout.top < 20
-						&& cutout.left < menuBarMaxLeft + MenuPane.WIDTH
-						&& cutout.right > menuBarMaxLeft) {
-					menuBarMaxLeft = Math.min(menuBarMaxLeft, cutout.left - MenuPane.WIDTH);
-					//make sure we have space to actually move it though
-					menuBarMaxLeft = Math.max(menuBarMaxLeft, PixelScene.MIN_WIDTH_P-MenuPane.WIDTH);
-				}
-				//if the cutout is positioned to obstruct the HP bar
-				else if (cutout.left < 78
-						&& cutout.top < 4
-						&& cutout.right > 32) {
-					//subtract starting position, but add a bit back due to end of bar
-					hpBarMaxWidth = Math.round(cutout.left - 32 + 4);
-					hpBarMaxWidth = Math.max(hpBarMaxWidth, 21); //cannot go below 21 (30 effective)
-				}
-				//if the cutout is positioned to obstruct the buff bar
-				if (cutout.left < 84
-						&& cutout.top < 10
-						&& cutout.right > 32
-						&& cutout.bottom > 11) {
-					int i = 1;
-					int rowTop = 11;
-					//in most cases this just obstructs one row, but dynamic island can block more =S
-					while (cutout.bottom > rowTop){
-						if (i == 1 || cutout.bottom > rowTop+2 ) { //always shorten first row
-							//subtract starting position, add a bit back to allow slight overlap
-							buffBarRowLimits[i] = cutout.left - 32 + 3;
-						} else {
-							//if row is only slightly cut off, lower it instead of limiting width
-							buffBarRowAdjusts[i] = cutout.bottom - rowTop + 1;
-							rowTop += buffBarRowAdjusts[i];
-						}
-						i++;
-						rowTop += 8;
-					}
-				}
-		}
 
 		float screentop = SPDSettings.mobileMode() ? Math.max(largeInsetTop, insets.top) : largeInsetTop;
 		if (screentop == 0 && uiSize == 0 && !SPDSettings.mobileMode()){
 			screentop--; //on mobile UI, if we render in fullscreen, clip the top 1px;
 		}
-		menuBarMaxLeft = Math.max(insets.left, Math.min(menuBarMaxLeft, uiCamera.width - insets.right - MenuPane.WIDTH));
+
+		if (largeInsetTop == 0 && insets.top > 0){
+				//smaller non-notch cutouts are of varying size and may obstruct various UI elements
+				// some are small hole punches, some are huge dynamic islands
+				RectF cutout = Game.platform.getDisplayCutout().scale(1f / defaultZoom);
+				//Only shrink/shift top HUD elements if they aren't already safely below the cutout!
+				if (cutout.bottom > screentop + 1) {
+					float relTop = cutout.top - screentop;
+					float relBottom = cutout.bottom - screentop;
+					//if the cutout is positioned to obstruct the hero portrait in the status pane
+					if (relTop < 30
+							&& cutout.left < insets.left + 20
+							&& cutout.right > insets.left + 12) {
+						heroPaneExtraWidth = Math.max(heroPaneExtraWidth, cutout.right - insets.left - 12);
+						//make sure we have space to actually move it though
+						heroPaneExtraWidth = Math.min(heroPaneExtraWidth, Math.max(0, uiCamera.width - insets.left - insets.right - PixelScene.MIN_WIDTH_P));
+					}
+					//if the cutout is positioned to obstruct the menu bar
+					else if (relTop < 20
+							&& cutout.left < menuBarMaxLeft + menuWidth
+							&& cutout.right > menuBarMaxLeft) {
+						menuBarMaxLeft = Math.min(menuBarMaxLeft, cutout.left - menuWidth);
+						//make sure we have space to actually move it though
+						menuBarMaxLeft = Math.max(menuBarMaxLeft, insets.left + PixelScene.MIN_WIDTH_P-menuWidth);
+					}
+					//if the cutout is positioned to obstruct the HP bar
+					else if (cutout.left < insets.left + 78
+							&& relTop < 4
+							&& cutout.right > insets.left + 32) {
+						//subtract starting position, but add a bit back due to end of bar
+						hpBarMaxWidth = Math.round(cutout.left - insets.left - 32 + 4);
+						hpBarMaxWidth = Math.max(hpBarMaxWidth, 21); //cannot go below 21 (30 effective)
+					}
+					//if the cutout is positioned to obstruct the buff bar
+					if (cutout.left < insets.left + 84
+							&& relTop < 10
+							&& cutout.right > insets.left + 32
+							&& relBottom > 11) {
+						int i = 1;
+						int rowTop = 11;
+						//in most cases this just obstructs one row, but dynamic island can block more =S
+						while (relBottom > rowTop && i < buffBarRowLimits.length){
+							if (i == 1 || relBottom > rowTop+2 ) { //always shorten first row
+								//subtract starting position, add a bit back to allow slight overlap
+								buffBarRowLimits[i] = cutout.left - insets.left - 32 + 3;
+							} else {
+								//if row is only slightly cut off, lower it instead of limiting width
+								buffBarRowAdjusts[i] = relBottom - rowTop + 1;
+								rowTop += buffBarRowAdjusts[i];
+							}
+							i++;
+							rowTop += 8;
+						}
+					}
+				}
+		}
+
+		menuBarMaxLeft = Math.max(insets.left, Math.min(menuBarMaxLeft, uiCamera.width - insets.right - menuWidth));
 
 		menu = new MenuPane();
 		menu.camera = uiCamera;
 		menu.setPos( menuBarMaxLeft, screentop);
 		add(menu);
 
-		float extraRight = uiCamera.width - (menuBarMaxLeft + MenuPane.WIDTH);
+		float extraRight = uiCamera.width - (menuBarMaxLeft + menuWidth);
 		if (extraRight > 0){
 			SkinnedBlock bar = new SkinnedBlock(extraRight, 20, TextureCache.createSolid(0x88000000));
 			bar.x = uiCamera.width - extraRight;
@@ -485,7 +498,8 @@ public class GameScene extends PixelScene {
 
 		boss = new BossHealthBar();
 		boss.camera = uiCamera;
-		boss.setPos( (uiCamera.width - boss.width())/2, screentop + (landscape() ? 7 : 26));
+		float safeWidth = uiCamera.width - insets.left - insets.right;
+		boss.setPos( insets.left + (safeWidth - boss.width())/2, screentop + (remixedMobile ? 34 : (landscape() ? 7 : 26)));
 		if (buffBarRowLimits[2] != 0){
 			//if we potentially have a 3rd buff bar row, lower by 7px
 			boss.setPos(boss.left(), boss.top() + 7);
@@ -544,6 +558,34 @@ public class GameScene extends PixelScene {
 			PointerArea blocker = new PointerArea(0, uiCamera.height - insets.bottom, uiCamera.width, insets.bottom);
 			blocker.camera = uiCamera;
 			add(blocker);
+		}
+
+		// Protect side cutout/navigation regions in landscape (e.g. 20:9 phones rotated horizontally)
+		if (landscape() && uiSize < 2) {
+			float midTop = Math.max(0, screentop);
+			float midH = Math.max(0, uiCamera.height - midTop - insets.bottom);
+			if (insets.left > 4 && midH > 0) {
+				SkinnedBlock bar = new SkinnedBlock(insets.left, midH, TextureCache.createSolid(0x66000000));
+				bar.camera = uiCamera;
+				bar.x = 0;
+				bar.y = midTop;
+				add(bar);
+
+				PointerArea blocker = new PointerArea(0, midTop, insets.left, midH);
+				blocker.camera = uiCamera;
+				add(blocker);
+			}
+			if (insets.right > 4 && midH > 0) {
+				SkinnedBlock bar = new SkinnedBlock(insets.right, midH, TextureCache.createSolid(0x66000000));
+				bar.camera = uiCamera;
+				bar.x = uiCamera.width - insets.right;
+				bar.y = midTop;
+				add(bar);
+
+				PointerArea blocker = new PointerArea(uiCamera.width - insets.right, midTop, insets.right, midH);
+				blocker.camera = uiCamera;
+				add(blocker);
+			}
 		}
 
 		layoutTags();
@@ -662,16 +704,12 @@ public class GameScene extends PixelScene {
 				Random.popGenerator();
 			}
 
-			boolean unspentTalents = false;
-			for (int i = 1; i <= Dungeon.hero.talents.size(); i++){
-				if (Dungeon.hero.talentPointsAvailable(i) > 0){
-					unspentTalents = true;
-					break;
-				}
-			}
-			if (unspentTalents){
+			if (Dungeon.hero.heroClass == HeroClass.MAGE
+					&& MageArcaneSkills.availableSkillPoints(Dungeon.hero) > 0) {
 				GLog.newLine();
-				GLog.w( Messages.get(Dungeon.hero, "unspent") );
+				GLog.p( ModLang.t(
+						"You have unspent Mage skill points!",
+						"คุณมีแต้มสกิลเวทที่ยังไม่ได้ใช้!") );
 				StatusPane.talentBlink = 10f;
 				WndHero.lastIdx = 1;
 			}
@@ -971,18 +1009,22 @@ public class GameScene extends PixelScene {
 		if (scene == null) return;
 
 		//move the camera center up a bit if we're on full UI and it is taking up lots of space
+		//or gently balance the playable viewport in 2-row Mobile Portrait mode
 		if (scene.inventory != null && scene.inventory.visible
 				&& (uiCamera.width < 460 && uiCamera.height < 300)){
 			Camera.main.setCenterOffset(0, Math.min(300-uiCamera.height, 460-uiCamera.width) / Camera.main.zoom);
+		} else if (Toolbar.isTwoRowMobile() && scene.toolbar != null && scene.status != null) {
+			float topOccupied = scene.status.top() + 34;
+			float bottomOccupied = uiCamera.height - scene.toolbar.top();
+			float imbalance = (bottomOccupied - topOccupied) / 2f;
+			Camera.main.setCenterOffset(0, imbalance * (uiCamera.zoom / Camera.main.zoom));
 		} else {
 			Camera.main.setCenterOffset(0, 0);
 		}
 		//Camera.main.panTo(Dungeon.hero.sprite.center(), 5f);
 
-		//adjust spacing for elements based on display cutouts
-		// We use ALL here as some elements can be a fair but up the side of the screen
-		RectF insets = Game.platform.getSafeInsets( PlatformSupport.INSET_ALL );
-		insets = insets.scale(1f / uiCamera.zoom);
+		//adjust spacing for elements based on display cutouts and mobile safe margins
+		RectF insets = scene.getCommonInsets();
 
 		boolean tagsOnLeft = SPDSettings.flipTags();
 		float tagWidth = Tag.SIZE + (tagsOnLeft ? insets.left : insets.right);
@@ -1125,7 +1167,15 @@ public class GameScene extends PixelScene {
 				}
 			};
 			prompt.camera = uiCamera;
-			prompt.setPos( (uiCamera.width - prompt.width()) / 2, uiCamera.height - 60 );
+			RectF insets = getCommonInsets();
+			float safeW = uiCamera.width - insets.left - insets.right;
+			float promptX = insets.left + (safeW - prompt.width()) / 2f;
+			promptX = GameMath.gate(insets.left + 2, promptX, Math.max(insets.left + 2, uiCamera.width - insets.right - prompt.width() - 2));
+			float defaultY = uiCamera.height - 60 - insets.bottom;
+			float aboveToolbarY = toolbar != null ? (toolbar.top() - prompt.height() - 6) : defaultY;
+			float promptY = Math.min(defaultY, aboveToolbarY);
+			promptY = Math.max(insets.top + 40, promptY);
+			prompt.setPos( promptX, promptY );
 
 			if (inventory != null && inventory.visible && prompt.right() > inventory.left() - 10){
 				prompt.setPos(inventory.left() - prompt.width() - 10, prompt.top());

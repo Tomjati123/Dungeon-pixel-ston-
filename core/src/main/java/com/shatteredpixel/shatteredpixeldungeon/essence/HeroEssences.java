@@ -61,12 +61,16 @@ public class HeroEssences extends Buff {
 		revivePersists = true;
 	}
 
+	public static final int MAX_BONUS_SLOTS = 2;
+
 	private final ArrayList<EssenceType> absorbed = new ArrayList<>();
 	private final HashMap<EssenceType, Integer> cooldowns = new HashMap<>();
+	private int bonusSlots = 0;
 
 	private static final String ABSORBED = "absorbed_essences";
 	private static final String CD_KEYS = "cd_keys";
 	private static final String CD_VALS = "cd_vals";
+	private static final String BONUS_SLOTS = "bonus_slots";
 
 	public static HeroEssences get(Hero hero) {
 		if (hero == null) return null;
@@ -91,13 +95,25 @@ public class HeroEssences extends Buff {
 		return 1 + (lvl / 5);
 	}
 
+	public int bonusSlots() {
+		return bonusSlots;
+	}
+
+	public boolean addBonusSlot(Hero hero) {
+		if (!canAbsorbEssences(hero) || bonusSlots >= MAX_BONUS_SLOTS) {
+			return false;
+		}
+		bonusSlots++;
+		return true;
+	}
+
 	public int maxSlots(Hero hero) {
 		if (!canAbsorbEssences(hero)) return 0;
 		int synSlots = 0;
 		for (EssenceSynergy syn : activeSynergies()) {
 			synSlots += syn.extraSlots;
 		}
-		return baseSlots(hero) + synSlots + HeroNumberedItems.extraEssenceSlots(hero);
+		return baseSlots(hero) + bonusSlots + synSlots + HeroNumberedItems.extraEssenceSlots(hero);
 	}
 
 	public int nextSlotLevel(Hero hero) {
@@ -666,6 +682,7 @@ public class HeroEssences extends Buff {
 		}
 		bundle.put(CD_KEYS, keys);
 		bundle.put(CD_VALS, vals);
+		bundle.put(BONUS_SLOTS, bonusSlots);
 	}
 
 	@Override
@@ -673,6 +690,7 @@ public class HeroEssences extends Buff {
 		super.restoreFromBundle(bundle);
 		absorbed.clear();
 		cooldowns.clear();
+		bonusSlots = Math.max(0, Math.min(MAX_BONUS_SLOTS, bundle.getInt(BONUS_SLOTS)));
 
 		if (bundle.contains(ABSORBED)) {
 			for (String s : bundle.getStringArray(ABSORBED)) {

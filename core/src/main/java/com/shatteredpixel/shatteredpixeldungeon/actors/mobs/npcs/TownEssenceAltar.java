@@ -111,11 +111,11 @@ public class TownEssenceAltar extends NPC {
 							name(),
 							ModLang.t(
 									"The crystalline spire vibrates uneasily against your Mage's mana circuits.\n\n"
-											+ "Mages cannot absorb Monster Essences—instead, your _Arcane Grimoire_ unlocks 7 Arcane Circle spells as you level up! You can still sell dropped Essences to the Rafdonia Merchant for gold.",
+											+ "Mages cannot absorb Monster Essences—instead, you master _3 Arcane Skill Branches_ (_Flame / Frost-Storm / Arcane-Spatial_, 12 active spells) using Skill Points in your Hero tab and _Arcane Grimoire_! You can still sell dropped Essences to the Rafdonia Merchant for gold.",
 									"เสาผลึกสกัดแกนสั่นสะเทือนเมื่อสัมผัสกับวงจรเวทของจอมเวท\n\n"
-											+ "จอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้ แต่จะปลดล็อกคาถาทั้ง 7 วงแหวนใน _คัมภีร์วงแหวนเวท_ ตามเลเวลแทน! ส่วนผลึกแกนที่ดรอปสามารถนำไปขายทำเงินที่ตลาดเมืองราฟโดเนียได้เลย"),
-							ModLang.t("View Arcane Circle Codex (7 Spells)", "ดูคู่มือวงแหวนเวทจอมเวท (7 คาถา)"),
-							ModLang.t("View Essence Codex (26 Types)", "ดูสารานุกรมแกนทั้งหมด (26 ชนิด)"),
+											+ "จอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้ แต่จะใช้ระบบ _สกิลเวท 3 สาย_ (_เพลิง / น้ำแข็ง-อัสนี / อาร์เคน-มิติ_ รวม 12 สกิลกดใช้) ผ่านหน้าต่างฮีโร่และ _คัมภีร์เวทจอมเวท_ แทน! ส่วนผลึกแกนที่ดรอปสามารถนำไปขายทำเงินที่ตลาดเมืองราฟโดเนียได้เลย"),
+							ModLang.t("View Arcane Skill Codex (12 Spells)", "ดูคู่มือสกิลเวท 3 สาย (12 สกิล)"),
+							ModLang.t("View Essence Codex (" + EssenceType.values().length + " Types)", "ดูสารานุกรมแกนทั้งหมด (" + EssenceType.values().length + " ชนิด)"),
 							ModLang.t("Leave", "ออก")
 					) {
 						@Override

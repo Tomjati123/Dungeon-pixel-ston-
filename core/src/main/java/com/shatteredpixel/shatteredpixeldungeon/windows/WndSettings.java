@@ -331,12 +331,18 @@ public class WndSettings extends WndTabbed {
 
 			bottom = sep1.y + 1;
 
-			chkFullscreen.setRect(0, bottom + GAP, width, BTN_HEIGHT);
-			bottom = chkFullscreen.bottom();
+			if (chkLandscape != null && width > 200) {
+				chkFullscreen.setRect(0, bottom + GAP, width/2-GAP/2, BTN_HEIGHT);
+				chkLandscape.setRect(chkFullscreen.right() + GAP, chkFullscreen.top(), width/2-GAP/2, BTN_HEIGHT);
+				bottom = chkFullscreen.bottom();
+			} else {
+				chkFullscreen.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+				bottom = chkFullscreen.bottom();
 
-			if (chkLandscape != null) {
-				chkLandscape.setRect(0, bottom + GAP, width, BTN_HEIGHT);
-				bottom = chkLandscape.bottom();
+				if (chkLandscape != null) {
+					chkLandscape.setRect(0, bottom + GAP, width, BTN_HEIGHT);
+					bottom = chkLandscape.bottom();
+				}
 			}
 
 			sep2.size(width, 1);
@@ -653,24 +659,30 @@ public class WndSettings extends WndTabbed {
 			chkMobileMode.setRect(0, height + GAP, width, BTN_HEIGHT);
 			height = chkMobileMode.bottom();
 
-			if (optMobileMargin != null) {
-				optMobileMargin.setRect(0, height + GAP, width, SLIDER_HEIGHT);
-				height = optMobileMargin.bottom();
-			}
-
-			if (optUIMode != null && optUIScale != null && width > 200){
-				optUIMode.setRect(0, height + GAP, width/2-1, SLIDER_HEIGHT);
+			if (optMobileMargin != null && optUIScale != null && optUIMode == null && width > 200) {
+				optMobileMargin.setRect(0, height + GAP, width/2-1, SLIDER_HEIGHT);
 				optUIScale.setRect(width/2+1, height + GAP, width/2-1, SLIDER_HEIGHT);
 				height = optUIScale.bottom();
 			} else {
-				if (optUIMode != null) {
-					optUIMode.setRect(0, height + GAP, width, SLIDER_HEIGHT);
-					height = optUIMode.bottom();
+				if (optMobileMargin != null) {
+					optMobileMargin.setRect(0, height + GAP, width, SLIDER_HEIGHT);
+					height = optMobileMargin.bottom();
 				}
 
-				if (optUIScale != null) {
-					optUIScale.setRect(0, height + GAP, width, SLIDER_HEIGHT);
+				if (optUIMode != null && optUIScale != null && width > 200){
+					optUIMode.setRect(0, height + GAP, width/2-1, SLIDER_HEIGHT);
+					optUIScale.setRect(width/2+1, height + GAP, width/2-1, SLIDER_HEIGHT);
 					height = optUIScale.bottom();
+				} else {
+					if (optUIMode != null) {
+						optUIMode.setRect(0, height + GAP, width, SLIDER_HEIGHT);
+						height = optUIMode.bottom();
+					}
+
+					if (optUIScale != null) {
+						optUIScale.setRect(0, height + GAP, width, SLIDER_HEIGHT);
+						height = optUIScale.bottom();
+					}
 				}
 			}
 

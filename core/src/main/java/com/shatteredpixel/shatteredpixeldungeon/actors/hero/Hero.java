@@ -170,6 +170,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.AlchemyScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
@@ -400,12 +401,7 @@ public class Hero extends Char {
 	}
 
 	public void upgradeTalent( Talent talent ){
-		for (LinkedHashMap<Talent, Integer> tier : talents){
-			for (Talent f : tier.keySet()){
-				if (f == talent) tier.put(talent, tier.get(talent)+1);
-			}
-		}
-		Talent.onTalentUpgraded(this, talent);
+		// Old upgradeable passive talent system is disabled.
 	}
 
 	public int talentPointsSpent(int tier){
@@ -417,15 +413,7 @@ public class Hero extends Char {
 	}
 
 	public int talentPointsAvailable(int tier){
-		if (lvl < (Talent.tierLevelThresholds[tier] - 1)
-			|| (tier == 3 && subClass == HeroSubClass.NONE)
-			|| (tier == 4 && armorAbility == null)) {
-			return 0;
-		} else if (lvl >= Talent.tierLevelThresholds[tier+1]){
-			return Talent.tierLevelThresholds[tier+1] - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
-		} else {
-			return 1 + lvl - Talent.tierLevelThresholds[tier] - talentPointsSpent(tier) + bonusTalentPoints(tier);
-		}
+		return 0;
 	}
 
 	public int bonusTalentPoints(int tier){
@@ -707,13 +695,13 @@ public class Hero extends Char {
 		int relicDef = HeroNumberedItems.bonusDEF(this);
 		if (relicDef > 0) {
 			dr += Random.NormalIntRange(0, relicDef);
+		} else if (relicDef < 0) {
+			dr = Math.max(0, dr - Random.NormalIntRange(0, -relicDef));
 		}
 
 		int mageDef = MageArcaneSkills.bonusDEF(this);
 		if (mageDef > 0) {
 			dr += Random.NormalIntRange(0, mageDef);
-		} else if (relicDef < 0) {
-			dr = Math.max(0, dr - Random.NormalIntRange(0, -relicDef));
 		}
 		
 		return dr;
@@ -2171,6 +2159,7 @@ public class Hero extends Char {
 			}
 		}
 		
+		int prevMaxSlots = (heroClass != HeroClass.MAGE) ? HeroEssences.get(this).maxSlots(this) : 0;
 		boolean levelUp = false;
 		while (this.exp >= maxExp()) {
 			this.exp -= maxExp();
@@ -2211,11 +2200,21 @@ public class Hero extends Char {
 				GLog.p( Messages.get(this, "new_level") );
 				sprite.showStatus( CharSprite.POSITIVE, Messages.get(Hero.class, "level_up") );
 				Sample.INSTANCE.play( Assets.Sounds.LEVELUP );
-				if (lvl < Talent.tierLevelThresholds[Talent.MAX_TALENT_TIERS+1]){
-					GLog.newLine();
-					GLog.p( Messages.get(this, "new_talent") );
-					StatusPane.talentBlink = 10f;
-					WndHero.lastIdx = 1;
+				if (heroClass == HeroClass.MAGE) {
+					if (MageArcaneSkills.availableSkillPoints(this) > 0) {
+						StatusPane.talentBlink = 10f;
+						WndHero.lastIdx = 1;
+					}
+				} else {
+					int newMaxSlots = HeroEssences.get(this).maxSlots(this);
+					if (prevMaxSlots < newMaxSlots) {
+						GLog.newLine();
+						GLog.p( ModLang.t(
+								"New Essence Slot unlocked! (" + newMaxSlots + " slots)",
+								"ปลดล็อกสล็อตแกนใหม่! (รวม " + newMaxSlots + " ช่อง)") );
+						StatusPane.talentBlink = 10f;
+						WndHero.lastIdx = 1;
+					}
 				}
 			}
 			

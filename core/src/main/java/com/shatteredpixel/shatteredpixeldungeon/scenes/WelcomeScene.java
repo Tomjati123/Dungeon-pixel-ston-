@@ -171,7 +171,7 @@ public class WelcomeScene extends PixelScene {
 
 		float buttonY = insets.top + Math.min(topRegion + (PixelScene.landscape() ? 60 : 120), h - 24);
 
-		float buttonAreaWidth = landscape() ? PixelScene.MIN_WIDTH_L-6 : PixelScene.MIN_WIDTH_P-2;
+		float buttonAreaWidth = Math.min(w - 4, landscape() ? PixelScene.MIN_WIDTH_L-6 : PixelScene.MIN_WIDTH_P-2);
 		float btnAreaLeft = insets.left + (w - buttonAreaWidth) / 2f;
 		if (previousVersion != 0 && !SPDSettings.intro()){
 			StyledButton changes = new StyledButton(Chrome.Type.GREY_BUTTON_TR, Messages.get(TitleScene.class, "changes")){
@@ -214,10 +214,10 @@ public class WelcomeScene extends PixelScene {
 			message = Messages.get(this, "what_msg");
 		}
 
-		text.text(message, Math.min(w-20, 300));
+		text.text(message, Math.max(80, Math.min(w-16, 300)));
 		float titleBottom = title.y + title.height();
 		float textSpace = okay.top() - titleBottom - 4;
-		text.setPos(insets.left + (w - text.width()) / 2f, (titleBottom + 2) + (textSpace - text.height())/2);
+		text.setPos(insets.left + (w - text.width()) / 2f, Math.max(titleBottom + 2, (titleBottom + 2) + (textSpace - text.height())/2));
 		add(text);
 
 		if (SPDSettings.intro() && ControllerHandler.isControllerConnected()){

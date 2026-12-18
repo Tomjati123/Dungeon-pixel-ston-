@@ -97,7 +97,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 			height - chrome.y + chrome.marginBottom() );
 		add( chrome );
 
-		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
+		RectF insets = PixelScene.getWindowSafeInsetsPx();
 		int screenW = (int)(Game.width - insets.left - insets.right);
 		int screenH = (int)(Game.height - insets.top - insets.bottom);
 		
@@ -108,6 +108,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		camera.x = (int)(insets.left + (screenW - camera.width * camera.zoom) / 2);
 		camera.y = (int)(insets.top + (screenH - camera.height * camera.zoom) / 2);
 		camera.y -= yOffset * camera.zoom;
+		clampCameraToInsets(insets);
 		camera.scroll.set( chrome.x, chrome.y );
 		Camera.add( camera );
 
@@ -129,7 +130,7 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		
 		camera.resize( (int)chrome.width, (int)chrome.height );
 
-		RectF insets = Game.platform.getSafeInsets(PlatformSupport.INSET_BLK);
+		RectF insets = PixelScene.getWindowSafeInsetsPx();
 		int screenW = (int)(Game.width - insets.left - insets.right);
 		int screenH = (int)(Game.height - insets.top - insets.bottom);
 
@@ -141,7 +142,30 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		camera.y += insets.top;
 		camera.y += yOffset * camera.zoom;
 
+		clampCameraToInsets(insets);
+
 		shadow.boxRect( camera.x / camera.zoom, camera.y / camera.zoom, chrome.width(), chrome.height );
+	}
+
+	protected void clampCameraToInsets( RectF insets ) {
+		if (camera == null) return;
+		float minX = insets.left;
+		float maxX = Game.width - insets.right - camera.screenWidth();
+		if (maxX >= minX) {
+			if (camera.x < minX) camera.x = (int)Math.ceil(minX);
+			else if (camera.x > maxX) camera.x = (int)Math.floor(maxX);
+		} else {
+			camera.x = (int)Math.ceil(minX);
+		}
+
+		float minY = insets.top;
+		float maxY = Game.height - insets.bottom - camera.screenHeight();
+		if (maxY >= minY) {
+			if (camera.y < minY) camera.y = (int)Math.ceil(minY);
+			else if (camera.y > maxY) camera.y = (int)Math.floor(maxY);
+		} else {
+			camera.y = (int)Math.ceil(minY);
+		}
 	}
 
 	public Point getOffset(){
@@ -171,22 +195,27 @@ public class Window extends Group implements Signal.Listener<KeyEvent> {
 		float y = camera.y / camera.zoom;
 
 		Camera sceneCam = PixelScene.uiCamera.visible ? PixelScene.uiCamera : Camera.main;
+		RectF insets = PixelScene.getWindowSafeInsets();
 
+		float minX = insets.left + margin;
+		float maxX = sceneCam.width - insets.right - margin;
 		int newXOfs = xOffset;
 		if (newXOfs != 0) {
-			if (x < margin) {
-				newXOfs += margin - x;
-			} else if (x + camera.width > sceneCam.width - margin) {
-				newXOfs += (sceneCam.width - margin) - (x + camera.width);
+			if (x < minX) {
+				newXOfs += minX - x;
+			} else if (x + camera.width > maxX) {
+				newXOfs += maxX - (x + camera.width);
 			}
 		}
 
+		float minY = insets.top + margin;
+		float maxY = sceneCam.height - insets.bottom - margin;
 		int newYOfs = yOffset;
 		if (newYOfs != 0) {
-			if (y < margin) {
-				newYOfs += margin - y;
-			} else if (y + camera.height > sceneCam.height - margin) {
-				newYOfs += (sceneCam.height - margin) - (y + camera.height);
+			if (y < minY) {
+				newYOfs += minY - y;
+			} else if (y + camera.height > maxY) {
+				newYOfs += maxY - (y + camera.height);
 			}
 		}
 

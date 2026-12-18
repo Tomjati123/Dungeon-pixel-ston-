@@ -115,9 +115,16 @@ public class WndTabbed extends Window {
 			height + chrome.marginVer() );
 		
 		camera.resize( (int)chrome.width, chrome.marginTop() + height + tabHeight() );
-		camera.x = (int)(Game.width - camera.screenWidth()) / 2;
-		camera.y = (int)(Game.height - camera.screenHeight()) / 2;
+
+		RectF insets = PixelScene.getWindowSafeInsetsPx();
+		int screenW = (int)(Game.width - insets.left - insets.right);
+		int screenH = (int)(Game.height - insets.top - insets.bottom);
+
+		camera.x = (int)(insets.left + (screenW - camera.screenWidth()) / 2);
+		camera.x += xOffset * camera.zoom;
+		camera.y = (int)(insets.top + (screenH - camera.screenHeight()) / 2);
 		camera.y += yOffset * camera.zoom;
+		clampCameraToInsets(insets);
 
 		shadow.boxRect(
 				camera.x / camera.zoom,

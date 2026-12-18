@@ -50,6 +50,7 @@ import com.watabou.input.PointerEvent;
 import com.watabou.noosa.BitmapText;
 import com.watabou.noosa.Game;
 import com.watabou.noosa.Image;
+import com.watabou.utils.RectF;
 import com.watabou.utils.PointF;
 
 public class WndBag extends WndTabbed {
@@ -116,19 +117,28 @@ public class WndBag extends WndTabbed {
 		int windowWidth = slotWidth * nCols + SLOT_MARGIN * (nCols - 1);
 		int windowHeight = TITLE_HEIGHT + slotHeight * nRows + SLOT_MARGIN * (nRows - 1);
 
+		RectF safeInsets = PixelScene.getWindowSafeInsets();
+		float safeW = PixelScene.uiCamera.width - safeInsets.left - safeInsets.right;
+		float safeH = PixelScene.uiCamera.height - safeInsets.top - safeInsets.bottom;
+
 		if (PixelScene.landscape()){
-			while (slotHeight >= 24 && (windowHeight + 20 + chrome.marginTop()) > PixelScene.uiCamera.height){
+			float maxH = safeH - tabHeight() - chrome.marginTop() - 4;
+			while (slotHeight >= 20 && windowHeight > maxH){
 				slotHeight--;
 				windowHeight -= nRows;
 			}
-		} else {
-			while (slotWidth >= 24 && (windowWidth + chrome.marginHor()) > PixelScene.uiCamera.width - 4){
+			while (slotWidth >= 22 && (windowWidth + chrome.marginHor()) > safeW - 4){
 				slotWidth--;
 				windowWidth -= nCols;
 			}
-			// Keep backpack cleanly between top status bar and bottom 2-row mobile toolbar
-			float maxH = PixelScene.uiCamera.height - (mobilePortrait ? 78 : 26) - chrome.marginVer();
-			while (slotHeight >= 20 && windowHeight > maxH){
+		} else {
+			while (slotWidth >= 22 && (windowWidth + chrome.marginHor()) > safeW - 4){
+				slotWidth--;
+				windowWidth -= nCols;
+			}
+			// Keep backpack + bottom bag tabs cleanly inside safe bounds and clear of the 2-row toolbar
+			float maxH = safeH - tabHeight() - chrome.marginTop() - (mobilePortrait ? 44 : 10);
+			while (slotHeight >= 18 && windowHeight > maxH){
 				slotHeight--;
 				windowHeight -= nRows;
 			}

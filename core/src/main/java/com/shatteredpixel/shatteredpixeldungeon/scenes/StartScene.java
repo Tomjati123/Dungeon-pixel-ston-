@@ -94,19 +94,22 @@ public class StartScene extends PixelScene {
 		int slotsHeight = slotCount*SLOT_HEIGHT + (slotCount-1)* slotGap;
 		slotsHeight += 14;
 
-		while (slotGap >= 2 && slotsHeight > (h-title.bottom()-2)){
+		float availTop = title.bottom() + 2;
+		float availH = Math.max(SLOT_HEIGHT, (insets.top + h) - availTop);
+
+		while (slotGap >= 2 && slotsHeight > availH){
 			slotGap--;
 			slotsHeight -= slotCount-1;
 		}
 		
-		float yPos = insets.top + (h - slotsHeight + title.bottom() + 2)/2f - 4;
-		yPos = Math.max(yPos, title.bottom()+2);
-		float slotLeft = insets.left + (w - SLOT_WIDTH) / 2f;
+		float yPos = availTop + Math.max(0, (availH - slotsHeight)/2f);
+		float slotWidth = Math.min(SLOT_WIDTH, w - 4);
+		float slotLeft = insets.left + (w - slotWidth) / 2f;
 		
 		for (GamesInProgress.Info game : games) {
 			SaveSlotButton existingGame = new SaveSlotButton();
 			existingGame.set(game.slot);
-			existingGame.setRect(slotLeft, yPos, SLOT_WIDTH, SLOT_HEIGHT);
+			existingGame.setRect(slotLeft, yPos, slotWidth, SLOT_HEIGHT);
 			yPos += SLOT_HEIGHT + slotGap;
 			align(existingGame);
 			add(existingGame);
@@ -116,7 +119,7 @@ public class StartScene extends PixelScene {
 		if (games.size() < GamesInProgress.MAX_SLOTS){
 			SaveSlotButton newGame = new SaveSlotButton();
 			newGame.set(GamesInProgress.firstEmpty());
-			newGame.setRect(slotLeft, yPos, SLOT_WIDTH, SLOT_HEIGHT);
+			newGame.setRect(slotLeft, yPos, slotWidth, SLOT_HEIGHT);
 			yPos += SLOT_HEIGHT + slotGap;
 			align(newGame);
 			add(newGame);
@@ -150,8 +153,10 @@ public class StartScene extends PixelScene {
 		};
 		btnSort.textColor(0xCCCCCC);
 
-		if (yPos + 10 > Camera.main.height) {
-			btnSort.setRect(slotLeft - btnSort.reqWidth() - 6, Camera.main.height - 14, btnSort.reqWidth() + 4, 12);
+		float safeBottom = insets.top + h;
+		if (yPos + 12 > safeBottom) {
+			float sortX = Math.max(insets.left + 2, slotLeft - btnSort.reqWidth() - 6);
+			btnSort.setRect(sortX, safeBottom - 14, btnSort.reqWidth() + 4, 12);
 		} else {
 			btnSort.setRect(slotLeft, yPos, btnSort.reqWidth() + 4, 12);
 		}

@@ -28,12 +28,14 @@ import android.content.Intent;
 import android.content.UriPermission;
 import android.content.pm.ActivityInfo;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Build;
 import android.provider.DocumentsContract;
 import android.view.DisplayCutout;
+import android.view.RoundedCorner;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -60,6 +62,52 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public class AndroidPlatformSupport extends PlatformSupport {
+
+	private volatile WindowInsets cachedRootInsets = null;
+	private final int[] lastInsetSignature = new int[]{-1, -1, -1, -1};
+
+	private WindowInsets getRootInsetsSafe() {
+		if (cachedRootInsets != null) {
+			return cachedRootInsets;
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+				&& AndroidLauncher.instance != null
+				&& AndroidLauncher.instance.getApplicationWindow() != null
+				&& AndroidLauncher.instance.getApplicationWindow().getDecorView() != null) {
+			return AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
+		}
+		return null;
+	}
+
+	public void onWindowInsetsApplied(WindowInsets insets) {
+		if (insets == null) return;
+		cachedRootInsets = insets;
+		RectF safe = getSafeInsets(INSET_ALL);
+		int l = Math.round(safe.left);
+		int t = Math.round(safe.top);
+		int r = Math.round(safe.right);
+		int b = Math.round(safe.bottom);
+
+		boolean firstTime = lastInsetSignature[0] == -1;
+		boolean changed = firstTime
+				? (l > 0 || t > 0 || r > 0 || b > 0)
+				: (l != lastInsetSignature[0] || t != lastInsetSignature[1]
+				   || r != lastInsetSignature[2] || b != lastInsetSignature[3]);
+
+		lastInsetSignature[0] = l;
+		lastInsetSignature[1] = t;
+		lastInsetSignature[2] = r;
+		lastInsetSignature[3] = b;
+
+		if (changed && Game.scene() != null) {
+			Game.runOnRenderThread(new com.watabou.utils.Callback() {
+				@Override
+				public void call() {
+					ShatteredPixelDungeon.seamlessResetScene();
+				}
+			});
+		}
+	}
 	
 	public void updateDisplaySize(){
 		AndroidLauncher.instance.setRequestedOrientation( SPDSettings.landscape() ?
@@ -72,8 +120,13 @@ public class AndroidPlatformSupport extends PlatformSupport {
 	public boolean supportsFullScreen(){
 		//We support hiding the navigation bar or gesture bar, if it is present
 		// on Android 9+ we check for this, on earlier just assume it's present
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			WindowInsets insets = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			WindowInsets insets = getRootInsetsSafe();
+			if (insets == null) return true;
+			android.graphics.Insets nav = insets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars());
+			return nav.bottom > 0 || nav.right > 0 || nav.left > 0;
+		} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+			WindowInsets insets = getRootInsetsSafe();
 			return insets != null && (insets.getStableInsetBottom() > 0 || insets.getStableInsetRight() > 0 || insets.getStableInsetLeft() > 0);
 		} else {
 			return true;
@@ -86,7 +139,7 @@ public class AndroidPlatformSupport extends PlatformSupport {
 
 		//some extra logic here is because cutouts can apparently be returned inverted
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-			WindowInsets rootInsets = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
+			WindowInsets rootInsets = getRootInsetsSafe();
 			DisplayCutout cutout = rootInsets != null ? rootInsets.getDisplayCutout() : null;
 
 			Rect largest = null;
@@ -118,10 +171,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 		try {
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
 				&& AndroidLauncher.instance != null
-				&& !AndroidLauncher.instance.isInMultiWindowMode()
-				&& AndroidLauncher.instance.getApplicationWindow() != null
-				&& AndroidLauncher.instance.getApplicationWindow().getDecorView() != null) {
-			WindowInsets rootInsets = AndroidLauncher.instance.getApplicationWindow().getDecorView().getRootWindowInsets();
+				&& !AndroidLauncher.instance.isInMultiWindowMode()) {
+			WindowInsets rootInsets = getRootInsetsSafe();
 			if (rootInsets != null) {
 				boolean mobile = SPDSettings.mobileMode();
 
@@ -142,14 +193,48 @@ public class AndroidPlatformSupport extends PlatformSupport {
 					} else if (mobile) {
 						// Even in fullscreen, respect status bar if the OS keeps it visible (e.g. edge-to-edge)
 						insets.top = Math.max(insets.top, sysBars.top);
+
+						// On gesture-navigation phones (modern 19.5:9 / 20:9 / 21:9 devices),
+						// keep bottom HUD/Quickslots cleanly above the gesture home pill even in immersive mode,
+						// while not wasting 48dp when a 3-button nav bar is explicitly hidden.
+						float density = AndroidLauncher.instance.getResources().getDisplayMetrics().density;
+						android.graphics.Insets navStable = rootInsets.getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars());
+						android.graphics.Insets mandGestures = rootInsets.getInsets(WindowInsets.Type.mandatorySystemGestures());
+						int gestureThreshold = Math.round(36f * density);
+						int maxGesturePad = Math.round(28f * density);
+						if (navStable.bottom > 0 && navStable.bottom <= gestureThreshold) {
+							insets.bottom = Math.max(insets.bottom, Math.max(navStable.bottom, Math.min(mandGestures.bottom, maxGesturePad)));
+						}
 					}
 
-					// Always protect against display cutouts (notch / punch-hole) in Mobile Mode or higher inset levels
+					// Always protect against display cutouts (notch / punch-hole / Dynamic Island) in Mobile Mode or higher inset levels
 					if (mobile || level > INSET_BLK) {
 						insets.left = Math.max(insets.left, cutoutIns.left);
 						insets.top = Math.max(insets.top, cutoutIns.top);
 						insets.right = Math.max(insets.right, cutoutIns.right);
 						insets.bottom = Math.max(insets.bottom, cutoutIns.bottom);
+					}
+
+					// Protect against strongly curved / rounded display corners on Android 12+ (API 31+)
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (mobile || level == INSET_ALL)) {
+						RoundedCorner tl = rootInsets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
+						RoundedCorner tr = rootInsets.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT);
+						RoundedCorner bl = rootInsets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_LEFT);
+						RoundedCorner br = rootInsets.getRoundedCorner(RoundedCorner.POSITION_BOTTOM_RIGHT);
+						int rTL = tl != null ? tl.getRadius() : 0;
+						int rTR = tr != null ? tr.getRadius() : 0;
+						int rBL = bl != null ? bl.getRadius() : 0;
+						int rBR = br != null ? br.getRadius() : 0;
+
+						if (Game.height >= Game.width) {
+							// Portrait: avoid clipping top-left/top-right HUD and bottom toolbar corners
+							insets.top = Math.max(insets.top, Math.round(Math.max(rTL, rTR) * 0.25f));
+							insets.bottom = Math.max(insets.bottom, Math.round(Math.max(rBL, rBR) * 0.28f));
+						} else {
+							// Landscape: protect left & right curved corners instead of wasting vertical height
+							insets.left = Math.max(insets.left, Math.round(Math.max(rTL, rBL) * 0.25f));
+							insets.right = Math.max(insets.right, Math.round(Math.max(rTR, rBR) * 0.25f));
+						}
 					}
 				} else {
 					// Android 9–10 fallback
@@ -206,8 +291,16 @@ public class AndroidPlatformSupport extends PlatformSupport {
 				boolean fullscreen = Build.VERSION.SDK_INT < Build.VERSION_CODES.N
 						|| !AndroidLauncher.instance.isInMultiWindowMode();
 
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && AndroidLauncher.instance.getWindow() != null) {
+					AndroidLauncher.instance.getWindow().setStatusBarColor(Color.TRANSPARENT);
+					AndroidLauncher.instance.getWindow().setNavigationBarColor(Color.TRANSPARENT);
+					AndroidLauncher.instance.getWindow().setStatusBarContrastEnforced(false);
+					AndroidLauncher.instance.getWindow().setNavigationBarContrastEnforced(false);
+				}
+
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 					if (AndroidLauncher.instance.getWindow() != null) {
+						AndroidLauncher.instance.getWindow().setDecorFitsSystemWindows(false);
 						WindowInsetsController controller = AndroidLauncher.instance.getWindow().getInsetsController();
 						if (controller != null) {
 							if (fullscreen && SPDSettings.fullscreen()) {
