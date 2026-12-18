@@ -96,8 +96,8 @@ public class Messages {
 		} else {
 			locale = new Locale(lang.code());
 			bundleLocal = locale;
-			//Currently we use English numerals (0-9) in Arabic, so we want English here
-			if (lang == Languages.ARABIC) locale = Locale.ENGLISH;
+			//Currently we use English numerals (0-9) in Arabic and Thai, so we want English locale for formatters
+			if (lang == Languages.ARABIC || lang == Languages.THAI) locale = Locale.ENGLISH;
 		}
 		formatters.clear();
 

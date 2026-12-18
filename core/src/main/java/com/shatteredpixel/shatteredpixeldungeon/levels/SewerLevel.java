@@ -46,6 +46,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.traps.TeleportationTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.ToxicTrap;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.WornDartTrap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.SurfaceScene;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -155,10 +156,12 @@ public class SewerLevel extends RegularLevel {
 					public void call() {
 						GameScene.show(new WndOptions(
 								Icons.get(Icons.STAIRS),
-								"Return to Rafdonia or Ascend?",
-								"You hold the Amulet of Yendor! Would you like to step back into Rafdonia Town, or ascend to the surface and claim victory?",
-								"Return to Rafdonia Town",
-								"Ascend & Claim Victory"
+								ModLang.t("Return to Rafdonia or Ascend?", "กลับเมืองราฟโดเนีย หรือขึ้นสู่พื้นพิภพ?"),
+								ModLang.t(
+										"You hold the Amulet of Yendor! Would you like to step back into Rafdonia Town, or ascend to the surface and claim victory?",
+										"คุณถือเครื่องรางแห่งเยนดอร์อยู่! ต้องการแวะกลับเข้าเมืองราฟโดเนีย หรือขึ้นสู่พื้นพิภพเพื่อประกาศชัยชนะทันที?"),
+								ModLang.t("Return to Rafdonia Town", "กลับเข้าเมืองราฟโดเนีย"),
+								ModLang.t("Ascend & Claim Victory", "ขึ้นสู่พื้นพิภพและชนะเกม")
 						) {
 							@Override
 							protected void onSelect(int index) {

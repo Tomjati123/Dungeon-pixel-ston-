@@ -11,6 +11,7 @@ package com.shatteredpixel.shatteredpixeldungeon.items.weapon.melee;
 import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 
@@ -43,18 +44,20 @@ public class BarbarianAxe extends MeleeWeapon {
 
 	@Override
 	public String name() {
-		return "Tribal Cleaver";
+		return ModLang.t("Tribal Cleaver", "ขวานสับแห่งชนเผ่า");
 	}
 
 	@Override
 	public String desc() {
-		return "A notched, heavy iron cleaver forged in the Barbarian sanctuary of the northern wastes. "
-				+ "Slightly cruder than a soldier's blade, yet far more devastating in brute hands.";
+		return ModLang.t(
+				"A notched, heavy iron cleaver forged in the Barbarian sanctuary of the northern wastes. "
+						+ "Slightly cruder than a soldier's blade, yet far more devastating in brute hands.",
+				"ขวานเหล็กหนักมีรอยบิ่นซึ่งตีขึ้นในดินแดนศักดิ์สิทธิ์ของเผ่าคนเถื่อนทางเหนือ แม้จะหยาบกว่าดาบของทหารแต่กลับทรงพลังรุนแรงยิ่งกว่าในมือจอมพลัง");
 	}
 
 	@Override
 	public String targetingPrompt() {
-		return "Choose an enemy to cleave";
+		return ModLang.t("Choose an enemy to cleave", "เลือกศัตรูที่จะฟันผ่า");
 	}
 
 	@Override
@@ -75,6 +78,8 @@ public class BarbarianAxe extends MeleeWeapon {
 	@Override
 	public String abilityInfo() {
 		int dmgBoost = levelKnown ? 4 + buffedLvl() : 4;
-		return "Deliver a brutal overhead cleave dealing +" + augment.damageFactor(dmgBoost) + " bonus damage.";
+		return ModLang.t(
+				"Deliver a brutal overhead cleave dealing +" + augment.damageFactor(dmgBoost) + " bonus damage.",
+				"ฟาดขวานผ่าลงจากด้านบนอย่างดุดัน สร้างดาเมจเสริม +" + augment.damageFactor(dmgBoost));
 	}
 }

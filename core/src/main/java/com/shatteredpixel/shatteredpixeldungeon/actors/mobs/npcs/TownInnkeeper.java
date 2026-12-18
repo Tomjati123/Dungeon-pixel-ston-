@@ -14,8 +14,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.TownReturnStone;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.BlacksmithSprite;
 import com.shatteredpixel.shatteredpixeldungeon.ui.CurrencyIndicator;
@@ -41,12 +43,14 @@ public class TownInnkeeper extends NPC {
 
 	@Override
 	public String name() {
-		return "Innkeeper";
+		return ModLang.t("Innkeeper", "เจ้าของโรงเตี๊ยม");
 	}
 
 	@Override
 	public String description() {
-		return "The hearty keeper of the Barbarian's Rest tavern. A warm meal and a sturdy bunk here can mend almost any wound.";
+		return ModLang.t(
+				"The hearty keeper of the Barbarian's Rest tavern. A warm meal and a sturdy bunk here can mend almost any wound.",
+				"เจ้าของโรงเตี๊ยม 'ที่พักคนเถื่อน' ผู้ใจกว้าง สตูว์ร้อนๆ กับเตียงนุ่มๆ ที่นี่ช่วยเยียวยาได้แทบทุกบาดแผล");
 	}
 
 	@Override
@@ -88,27 +92,31 @@ public class TownInnkeeper extends NPC {
 		Game.runOnRenderThread(new Callback() {
 			@Override
 			public void call() {
-				int cost = freeRestUsed ? REST_COST : 0;
+				final int cost = freeRestUsed ? GuildProgression.discountedPrice(REST_COST) : 0;
+				final int stoneCost = GuildProgression.discountedPrice(RETURN_STONE_COST);
 				String restLabel = cost == 0
-						? "Rest & Feast (Free First Stay)"
-						: "Rest & Feast (" + cost + " Gold)";
+						? ModLang.t("Rest & Feast (Free First Stay)", "พักผ่อนและกินอิ่ม (ฟรีครั้งแรก)")
+						: ModLang.t("Rest & Feast (" + cost + " Gold)", "พักผ่อนและกินอิ่ม (" + cost + " ทอง)");
 
 				CurrencyIndicator.showGold = true;
 				GameScene.show(new WndOptions(
 						sprite(),
 						name(),
-						"Welcome to the Barbarian's Rest! Looking beat up from the Labyrinth? "
-								+ "Take a bed and a hot stew to recover your full health, cleanse afflictions, and fill your stomach.",
+						ModLang.t(
+								"Welcome to the Barbarian's Rest! Looking beat up from the Labyrinth? "
+										+ "Take a bed and a hot stew to recover your full health, cleanse afflictions, and fill your stomach.",
+								"ยินดีต้อนรับสู่โรงเตี๊ยม 'ที่พักคนเถื่อน'! สะบักสะบอมกลับมาจากเขาวงกตล่ะสิ? "
+										+ "มานอนพักและกินสตูว์ร้อนๆ เพื่อฟื้นพลังชีวิตเต็ม รักษาสถานะผิดปกติ และเติมพลังท้องให้เต็มสิ"),
 						restLabel,
-						"Buy Return Stone (" + RETURN_STONE_COST + " Gold)",
-						"Hear Tavern Rumors",
-						"Leave"
+						ModLang.t("Buy Return Stone (" + stoneCost + " Gold)", "ซื้อหินวาร์ปกลับเมือง (" + stoneCost + " ทอง)"),
+						ModLang.t("Hear Tavern Rumors", "ฟังข่าวลือในโรงเตี๊ยม"),
+						ModLang.t("Leave", "ออก")
 				) {
 					@Override
 					protected void onSelect(int index) {
 						if (index == 0) {
 							if (Dungeon.gold < cost) {
-								GLog.w("You don't have enough gold for a room.");
+								GLog.w(ModLang.t("You don't have enough gold for a room.", "คุณมีทองไม่พอสำหรับค่าที่พัก"));
 								return;
 							}
 							if (cost > 0) {
@@ -125,25 +133,34 @@ public class TownInnkeeper extends NPC {
 							}
 							Dungeon.hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 8);
 							Sample.INSTANCE.play(Assets.Sounds.DRINK);
-							GLog.p("You rest soundly at the inn. Your health and vigor are fully restored!");
+							GLog.p(ModLang.t(
+									"You rest soundly at the inn. Your health and vigor are fully restored!",
+									"คุณหลับพักผ่อนเต็มอิ่มที่โรงเตี๊ยม พลังชีวิตและเรี่ยวแรงฟื้นฟูสมบูรณ์!"));
 						} else if (index == 1) {
-							if (Dungeon.gold < RETURN_STONE_COST) {
-								GLog.w("You need " + RETURN_STONE_COST + " Gold for a Rafdonia Return Stone.");
+							if (Dungeon.gold < stoneCost) {
+								GLog.w(ModLang.t(
+										"You need " + stoneCost + " Gold for a Rafdonia Return Stone.",
+										"คุณต้องใช้ " + stoneCost + " ทองเพื่อซื้อหินวาร์ปกลับราฟโดเนีย"));
 								return;
 							}
-							Dungeon.gold -= RETURN_STONE_COST;
+							Dungeon.gold -= stoneCost;
 							TownReturnStone stone = new TownReturnStone();
 							if (!stone.doPickUp(Dungeon.hero)) {
 								Dungeon.level.drop(stone, Dungeon.hero.pos).sprite.drop();
 							}
 							Sample.INSTANCE.play(Assets.Sounds.GOLD);
-							GLog.p("Purchased a Rafdonia Return Stone! Crush it inside the Labyrinth to warp back to Town.");
+							GLog.p(ModLang.t(
+									"Purchased a Rafdonia Return Stone! Crush it inside the Labyrinth to warp back to Town.",
+									"ซื้อหินวาร์ปกลับราฟโดเนียแล้ว! กดใช้ในเขาวงกตเพื่อวาร์ปกลับเมืองทันที"));
 						} else if (index == 2) {
 							GameScene.show(new WndTitledMessage(
 									sprite(),
-									"Tavern Rumors",
-									"\"Heard the veterans talking last night? Some monsters deep inside the Labyrinth leave behind glowing Essences—swallow one and you inherit their strength.\n\n"
-											+ "And if you ever spot a tearing violet Rift inside a floor... think twice before stepping in. Great treasure—maybe even a Numbered Item—awaits, if you survive.\""
+									ModLang.t("Tavern Rumors", "ข่าวลือในโรงเตี๊ยม"),
+									ModLang.t(
+											"\"Heard the veterans talking last night? Some monsters deep inside the Labyrinth leave behind glowing Essences—swallow matching pairs and you'll awaken hidden Essence Synergies!\n\n"
+													+ "And don't forget to check the Guild Master's Bounty Board. Higher Explorer Ranks earn hefty discounts here and unlock rare goods at the Market.\"",
+											"\"ได้ยินพวกนักสำรวจรุ่นเก๋าคุยกันเมื่อคืนไหม? มอนสเตอร์ในเขาวงกตจะทิ้งผลึกเอสเซนส์เรืองแสงไว้ หากดูดซับคู่ที่เข้าตระกูลกันได้จะปลุกพลังคอมโบลับ (Essence Synergy)!\n\n"
+													+ "แล้วอย่าลืมแวะรับภารกิจที่กิลด์นักสำรวจล่ะ ยิ่งแรงก์สูงยิ่งได้ส่วนลดที่นี่แถมปลดล็อกของหายากในตลาดด้วยนะ\"")
 							));
 						}
 					}
@@ -153,7 +170,7 @@ public class TownInnkeeper extends NPC {
 						if (index == 0) {
 							return Dungeon.gold >= cost;
 						} else if (index == 1) {
-							return Dungeon.gold >= RETURN_STONE_COST;
+							return Dungeon.gold >= stoneCost;
 						}
 						return super.enabled(index);
 					}

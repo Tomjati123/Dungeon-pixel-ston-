@@ -26,9 +26,11 @@ import com.shatteredpixel.shatteredpixeldungeon.Badges;
 import com.shatteredpixel.shatteredpixeldungeon.Challenges;
 import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceExtractor;
 import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
@@ -97,6 +99,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
@@ -1051,6 +1054,7 @@ public abstract class Mob extends Char {
 				}
 
 				HeroNumberedItems.onEnemyKill(Dungeon.hero, this);
+				GuildProgression.onMobKilled(this);
 
 				BarbarianTotem totem = Dungeon.hero.belongings.getItem(BarbarianTotem.class);
 				if (totem != null) {
@@ -1067,13 +1071,24 @@ public abstract class Mob extends Char {
 						chance = isChamp ? 1.0f : chance * 3.0f;
 					}
 					if (!EssenceType.isBoss(this)) {
-						chance *= HeroNumberedItems.essenceDropMultiplier(Dungeon.hero);
+						chance *= HeroNumberedItems.essenceDropMultiplier(Dungeon.hero)
+								* GuildProgression.rank().essenceDropMult;
 					}
 					if (Random.Float() < chance) {
 						MonsterEssence drop = new MonsterEssence(essenceType);
 						Dungeon.level.drop(drop, pos).sprite.drop();
-						GLog.p("A glowing [Rank " + essenceType.rank + "] " + essenceType.displayName + " crystallized!");
+						GuildProgression.onEssenceObtained();
+						GLog.p(ModLang.t(
+								"A glowing [Rank " + essenceType.rank + "] " + essenceType.displayName + " crystallized!",
+								"ตกผลึกเอสเซนส์เรืองแสง [ระดับ " + essenceType.rank + "] " + essenceType.localizedName() + "!"));
 					}
+				}
+
+				if (EssenceType.isBoss(this) && cause != Chasm.class && Random.Float() < 0.35f) {
+					Dungeon.level.drop(new EssenceExtractor(), pos).sprite.drop();
+					GLog.p(ModLang.t(
+							"The boss dropped a rare Essence Extractor!",
+							"บอสดรอปผลึกสกัดแกนหายาก!"));
 				}
 
 				float niChance = NumberedItemType.dropChanceFor(this);
@@ -1087,7 +1102,9 @@ public abstract class Mob extends Char {
 						NumberedItemType.markSpawned(niType);
 						Dungeon.level.drop(new NumberedItem(niType), pos).sprite.drop();
 						Sample.INSTANCE.play(Assets.Sounds.BADGE);
-						GLog.p("A legendary Numbered Item dropped: " + niType.fullTitle() + "!");
+						GLog.p(ModLang.t(
+								"A legendary Numbered Item dropped: " + niType.fullTitle() + "!",
+								"ดรอปนัมเบอร์ไอเทมระดับตำนาน: " + niType.fullTitle() + "!"));
 					}
 				}
 			}

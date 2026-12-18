@@ -13,6 +13,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.TownLevel;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.InterlevelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
@@ -39,14 +40,17 @@ public class TownReturnStone extends Item {
 
 	@Override
 	public String name() {
-		return "Rafdonia Return Stone";
+		return ModLang.t("Rafdonia Return Stone", "หินวาร์ปกลับราฟโดเนีย");
 	}
 
 	@Override
 	public String info() {
-		return "A single-use recall stone attuned to the central Labyrinth Gate of Rafdonia. "
-				+ "Crush it to instantly teleport back to Town from any unlocked floor of the Labyrinth.\n\n"
-				+ "Cannot be used inside boss fights or Dimensional Rifts.";
+		return ModLang.t(
+				"A single-use recall stone attuned to the central Labyrinth Gate of Rafdonia. "
+						+ "Crush it to instantly teleport back to Town from any unlocked floor of the Labyrinth.\n\n"
+						+ "Cannot be used inside boss fights or Dimensional Rifts.",
+				"หินวาร์ปใช้ครั้งเดียวที่เชื่อมโยงกับประตูเขาวงกตกลางเมืองราฟโดเนีย บีบให้แตกเพื่อวาร์ปกลับเมืองทันทีจากทุกชั้นที่ไม่ได้ล็อก\n\n"
+						+ "ไม่สามารถใช้ระหว่างสู้บอสหรือภายในรอยแยกมิติได้");
 	}
 
 	@Override
@@ -59,7 +63,7 @@ public class TownReturnStone extends Item {
 	@Override
 	public String actionName(String action, Hero hero) {
 		if (AC_RETURN.equals(action)) {
-			return "RETURN";
+			return ModLang.t("RETURN", "วาร์ปกลับเมือง");
 		}
 		return super.actionName(action, hero);
 	}
@@ -69,17 +73,19 @@ public class TownReturnStone extends Item {
 		super.execute(hero, action);
 		if (AC_RETURN.equals(action)) {
 			if (Dungeon.level instanceof TownLevel) {
-				GLog.w("You are already in Rafdonia Town!");
+				GLog.w(ModLang.t("You are already in Rafdonia Town!", "คุณอยู่ในเมืองราฟโดเนียอยู่แล้ว!"));
 				return;
 			}
 			if (!Dungeon.interfloorTeleportAllowed()) {
-				GLog.w("Strong magic prevents you from warping out of here!");
+				GLog.w(ModLang.t("Strong magic prevents you from warping out of here!", "พลังเวทอันเข้มข้นขวางไม่ให้คุณวาร์ปออกจากที่นี่ได้!"));
 				return;
 			}
 
 			detach(hero.belongings.backpack);
 			Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-			GLog.p("The Return Stone shatters in golden light, pulling you back to Rafdonia!");
+			GLog.p(ModLang.t(
+					"The Return Stone shatters in golden light, pulling you back to Rafdonia!",
+					"หินวาร์ปแตกสลายเป็นแสงสีทอง ดึงคุณกลับสู่เมืองราฟโดเนียทันที!"));
 
 			Level.beforeTransition();
 			InterlevelScene.mode = InterlevelScene.Mode.RETURN;

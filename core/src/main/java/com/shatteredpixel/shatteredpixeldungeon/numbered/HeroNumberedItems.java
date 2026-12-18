@@ -25,8 +25,10 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -40,7 +42,8 @@ public final class HeroNumberedItems {
 	}
 
 	public static int maxAttuned(Hero hero) {
-		return (hero != null && hero.lvl >= 15) ? 3 : 2;
+		int base = (hero != null && hero.lvl >= 15) ? 3 : 2;
+		return base + GuildProgression.rank().extraAttuneSlots;
 	}
 
 	public static ArrayList<NumberedItem> attunedList(Hero hero) {
@@ -259,11 +262,13 @@ public final class HeroNumberedItems {
 				Buff.affect(hero, Barrier.class).incShield(shield);
 				if (hero.sprite != null) {
 					CellEmitter.center(hero.pos).burst(Speck.factory(Speck.LIGHT), 16);
-					hero.sprite.showStatus(CharSprite.POSITIVE, "DEATHLESS!");
+					hero.sprite.showStatus(CharSprite.POSITIVE, ModLang.t("DEATHLESS!", "อมตะ!"));
 				}
 				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 				Item.updateQuickslot();
-				GLog.p("No. 0109 Sovereign's Deathless Crown defied death! Restored to 25% HP with +" + shield + " Barrier (200t cooldown).");
+				GLog.p(ModLang.t(
+						"No. 0109 Sovereign's Deathless Crown defied death! Restored to 25% HP with +" + shield + " Barrier (200t cooldown).",
+						"No. 0109 มงกุฎอมตะแห่งจอมราชันฝ่าความตาย! ฟื้นพลังชีวิต 25% พร้อมโล่ป้องกัน +" + shield + " (คูลดาวน์ 200 เทิร์น)"));
 				return 0;
 			}
 		}
@@ -274,8 +279,9 @@ public final class HeroNumberedItems {
 	public static void onEnemyKill(Hero hero, Mob mob) {
 		if (hero == null || !hero.isAlive()) return;
 
+		float rewardMult = Dungeon.cycleRewardModifier();
 		if (has(hero, NumberedItemType.NO_9104_SPYGLASS)) {
-			int bonus = Math.max(3, (mob.EXP + 1) * 3);
+			int bonus = Math.round(Math.max(3, (mob.EXP + 1) * 3) * rewardMult);
 			Dungeon.gold += bonus;
 			Statistics.goldCollected += bonus;
 		}
@@ -284,8 +290,9 @@ public final class HeroNumberedItems {
 			if (hero.HP < hero.HT) {
 				hero.HP = Math.min(hero.HT, hero.HP + 2);
 			}
-			Dungeon.gold += 10;
-			Statistics.goldCollected += 10;
+			int fangGold = Math.round(10 * rewardMult);
+			Dungeon.gold += fangGold;
+			Statistics.goldCollected += fangGold;
 		}
 	}
 }

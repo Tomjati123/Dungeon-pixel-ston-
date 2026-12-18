@@ -96,6 +96,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.levels.traps.Trap;
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.ShadowCaster;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Plant;
 import com.shatteredpixel.shatteredpixeldungeon.plants.Swiftthistle;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -613,14 +614,20 @@ public abstract class Level implements Bundlable {
 				public void call() {
 					GameScene.show(new WndOptions(
 							Icons.get(Icons.WARNING),
-							"Dimensional Rift (Floor " + Dungeon.depth + ")",
-							"A volatile tear in space-time crackles before you!\n\n"
-									+ "Inside awaits a Rift Realm (Crimson, Azure Crystal, or Golden Vault) filled with empowered enemies and a Champion Rift Guardian.\n\n"
-									+ "_-_ Essence Drops: _3x_ (15% normal, 100% Champions)\n"
-									+ "_-_ Numbered Items: _5x_ + North Vault Chest (40-65% chance!)\n"
-									+ "_-_ You may retreat through the South Return Rift at any time.",
-							"Step Into the Rift",
-							"Stay Back"
+							ModLang.t("Dimensional Rift (Floor " + Dungeon.depth + ")", "รอยแยกมิติ (ชั้น " + Dungeon.depth + ")"),
+							ModLang.t(
+									"A volatile tear in space-time crackles before you!\n\n"
+											+ "Inside awaits a Rift Realm (Crimson, Azure Crystal, or Golden Vault) filled with empowered enemies and a Champion Rift Guardian.\n\n"
+											+ "_-_ Essence Drops: _3x_ (15% normal, 100% Champions)\n"
+											+ "_-_ Numbered Items: _5x_ + North Vault Chest (40-65% chance!)\n"
+											+ "_-_ You may retreat through the South Return Rift at any time.",
+									"รอยแยกมิติอันปั่นป่วนกำลังสั่นไหวอยู่ตรงหน้าคุณ!\n\n"
+											+ "ด้านในคือมิติพิเศษ (สีชาด / ผลึกคราม / คลังทองคำ) ที่เต็มไปด้วยศัตรูสุดแกร่งและผู้พิทักษ์รอยแยกมิติระดับแชมเปี้ยน\n\n"
+											+ "_-_ โอกาสดรอป Essence: _3 เท่า_ (มอนปกติ 15%, แชมเปี้ยน 100%)\n"
+											+ "_-_ โอกาสดรอป Numbered Item: _5 เท่า_ + หีบคลังทิศเหนือ (40-65%!)\n"
+											+ "_-_ สามารถถอยกลับออกทางรอยแยกทิศใต้ได้ตลอดเวลา"),
+							ModLang.t("Step Into the Rift", "ก้าวเข้าสู่รอยแยกมิติ"),
+							ModLang.t("Stay Back", "ถอยออกมาก่อน")
 					) {
 						@Override
 						protected void onSelect(int index) {

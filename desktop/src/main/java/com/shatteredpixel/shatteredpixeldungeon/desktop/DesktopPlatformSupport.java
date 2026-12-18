@@ -32,6 +32,7 @@ import com.watabou.input.ControllerHandler;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.Point;
+import com.watabou.utils.ThaiTextUtils;
 
 import java.util.HashMap;
 import java.util.regex.Matcher;
@@ -110,6 +111,8 @@ public class DesktopPlatformSupport extends PlatformSupport {
 	private static FreeTypeFontGenerator pixelFontGenerator;
 	//smooth font (droid sans / noto sans), for asian and arabic fonts
 	private static FreeTypeFontGenerator smoothFontGenerator;
+	//Sarabun Thai + Latin font for Thai text
+	private static FreeTypeFontGenerator thaiFontGenerator;
 	
 	@Override
 	public void setupFontGenerators(int pageSize, boolean systemfont) {
@@ -129,12 +132,16 @@ public class DesktopPlatformSupport extends PlatformSupport {
 			pixelFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/pixel_font.ttf"));
 			smoothFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/droid_sans.ttf"));
 		}
+		thaiFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/thai_font.ttf"));
 		
 		fonts.put(pixelFontGenerator, new HashMap<>());
 		fonts.put(smoothFontGenerator, new HashMap<>());
+		fonts.put(thaiFontGenerator, new HashMap<>());
 		
 		packer = new PixmapPacker(pageSize, pageSize, Pixmap.Format.RGBA8888, 1, false);
 	}
+
+	private static Matcher thaiMatcher = Pattern.compile("\\p{InThai}").matcher("");
 
 	private static Matcher smoothMatcher = Pattern.compile("\\p{InHangul_Syllables}|" +
 			"\\p{InCJK_Unified_Ideographs}|\\p{InCJK_Symbols_and_Punctuation}|\\p{InHalfwidth_and_Fullwidth_Forms}|" +
@@ -142,7 +149,9 @@ public class DesktopPlatformSupport extends PlatformSupport {
 
 	@Override
 	protected FreeTypeFontGenerator getGeneratorForString( String input ){
-		if (smoothMatcher.reset(input).find()){
+		if (thaiMatcher.reset(input).find()){
+			return thaiFontGenerator;
+		} else if (smoothMatcher.reset(input).find()){
 			return smoothFontGenerator;
 		} else {
 			return pixelFontGenerator;
@@ -174,7 +183,8 @@ public class DesktopPlatformSupport extends PlatformSupport {
 	@Override
 	public String[] splitforTextBlock(String text, boolean multiline) {
 		if (multiline) {
-			return regularsplitterMultiline.split(text);
+			String[] tokens = regularsplitterMultiline.split(text);
+			return ThaiTextUtils.containsThai(text) ? ThaiTextUtils.splitThaiTokens(tokens) : tokens;
 		} else {
 			return regularsplitter.split(text);
 		}

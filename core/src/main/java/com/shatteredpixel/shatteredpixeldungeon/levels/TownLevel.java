@@ -13,28 +13,37 @@ import com.shatteredpixel.shatteredpixeldungeon.Dungeon;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Char;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownEssenceAltar;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownGuildMaster;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownInnkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.TownShopkeeper;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceExtractor;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.Ankh;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.Torch;
 import com.shatteredpixel.shatteredpixeldungeon.items.TownReturnStone;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.SmallRation;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfExperience;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfStrength;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfIdentify;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfMagicMapping;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfTransmutation;
+import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.items.stones.StoneOfAugmentation;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
 import com.watabou.noosa.Group;
 import com.watabou.noosa.audio.Music;
 import com.watabou.noosa.particles.Emitter;
 import com.watabou.noosa.particles.PixelParticle;
+import com.watabou.utils.Bundle;
 import com.watabou.utils.PathFinder;
 import com.watabou.utils.PointF;
 import com.watabou.utils.Random;
@@ -61,6 +70,10 @@ public class TownLevel extends Level {
 
 	public int startCell() {
 		return (MID_Y + 2) * width + MID_X;
+	}
+
+	public int altarCell() {
+		return 12 * width + 25;
 	}
 
 	@Override
@@ -200,6 +213,27 @@ public class TownLevel extends Level {
 		TownInnkeeper innkeeper = new TownInnkeeper();
 		innkeeper.pos = 26 * WIDTH + MID_X;
 		mobs.add(innkeeper);
+
+		TownEssenceAltar altar = new TownEssenceAltar();
+		altar.pos = altarCell();
+		mobs.add(altar);
+	}
+
+	@Override
+	public void restoreFromBundle(Bundle bundle) {
+		super.restoreFromBundle(bundle);
+		ensureEssenceAltar();
+	}
+
+	private void ensureEssenceAltar() {
+		for (Mob m : mobs) {
+			if (m instanceof TownEssenceAltar) {
+				return;
+			}
+		}
+		TownEssenceAltar altar = new TownEssenceAltar();
+		altar.pos = altarCell();
+		mobs.add(altar);
 	}
 
 	@Override
@@ -209,22 +243,50 @@ public class TownLevel extends Level {
 
 	@Override
 	protected void createItems() {
-		placeShopItem(new PotionOfHealing(), 5, 12);
-		placeShopItem(new PotionOfHealing(), 6, 12);
-		placeShopItem(new SmallRation(), 5, 13);
-		placeShopItem(new SmallRation(), 6, 13);
-		placeShopItem(new ScrollOfIdentify(), 5, 17);
-		placeShopItem(new ScrollOfRemoveCurse(), 6, 17);
-		placeShopItem(new Torch(), 5, 18);
-		placeShopItem(new StoneOfAugmentation(), 6, 18);
-		placeShopItem(new Ankh(), 3, 13);
-		placeShopItem(new TownReturnStone(), 3, 14);
-		placeShopItem(new TownReturnStone(), 3, 16);
-		placeShopItem(new ScrollOfMagicMapping(), 3, 17);
+		restockMarket();
 	}
 
-	private void placeShopItem(Item item, int x, int y) {
-		drop(item, y * WIDTH + x).type = Heap.Type.FOR_SALE;
+	public void restockMarket() {
+		placeShopItemIfEmpty(new PotionOfHealing(), 5, 12);
+		placeShopItemIfEmpty(new PotionOfHealing(), 6, 12);
+		placeShopItemIfEmpty(new SmallRation(), 5, 13);
+		placeShopItemIfEmpty(new SmallRation(), 6, 13);
+		placeShopItemIfEmpty(new ScrollOfIdentify(), 5, 17);
+		placeShopItemIfEmpty(new ScrollOfRemoveCurse(), 6, 17);
+		placeShopItemIfEmpty(new Torch(), 5, 18);
+		placeShopItemIfEmpty(new StoneOfAugmentation(), 6, 18);
+		placeShopItemIfEmpty(new Ankh(), 3, 13);
+		placeShopItemIfEmpty(new TownReturnStone(), 3, 14);
+		placeShopItemIfEmpty(new TownReturnStone(), 3, 16);
+		placeShopItemIfEmpty(new ScrollOfMagicMapping(), 3, 17);
+		placeShopItemIfEmpty(new EssenceExtractor(), 3, 18);
+
+		// Explorer Rank specialty market stock
+		GuildProgression.ExplorerRank rank = GuildProgression.rank();
+		if (rank.ordinal() >= GuildProgression.ExplorerRank.E.ordinal()) {
+			placeShopItemIfEmpty(new PotionOfHealing(), 4, 12);
+		}
+		if (rank.ordinal() >= GuildProgression.ExplorerRank.D.ordinal()) {
+			placeShopItemIfEmpty(new PotionOfExperience(), 4, 13);
+			placeShopItemIfEmpty(new ScrollOfUpgrade(), 4, 17);
+		}
+		if (rank.ordinal() >= GuildProgression.ExplorerRank.B.ordinal()) {
+			placeShopItemIfEmpty(new ScrollOfTransmutation(), 4, 18);
+		}
+		if (rank.ordinal() >= GuildProgression.ExplorerRank.A.ordinal()) {
+			placeShopItemIfEmpty(new PotionOfStrength(), 3, 12);
+		}
+	}
+
+	private void placeShopItemIfEmpty(Item item, int x, int y) {
+		int cell = y * WIDTH + x;
+		if (heaps.get(cell) == null) {
+			Heap h = drop(item, cell);
+			h.type = Heap.Type.FOR_SALE;
+			if (h.sprite != null) {
+				h.sprite.view(h).place(cell);
+			}
+		}
 	}
 
 	@Override
@@ -245,7 +307,7 @@ public class TownLevel extends Level {
 	public String tileName(int tile) {
 		switch (tile) {
 			case Terrain.EXIT:
-				return "Labyrinth Gate";
+				return ModLang.t("Labyrinth Gate", "ประตูเขาวงกต");
 			case Terrain.WATER:
 				return Messages.get(CityLevel.class, "water_name");
 			case Terrain.HIGH_GRASS:
@@ -262,7 +324,9 @@ public class TownLevel extends Level {
 	public String tileDesc(int tile) {
 		switch (tile) {
 			case Terrain.EXIT:
-				return "The massive portal at the heart of Rafdonia leading down into Floor 1 of the Labyrinth. Step inside when you are prepared to begin your expedition.";
+				return ModLang.t(
+						"The massive portal at the heart of Rafdonia leading down into Floor 1 of the Labyrinth. Step inside when you are prepared to begin your expedition.",
+						"ประตูมิติขนาดมหึมาใจกลางเมืองราฟโดเนียที่เชื่อมลงสู่เขาวงกตชั้น 1 ก้าวเข้าไปเมื่อคุณเตรียมพร้อมออกสำรวจแล้ว");
 			case Terrain.BOOKSHELF:
 				return Messages.get(CityLevel.class, "bookshelf_desc");
 			case Terrain.REGION_DECO:
@@ -278,6 +342,7 @@ public class TownLevel extends Level {
 		super.addVisuals();
 		CityLevel.addCityVisuals(this, visuals);
 		visuals.add(new LabyrinthGateAura(gateCell()));
+		visuals.add(new RiftLevel.RiftPortalEmitter(altarCell(), 0xFFCC44));
 		return visuals;
 	}
 

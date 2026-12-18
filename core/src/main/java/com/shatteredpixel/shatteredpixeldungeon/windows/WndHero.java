@@ -28,14 +28,21 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.PixelScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.HeroSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIcon;
 import com.shatteredpixel.shatteredpixeldungeon.ui.BuffIndicator;
 import com.shatteredpixel.shatteredpixeldungeon.ui.IconButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Icons;
+import com.shatteredpixel.shatteredpixeldungeon.ui.RedButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.RenderedTextBlock;
 import com.shatteredpixel.shatteredpixeldungeon.ui.ScrollPane;
 import com.shatteredpixel.shatteredpixeldungeon.ui.StatusPane;
@@ -62,6 +69,7 @@ public class WndHero extends WndTabbed {
 	private StatsTab stats;
 	private TalentsTab talents;
 	private BuffsTab buffs;
+	private EssencesTab essences;
 
 	public static int lastIdx = 0;
 
@@ -82,6 +90,11 @@ public class WndHero extends WndTabbed {
 		add( buffs );
 		buffs.setRect(0, 0, WIDTH, HEIGHT);
 		buffs.setupList();
+
+		essences = new EssencesTab();
+		add( essences );
+		essences.setRect(0, 0, WIDTH, HEIGHT);
+		essences.setupList();
 		
 		add( new IconTab( Icons.get(Icons.RANKINGS) ) {
 			protected void select( boolean value ) {
@@ -110,6 +123,15 @@ public class WndHero extends WndTabbed {
 				buffs.visible = buffs.active = selected;
 			}
 		} );
+		ItemSprite essenceTabIcon = new ItemSprite( ItemSpriteSheet.ARTIFACT_BEACON );
+		essenceTabIcon.glow( new ItemSprite.Glowing( 0x9955FF, 0.8f ) );
+		add( new IconTab( essenceTabIcon ) {
+			protected void select( boolean value ) {
+				super.select( value );
+				if (selected) lastIdx = 3;
+				essences.visible = essences.active = selected;
+			}
+		} );
 
 		layoutTabs();
 
@@ -135,6 +157,7 @@ public class WndHero extends WndTabbed {
 		super.offset(xOffset, yOffset);
 		talents.layout();
 		buffs.layout();
+		essences.layout();
 	}
 
 	private class StatsTab extends Group {
@@ -360,6 +383,166 @@ public class WndHero extends WndTabbed {
 				} else {
 					return false;
 				}
+			}
+		}
+	}
+
+	private class EssencesTab extends Component {
+
+		private static final int GAP = 2;
+		private static final int BTN_HEIGHT = 16;
+
+		private float pos;
+		private ScrollPane essenceList;
+		private ArrayList<EssenceSlot> slots = new ArrayList<>();
+		private RedButton btnCodex;
+		private RedButton btnSynergies;
+
+		@Override
+		protected void createChildren() {
+			super.createChildren();
+
+			essenceList = new ScrollPane( new Component() ) {
+				@Override
+				public void onClick( float x, float y ) {
+					int size = slots.size();
+					for (int i = 0; i < size; i++) {
+						if (slots.get( i ).onClick( x, y )) {
+							break;
+						}
+					}
+				}
+			};
+			add( essenceList );
+
+			btnCodex = new RedButton( ModLang.t( "Codex (26)", "สารานุกรม (26)" ), 6 ) {
+				@Override
+				protected void onClick() {
+					SoulVessel.showEssenceCodex( HeroEssences.get( Dungeon.hero ) );
+				}
+			};
+			add( btnCodex );
+
+			btnSynergies = new RedButton( ModLang.t( "Synergies", "คอมโบ (6)" ), 6 ) {
+				@Override
+				protected void onClick() {
+					SoulVessel.showSynergyCodex( HeroEssences.get( Dungeon.hero ) );
+				}
+			};
+			add( btnSynergies );
+		}
+
+		@Override
+		protected void layout() {
+			super.layout();
+			float listH = Math.max( 20, height - BTN_HEIGHT - GAP );
+			essenceList.setRect( 0, 0, width, listH );
+			float halfW = (width - GAP) / 2f;
+			btnCodex.setRect( 0, listH + GAP, halfW, BTN_HEIGHT );
+			btnSynergies.setRect( halfW + GAP, listH + GAP, width - halfW - GAP, BTN_HEIGHT );
+		}
+
+		private void setupList() {
+			Component content = essenceList.content();
+			Hero hero = Dungeon.hero;
+			HeroEssences he = HeroEssences.get( hero );
+
+			int used = he.count();
+			int max = he.maxSlots( hero );
+			int nextLvl = he.nextSlotLevel( hero );
+
+			StringBuilder header = new StringBuilder();
+			header.append( ModLang.t( "_Essence Slots:_ " + used + " / " + max, "_สล็อตแกน:_ " + used + " / " + max ) );
+			if (nextLvl > 0) {
+				header.append( ModLang.t( " (Lv." + nextLvl + " +1)", " (Lv." + nextLvl + " +1)" ) );
+			}
+			header.append( "\n" );
+			header.append( ModLang.t( "Bonuses: ", "โบนัส: " ) ).append( he.totalStatsText() ).append( "\n" );
+			header.append( ModLang.t( "Synergies: ", "คอมโบ: " ) ).append( he.activeSynergiesText() );
+
+			RenderedTextBlock summary = PixelScene.renderTextBlock( header.toString(), 6 );
+			summary.maxWidth( WIDTH - 2 );
+			summary.setPos( 1, 1 );
+			content.add( summary );
+			pos = summary.bottom() + GAP + 2;
+
+			if (he.list().isEmpty()) {
+				RenderedTextBlock empty = PixelScene.renderTextBlock(
+						ModLang.t(
+								"No Essences absorbed yet.\n\nSlay Labyrinth monsters to drop Essence crystals of any rank, then ABSORB them!\n\nTap 'Codex (26)' below to view all 26 Essences.",
+								"ยังไม่ได้ดูดซับแกนใดๆ\n\nสังหารมอนสเตอร์ในเขาวงกตเพื่อหาผลึกแกน (ดูดซับได้ทุกแรงก์) แล้วกดดูดซับ!\n\nกด 'สารานุกรม (26)' ด้านล่างเพื่อดูแกนทั้งหมด 26 ชนิด"
+						), 6 );
+				empty.maxWidth( WIDTH - 2 );
+				empty.setPos( 1, pos );
+				content.add( empty );
+				pos = empty.bottom() + GAP;
+			} else {
+				for (EssenceType type : he.list()) {
+					EssenceSlot slot = new EssenceSlot( he, type );
+					slot.setRect( 0, pos, WIDTH, Math.max( 16, slot.height() ) );
+					content.add( slot );
+					slots.add( slot );
+					pos += GAP + slot.height();
+				}
+			}
+
+			content.setSize( essenceList.width(), pos );
+			essenceList.setSize( essenceList.width(), essenceList.height() );
+		}
+
+		private class EssenceSlot extends Component {
+
+			private final HeroEssences he;
+			private final EssenceType type;
+
+			ItemSprite icon;
+			RenderedTextBlock txt;
+
+			public EssenceSlot( HeroEssences he, EssenceType type ) {
+				super();
+				this.he = he;
+				this.type = type;
+
+				icon = new ItemSprite( type.spriteIcon );
+				icon.glow( new ItemSprite.Glowing( type.rankColor(), 0.6f ) );
+				icon.y = this.y;
+				add( icon );
+
+				String label = "[R" + type.rank + "] " + type.localizedName();
+				txt = PixelScene.renderTextBlock( label, 7 );
+				txt.hardlight( type.rankColor() );
+				txt.maxWidth( (int) (WIDTH - 18) );
+				txt.setPos(
+						16 + GAP,
+						this.y + Math.max( 0, (16 - txt.height()) / 2f )
+				);
+				PixelScene.align( txt );
+				add( txt );
+
+				height = Math.max( 16, txt.height() + 2 );
+			}
+
+			@Override
+			protected void layout() {
+				super.layout();
+				icon.x = this.x + (16 - icon.width()) / 2f;
+				icon.y = this.y + (height - icon.height()) / 2f;
+				PixelScene.align( icon );
+				txt.maxWidth( (int) (width - 18) );
+				txt.setPos(
+						16 + GAP,
+						this.y + (height - txt.height()) / 2f
+				);
+				PixelScene.align( txt );
+			}
+
+			protected boolean onClick( float x, float y ) {
+				if (inside( x, y )) {
+					Sample.INSTANCE.play( Assets.Sounds.CLICK );
+					SoulVessel.showEssenceDetail( he, type );
+					return true;
+				}
+				return false;
 			}
 		}
 	}

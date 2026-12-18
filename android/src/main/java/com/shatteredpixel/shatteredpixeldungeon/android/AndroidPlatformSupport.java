@@ -48,6 +48,7 @@ import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.watabou.noosa.Game;
 import com.watabou.utils.PlatformSupport;
 import com.watabou.utils.RectF;
+import com.watabou.utils.ThaiTextUtils;
 
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -368,6 +369,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 	private static FreeTypeFontGenerator JPFontGenerator;
 	//droid sans / noto sans, for use with Arabic
 	private static FreeTypeFontGenerator ARFontGenerator;
+	//Sarabun Thai + Latin font for use with Thai
+	private static FreeTypeFontGenerator THFontGenerator;
 
 	//special logic for handling korean android 6.0 font oddities
 	private static boolean koreanAndroid6OTF = false;
@@ -383,7 +386,7 @@ public class AndroidPlatformSupport extends PlatformSupport {
 
 		resetGenerators(false);
 		fonts = new HashMap<>();
-		basicFontGenerator = KRFontGenerator = ZHFontGenerator = JPFontGenerator = null;
+		basicFontGenerator = KRFontGenerator = ZHFontGenerator = JPFontGenerator = ARFontGenerator = THFontGenerator = null;
 		
 		if (systemfont && Gdx.files.absolute("/system/fonts/Roboto-Regular.ttf").exists()) {
 			basicFontGenerator = new FreeTypeFontGenerator(Gdx.files.absolute("/system/fonts/Roboto-Regular.ttf"));
@@ -459,12 +462,14 @@ public class AndroidPlatformSupport extends PlatformSupport {
 		//The built-in Arabic font files don't include a bunch of English punctuation that we need.
 		//This only ends up being about 100kb, so we just bundle a custom mix here of NotoNaskhArabic and DroidSans
 		ARFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/arabic_plus_english.ttf"));
+		THFontGenerator = new FreeTypeFontGenerator(Gdx.files.internal("fonts/thai_font.ttf"));
 
 		if (basicFontGenerator != null) fonts.put(basicFontGenerator, new HashMap<>());
 		if (KRFontGenerator != null) fonts.put(KRFontGenerator, new HashMap<>());
 		if (ZHFontGenerator != null) fonts.put(ZHFontGenerator, new HashMap<>());
 		if (JPFontGenerator != null) fonts.put(JPFontGenerator, new HashMap<>());
 		if (ARFontGenerator != null) fonts.put(ARFontGenerator, new HashMap<>());
+		if (THFontGenerator != null) fonts.put(THFontGenerator, new HashMap<>());
 		
 		//would be nice to use RGBA4444 to save memory, but this causes problems on some gpus =S
 		packer = new PixmapPacker(pageSize, pageSize, Pixmap.Format.RGBA8888, 1, false);
@@ -474,10 +479,13 @@ public class AndroidPlatformSupport extends PlatformSupport {
 	private static Matcher ZHMatcher = Pattern.compile("\\p{InCJK_Unified_Ideographs}|\\p{InCJK_Symbols_and_Punctuation}|\\p{InHalfwidth_and_Fullwidth_Forms}").matcher("");
 	private static Matcher JPMatcher = Pattern.compile("\\p{InHiragana}|\\p{InKatakana}").matcher("");
 	private static Matcher ARMatcher = Pattern.compile("\\p{InArabic}|\\p{InARABIC_PRESENTATION_FORMS_B}").matcher("");
+	private static Matcher THMatcher = Pattern.compile("\\p{InThai}").matcher("");
 
 	@Override
 	protected FreeTypeFontGenerator getGeneratorForString( String input ){
-		if (KRMatcher.reset(input).find()){
+		if (THMatcher.reset(input).find()){
+			return THFontGenerator;
+		} else if (KRMatcher.reset(input).find()){
 			return KRFontGenerator;
 		} else if (ZHMatcher.reset(input).find()){
 			return ZHFontGenerator;
@@ -524,7 +532,8 @@ public class AndroidPlatformSupport extends PlatformSupport {
 		if (koreanAndroid6OTF && getGeneratorForString(text) == KRFontGenerator){
 			return android6KRSplitter.split(text);
 		} else if (multiline) {
-			return regularsplitterMultiline.split(text);
+			String[] tokens = regularsplitterMultiline.split(text);
+			return ThaiTextUtils.containsThai(text) ? ThaiTextUtils.splitThaiTokens(tokens) : tokens;
 		} else {
 			return regularsplitter.split(text);
 		}

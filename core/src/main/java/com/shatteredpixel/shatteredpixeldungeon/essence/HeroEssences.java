@@ -23,6 +23,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Charm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Ooze;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
@@ -39,6 +40,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
@@ -78,10 +80,42 @@ public class HeroEssences extends Buff {
 		return hero == null ? null : hero.buff(HeroEssences.class);
 	}
 
-	public int maxSlots(Hero hero) {
+	public int baseSlots(Hero hero) {
 		int lvl = hero == null ? 1 : hero.lvl;
-		int base = Math.min(9, 2 + (lvl - 1) / 4);
-		return base + HeroNumberedItems.extraEssenceSlots(hero);
+		return 1 + (lvl / 5);
+	}
+
+	public int maxSlots(Hero hero) {
+		int synSlots = 0;
+		for (EssenceSynergy syn : activeSynergies()) {
+			synSlots += syn.extraSlots;
+		}
+		return baseSlots(hero) + synSlots + HeroNumberedItems.extraEssenceSlots(hero);
+	}
+
+	public int nextSlotLevel(Hero hero) {
+		int lvl = hero == null ? 1 : hero.lvl;
+		int next = ((lvl / 5) + 1) * 5;
+		return next <= Hero.MAX_LEVEL ? next : -1;
+	}
+
+	public ArrayList<EssenceSynergy> activeSynergies() {
+		return EssenceSynergy.activeFor(absorbed);
+	}
+
+	public boolean hasSynergy(EssenceSynergy syn) {
+		return syn != null && syn.isActive(absorbed);
+	}
+
+	public String activeSynergiesText() {
+		ArrayList<EssenceSynergy> active = activeSynergies();
+		if (active.isEmpty()) return ModLang.t("None", "ไม่มี");
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < active.size(); i++) {
+			if (i > 0) sb.append(", ");
+			sb.append(active.get(i).displayTitle());
+		}
+		return sb.toString();
 	}
 
 	public List<EssenceType> list() {
@@ -105,8 +139,18 @@ public class HeroEssences extends Buff {
 		if (type == null || has(type) || absorbed.size() >= maxSlots(hero)) {
 			return false;
 		}
+		ArrayList<EssenceSynergy> before = activeSynergies();
 		absorbed.add(type);
 		hero.updateHT(true);
+		ArrayList<EssenceSynergy> after = activeSynergies();
+		for (EssenceSynergy syn : after) {
+			if (!before.contains(syn)) {
+				Sample.INSTANCE.play(Assets.Sounds.BADGE);
+				GLog.p(ModLang.t(
+						"ESSENCE SYNERGY AWAKENED: _" + syn.title + "_! (" + syn.desc + ")",
+						"ปลุกคอมโบ SYNERGY สำเร็จ: _" + syn.titleTh + "_! (" + syn.descTh + ")"));
+			}
+		}
 		return true;
 	}
 
@@ -140,6 +184,9 @@ public class HeroEssences extends Buff {
 	public boolean act() {
 		// Tick skill cooldowns
 		tickCooldownsOnce();
+		if (hasSynergy(EssenceSynergy.ARCANE_CONDUIT) && Random.Float() < 0.25f) {
+			tickCooldownsOnce();
+		}
 
 		// Tick attuned Numbered Items & cooldowns
 		if (target instanceof Hero && target.isAlive()) {
@@ -154,13 +201,13 @@ public class HeroEssences extends Buff {
 			}
 		}
 
-		// Passive: Goo Essence water regeneration
+		// Passive: Goo Essence water regeneration (+2 HP/turn in water)
 		if (target instanceof Hero && target.isAlive() && has(EssenceType.GOO)) {
 			if (Dungeon.level != null
 					&& target.pos >= 0 && target.pos < Dungeon.level.water.length
 					&& Dungeon.level.water[target.pos]
 					&& target.HP < target.HT) {
-				target.HP = Math.min(target.HT, target.HP + 1);
+				target.HP = Math.min(target.HT, target.HP + 2);
 			}
 		}
 
@@ -173,18 +220,21 @@ public class HeroEssences extends Buff {
 	public int bonusHT() {
 		int sum = 0;
 		for (EssenceType t : absorbed) sum += t.hpBonus;
+		for (EssenceSynergy syn : activeSynergies()) sum += syn.hpBonus;
 		return sum;
 	}
 
 	public int bonusATK() {
 		int sum = 0;
 		for (EssenceType t : absorbed) sum += t.atkBonus;
+		for (EssenceSynergy syn : activeSynergies()) sum += syn.atkBonus;
 		return sum;
 	}
 
 	public int bonusDEF() {
 		int sum = 0;
 		for (EssenceType t : absorbed) sum += t.defBonus;
+		for (EssenceSynergy syn : activeSynergies()) sum += syn.defBonus;
 		return sum;
 	}
 
@@ -197,12 +247,14 @@ public class HeroEssences extends Buff {
 	public int bonusEVA() {
 		int sum = 0;
 		for (EssenceType t : absorbed) sum += t.evaBonus;
+		for (EssenceSynergy syn : activeSynergies()) sum += syn.evaBonus;
 		return sum;
 	}
 
 	public float speedMultiplier() {
 		float bonus = 0f;
 		for (EssenceType t : absorbed) bonus += t.speedBonus;
+		for (EssenceSynergy syn : activeSynergies()) bonus += syn.speedBonus;
 		return 1f + bonus;
 	}
 
@@ -215,7 +267,7 @@ public class HeroEssences extends Buff {
 		if (bonusEVA() > 0) sb.append("+").append(bonusEVA()).append(" EVA  ");
 		int spdPct = Math.round((speedMultiplier() - 1f) * 100);
 		if (spdPct > 0) sb.append("+").append(spdPct).append("% SPD");
-		return sb.length() == 0 ? "No bonuses yet" : sb.toString().trim();
+		return sb.length() == 0 ? ModLang.t("No bonuses yet", "ยังไม่มีโบนัส") : sb.toString().trim();
 	}
 
 	// ===== COMBAT PROCS =====
@@ -237,6 +289,22 @@ public class HeroEssences extends Buff {
 			damage = Math.round(damage * 1.30f);
 		}
 
+		// Synergy: Shadow Step (+35% ambush dmg from Invisibility)
+		if (hasSynergy(EssenceSynergy.SHADOW_STEP) && hero.invisible > 0) {
+			damage = Math.round(damage * 1.35f);
+		}
+
+		// Synergy: Venom Lord (+25% dmg vs Poisoned or Oozed foes)
+		if (hasSynergy(EssenceSynergy.VENOM_LORD)
+				&& (enemy.buff(Poison.class) != null || enemy.buff(Ooze.class) != null)) {
+			damage = Math.round(damage * 1.25f);
+		}
+
+		// Synergy: Sovereign's Dominion (+10% attack dmg)
+		if (hasSynergy(EssenceSynergy.SOVEREIGN_DOMINION)) {
+			damage = Math.round(damage * 1.10f);
+		}
+
 		// Bat: 15% melee lifesteal
 		if (isMelee && has(EssenceType.BAT) && damage > 0 && hero.HP < hero.HT) {
 			int heal = Math.max(1, Math.round(damage * 0.15f));
@@ -244,9 +312,9 @@ public class HeroEssences extends Buff {
 			if (hero.sprite != null) hero.sprite.showStatus(CharSprite.POSITIVE, "+" + heal);
 		}
 
-		// Yog Sovereign: 15% heal
+		// Yog Sovereign: 20% heal
 		if (has(EssenceType.YOG) && damage > 0 && hero.HP < hero.HT) {
-			int heal = Math.max(1, Math.round(damage * 0.15f));
+			int heal = Math.max(1, Math.round(damage * 0.20f));
 			hero.HP = Math.min(hero.HT, hero.HP + heal);
 		}
 
@@ -289,11 +357,11 @@ public class HeroEssences extends Buff {
 			}
 		}
 
-		// Warlock: 25% Weaken + 2 HP drain
+		// Warlock: 25% Weaken + 4 HP drain
 		if (has(EssenceType.WARLOCK) && Random.Float() < 0.25f) {
 			Buff.prolong(enemy, Weakness.class, 6f);
 			if (hero.HP < hero.HT) {
-				hero.HP = Math.min(hero.HT, hero.HP + 2);
+				hero.HP = Math.min(hero.HT, hero.HP + 4);
 			}
 		}
 
@@ -303,8 +371,8 @@ public class HeroEssences extends Buff {
 			Buff.affect(enemy, Ooze.class).set(Ooze.DURATION);
 		}
 
-		// Yog Sovereign: random affliction
-		if (has(EssenceType.YOG) && damage > 0 && Random.Float() < 0.35f) {
+		// Yog Sovereign: 45% random affliction
+		if (has(EssenceType.YOG) && damage > 0 && Random.Float() < 0.45f) {
 			switch (Random.Int(3)) {
 				case 0: Buff.affect(enemy, Burning.class).reignite(enemy); break;
 				case 1: Buff.affect(enemy, Poison.class).set(6f); break;
@@ -318,26 +386,34 @@ public class HeroEssences extends Buff {
 	public int onDefenseProc(Hero hero, Char enemy, int damage) {
 		if (enemy == null || !enemy.isAlive()) return damage;
 
-		// Succubus: 20% Charm attacker
-		if (has(EssenceType.SUCCUBUS) && Random.Float() < 0.20f) {
+		// Succubus: 25% Charm attacker
+		if (has(EssenceType.SUCCUBUS) && Random.Float() < 0.25f) {
 			Buff.affect(enemy, Charm.class, 5f).object = hero.id();
 		}
 
-		// DM-300: Reflect 25% melee damage back
+		// DM-300: Reflect 35% melee damage back
 		if (has(EssenceType.DM300) && damage > 0 && Dungeon.level.adjacent(hero.pos, enemy.pos)) {
-			int refl = Math.max(1, Math.round(damage * 0.25f));
+			int refl = Math.max(1, Math.round(damage * 0.35f));
 			enemy.damage(refl, this);
 		}
 
 		return damage;
 	}
 
+	public int modifyIncomingDamage(Hero hero, int dmg, Object src) {
+		if (dmg <= 0 || src instanceof Hunger) return dmg;
+		if (hasSynergy(EssenceSynergy.SOVEREIGN_DOMINION)) {
+			dmg = Math.max(1, Math.round(dmg * 0.90f));
+		}
+		return dmg;
+	}
+
 	public void onEnemyKill(Hero hero, Mob mob) {
 		if (hero == null || !hero.isAlive()) return;
 
-		// Thief: +25% bonus gold (minimum 3g)
+		// Thief: bonus gold (scales with Cycle)
 		if (has(EssenceType.THIEF)) {
-			int bonus = Math.max(3, (mob.EXP + 1) * 3);
+			int bonus = Math.round(Math.max(3, (mob.EXP + 1) * 3) * Dungeon.cycleRewardModifier());
 			Dungeon.gold += bonus;
 			Statistics.goldCollected += bonus;
 		}
@@ -348,13 +424,25 @@ public class HeroEssences extends Buff {
 			if (hero.sprite != null) hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 2);
 		}
 
-		// Dwarf King: heal 6 HP + 5 Barrier per kill
+		// Dwarf King: heal 10 HP + 8 Barrier per kill
 		if (has(EssenceType.DWARF_KING)) {
 			if (hero.HP < hero.HT) {
-				hero.HP = Math.min(hero.HT, hero.HP + 6);
+				hero.HP = Math.min(hero.HT, hero.HP + 10);
 			}
-			Buff.affect(hero, Barrier.class).incShield(5);
+			Buff.affect(hero, Barrier.class).incShield(8);
 		}
+
+		// Synergy: Blood Reaper (+4 HP and +4 Barrier per eligible kill)
+		if (hasSynergy(EssenceSynergy.BLOOD_REAPER)) {
+			if (hero.HP < hero.HT) {
+				hero.HP = Math.min(hero.HT, hero.HP + 4);
+			}
+			Buff.affect(hero, Barrier.class).incShield(4);
+		}
+	}
+
+	private int scaleSkillDmg(int dmg) {
+		return hasSynergy(EssenceSynergy.ARCANE_CONDUIT) ? Math.round(dmg * 1.25f) : dmg;
 	}
 
 	// ===== ACTIVE ESSENCE SKILLS =====
@@ -363,7 +451,9 @@ public class HeroEssences extends Buff {
 		if (!has(type) || !type.hasActiveSkill()) return false;
 		int cd = getCooldown(type);
 		if (cd > 0) {
-			GLog.w(type.activeName + " is on cooldown (" + cd + " turns left).");
+			GLog.w(ModLang.t(
+					type.activeName + " is on cooldown (" + cd + " turns left).",
+					type.localizedActiveName() + " กำลังคูลดาวน์ (เหลืออีก " + cd + " เทิร์น)"));
 			return false;
 		}
 
@@ -373,7 +463,7 @@ public class HeroEssences extends Buff {
 				Buff.prolong(hero, Haste.class, 4f);
 				hero.sprite.emitter().burst(Speck.factory(Speck.JET), 6);
 				Sample.INSTANCE.play(Assets.Sounds.MISS);
-				GLog.p("Quick Step! Your reflexes surge with serpentine speed!");
+				GLog.p(ModLang.t("Quick Step! Your reflexes surge with serpentine speed!", "ก้าวพริบตา! ร่างกายคุณพุ่งทะยานว่องไวดุจงู!"));
 				break;
 
 			case CRAB:
@@ -381,14 +471,14 @@ public class HeroEssences extends Buff {
 				Buff.affect(hero, Barrier.class).incShield(6 + lvl);
 				hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 6);
 				Sample.INSTANCE.play(Assets.Sounds.HIT_PARRY);
-				GLog.p("Carapace Guard! A hardened chitin shell shields your body!");
+				GLog.p(ModLang.t("Carapace Guard! A hardened chitin shell shields your body!", "เกราะกระดอง! เปลือกแข็งห่อหุ้มปกป้องร่างกายคุณ!"));
 				break;
 
 			case THIEF:
 				Buff.prolong(hero, Invisibility.class, 5f);
 				hero.sprite.emitter().burst(Speck.factory(Speck.WOOL), 6);
 				Sample.INSTANCE.play(Assets.Sounds.MELD);
-				GLog.p("Shadow Dash! You fade out of sight!");
+				GLog.p(ModLang.t("Shadow Dash! You fade out of sight!", "พุ่งเงา! คุณกลืนหายไปในความมืด!"));
 				break;
 
 			case SKELETON:
@@ -396,10 +486,10 @@ public class HeroEssences extends Buff {
 				Sample.INSTANCE.play(Assets.Sounds.BLAST);
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.adjacent(hero.pos, m.pos)) {
-						m.damage(Random.NormalIntRange(8 + lvl, 14 + 2 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(8 + lvl, 14 + 2 * lvl)), hero);
 					}
 				}
-				GLog.p("Bone Shatter! Razor bone shards erupt around you!");
+				GLog.p(ModLang.t("Bone Shatter! Razor bone shards erupt around you!", "ระเบิดกระดูก! เศษกระดูกคมกริบระเบิดใส่ศัตรูรอบตัว!"));
 				break;
 
 			case GUARD:
@@ -412,13 +502,13 @@ public class HeroEssences extends Buff {
 						if (m.sprite != null) m.sprite.emitter().burst(Speck.factory(Speck.SMOKE), 4);
 					}
 				}
-				GLog.p("Iron Chains! Nearby foes are bound and weakened!");
+				GLog.p(ModLang.t("Iron Chains! Nearby foes are bound and weakened!", "โซ่ตรวนเหล็ก! ศัตรูใกล้เคียงถูกพันธนาการและอ่อนแอ!"));
 				break;
 
 			case BRUTE:
 				Buff.prolong(hero, Adrenaline.class, 8f);
 				Buff.prolong(hero, Bless.class, 8f);
-				hero.sprite.showStatus(CharSprite.WARNING, "BEHEL-LA!!");
+				hero.sprite.showStatus(CharSprite.WARNING, ModLang.t("BEHEL-LA!!", "เบเฮลล่า!!"));
 				Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]
@@ -426,7 +516,7 @@ public class HeroEssences extends Buff {
 						Buff.affect(m, Terror.class, 5f).object = hero.id();
 					}
 				}
-				GLog.p("BEHEL-LA!! Your barbarian warcry shakes the Labyrinth!");
+				GLog.p(ModLang.t("BEHEL-LA!! Your barbarian warcry shakes the Labyrinth!", "เบเฮลล่า!! เสียงคำรามคนเถื่อนสั่นสะเทือนเขาวงกต!"));
 				break;
 
 			case ELEMENTAL:
@@ -435,7 +525,7 @@ public class HeroEssences extends Buff {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]
 							&& Dungeon.level.distance(hero.pos, m.pos) <= 3) {
-						m.damage(Random.NormalIntRange(12 + lvl, 18 + 2 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(16 + lvl, 24 + 2 * lvl)), hero);
 						if (m.isAlive()) {
 							if (Dungeon.level.water[m.pos] || m.isImmune(Burning.class) || Random.Int(2) == 0) {
 								Buff.prolong(m, Chill.class, 5f);
@@ -445,28 +535,30 @@ public class HeroEssences extends Buff {
 						}
 					}
 				}
-				GLog.p("Elemental Nova! Fire and frost engulf nearby enemies!");
+				GLog.p(ModLang.t("Elemental Nova! Fire and frost engulf nearby enemies!", "โนวาธาตุ! เปลวเพลิงและไอเย็นโหมกระหน่ำใส่ศัตรูรอบตัว!"));
 				break;
 
-			case GOLEM:
-				Buff.prolong(hero, BarbarianTotem.Gigantification.class, 10f);
-				Buff.affect(hero, Barrier.class).incShield(20 + 2 * lvl);
-				Barkskin.conditionallyAppend(hero, 8 + lvl / 2, 2);
-				Buff.prolong(hero, Bless.class, 10f);
-				Buff.prolong(hero, Adrenaline.class, 10f);
-				hero.sprite.showStatus(CharSprite.POSITIVE, "GIGANTIFICATION!");
+			case GOLEM: {
+				float gDur = hasSynergy(EssenceSynergy.TITAN_BLOODLINE) ? 15f : 10f;
+				Buff.prolong(hero, BarbarianTotem.Gigantification.class, gDur);
+				Buff.affect(hero, Barrier.class).incShield(30 + 3 * lvl);
+				Barkskin.conditionallyAppend(hero, 10 + lvl / 2, 2);
+				Buff.prolong(hero, Bless.class, gDur);
+				Buff.prolong(hero, Adrenaline.class, gDur);
+				hero.sprite.showStatus(CharSprite.POSITIVE, ModLang.t("GIGANTIFICATION!", "ขยายร่างยักษ์!"));
 				hero.sprite.emitter().burst(Speck.factory(Speck.ROCK), 12);
 				Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-				GLog.p("GIGANTIFICATION! Your frame swells with unstoppable titan might (+30% melee damage, Shield, Barkskin, Bless, Adrenaline)!");
+				GLog.p(ModLang.t("GIGANTIFICATION! Your frame swells with unstoppable titan might!", "ขยายร่างยักษ์! ร่างคุณพองโตด้วยพลังไททันอันไร้เทียมทาน!"));
 				break;
+			}
 
 			case SUCCUBUS:
-				Buff.prolong(hero, Haste.class, 4f);
-				Buff.prolong(hero, Invisibility.class, 4f);
-				Buff.affect(hero, Barrier.class).incShield(10 + lvl);
+				Buff.prolong(hero, Haste.class, 5f);
+				Buff.prolong(hero, Invisibility.class, 5f);
+				Buff.affect(hero, Barrier.class).incShield(16 + lvl);
 				hero.sprite.emitter().burst(ShadowParticle.UP, 10);
 				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-				GLog.p("Abyssal Blink! You slip into the shadows with a dark barrier!");
+				GLog.p(ModLang.t("Abyssal Blink! You slip into the shadows with a dark barrier!", "ย้ายเงาห้วงลึก! คุณเลือนหายสู่เงามืดพร้อมโล่พลังทมิฬ!"));
 				break;
 
 			case EVIL_EYE:
@@ -474,11 +566,11 @@ public class HeroEssences extends Buff {
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]
 							&& Dungeon.level.distance(hero.pos, m.pos) <= 5) {
-						m.damage(Random.NormalIntRange(18 + lvl, 26 + 2 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(24 + 2 * lvl, 36 + 2 * lvl)), hero);
 						if (m.sprite != null) m.sprite.emitter().burst(ShadowParticle.CURSE, 8);
 					}
 				}
-				GLog.p("Disintegration Ray! Beams of lethal violet light pierce your foes!");
+				GLog.p(ModLang.t("Disintegration Ray! Beams of lethal violet light pierce your foes!", "ลำแสงสลายร่าง! ลำแสงสีม่วงมรณะทะลุทะลวงศัตรู!"));
 				break;
 
 			case GOO:
@@ -486,44 +578,44 @@ public class HeroEssences extends Buff {
 				Sample.INSTANCE.play(Assets.Sounds.WATER);
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.distance(hero.pos, m.pos) <= 2) {
-						m.damage(Random.NormalIntRange(12 + lvl, 18 + 2 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(18 + lvl, 28 + 2 * lvl)), hero);
 						if (m.isAlive()) {
 							Buff.affect(m, Ooze.class).set(Ooze.DURATION);
 						}
 					}
 				}
-				GLog.p("Caustic Surge! Corrosive sludge splashes over surrounding enemies!");
+				GLog.p(ModLang.t("Caustic Surge! Corrosive sludge splashes over surrounding enemies!", "คลื่นเมือกกรด! เมือกกัดกร่อนสาดกระจายใส่ศัตรูรอบตัว!"));
 				break;
 
 			case TENGU:
-				Buff.prolong(hero, Invisibility.class, 6f);
-				Buff.prolong(hero, Haste.class, 6f);
+				Buff.prolong(hero, Invisibility.class, 7f);
+				Buff.prolong(hero, Haste.class, 7f);
 				CellEmitter.center(hero.pos).burst(Speck.factory(Speck.SMOKE), 12);
 				Sample.INSTANCE.play(Assets.Sounds.PUFF);
-				GLog.p("Smoke Veil! You vanish into the wind like a phantom!");
+				GLog.p(ModLang.t("Smoke Veil! You vanish into the wind like a phantom!", "ม่านหมอกควัน! คุณหายวับไปกับสายลมดั่งภูตพราย!"));
 				break;
 
 			case DM300:
-				Buff.affect(hero, Barrier.class).incShield(30 + 2 * lvl);
-				Buff.prolong(hero, Adrenaline.class, 8f);
-				Buff.prolong(hero, Haste.class, 8f);
+				Buff.affect(hero, Barrier.class).incShield(45 + 3 * lvl);
+				Buff.prolong(hero, Adrenaline.class, 10f);
+				Buff.prolong(hero, Haste.class, 10f);
 				hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 12);
 				Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
-				GLog.p("Supercharge! Overclocked titan energy courses through you!");
+				GLog.p(ModLang.t("Supercharge! Overclocked titan energy courses through you!", "โอเวอร์ชาร์จ! พลังงานไททันพลุ่งพล่านทั่วร่าง!"));
 				break;
 
 			case DWARF_KING:
 				Sample.INSTANCE.play(Assets.Sounds.CURSED);
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]) {
-						m.damage(Random.NormalIntRange(16 + lvl, 24 + 2 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(24 + 2 * lvl, 36 + 2 * lvl)), hero);
 						if (m.isAlive()) {
 							Buff.affect(m, Terror.class, 6f).object = hero.id();
 							Buff.prolong(m, Weakness.class, 8f);
 						}
 					}
 				}
-				GLog.p("Royal Decree! Your sovereign command crushes all enemies in sight!");
+				GLog.p(ModLang.t("Royal Decree! Your sovereign command crushes all enemies in sight!", "ราชโองการมืด! อำนาจแห่งราชันบดขยี้ศัตรูทุกตัวในสายตา!"));
 				break;
 
 			case YOG:
@@ -531,11 +623,11 @@ public class HeroEssences extends Buff {
 				Sample.INSTANCE.play(Assets.Sounds.BLAST);
 				for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 					if (m.alignment == Char.Alignment.ENEMY && Dungeon.level.heroFOV[m.pos]) {
-						m.damage(Random.NormalIntRange(35 + 2 * lvl, 45 + 3 * lvl), hero);
+						m.damage(scaleSkillDmg(Random.NormalIntRange(50 + 3 * lvl, 70 + 4 * lvl)), hero);
 						if (m.sprite != null) m.sprite.emitter().burst(ShadowParticle.CURSE, 10);
 					}
 				}
-				GLog.p("CATACLYSM! Old God power devastates every enemy in view!");
+				GLog.p(ModLang.t("CATACLYSM! Old God power devastates every enemy in view!", "มหันตภัย! พลังเทพโบราณทำลายล้างศัตรูทุกตัวในสายตา!"));
 				break;
 
 			default:

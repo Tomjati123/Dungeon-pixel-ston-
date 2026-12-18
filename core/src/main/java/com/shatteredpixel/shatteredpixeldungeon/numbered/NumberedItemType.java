@@ -22,6 +22,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Tengu;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogDzewa;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.YogFist;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.watabou.utils.Bundle;
 import com.watabou.utils.Random;
@@ -196,15 +197,98 @@ public enum NumberedItemType {
 	}
 
 	public String fullTitle() {
-		return code() + " " + displayName;
+		return code() + " " + localizedName();
+	}
+
+	public String localizedName() {
+		if (!ModLang.isThai()) return displayName;
+		switch (this) {
+			case NO_9104_SPYGLASS: return "กล้องส่องนักคุ้ย";
+			case NO_8421_IRON_DICE: return "ลูกเต๋าหุ้มเหล็ก";
+			case NO_7730_SALT_FLASK: return "กระติกเสบียงเกลือ";
+			case NO_6512_MIMIC_FANG: return "เขี้ยวมิมิค";
+			case NO_4880_BLOOD_VIAL: return "ขวดโลหิตสีชาด";
+			case NO_3715_BERSERKER_SKULL: return "กะโหลกเบอร์เซิร์กเกอร์";
+			case NO_2904_AEGIS_STONE: return "ศิลาเอจิส";
+			case NO_1842_ABYSS_EYE: return "เนตรแห่งห้วงเหว";
+			case NO_0912_CHRONOS_SUNDIAL: return "นาฬิกาแดดโครนอส";
+			case NO_0648_CALAMITY_CENSER: return "กระถางธูปมหาวิบัติ";
+			case NO_0377_TITAN_GAUNTLET: return "ถุงมือศึกไททัน";
+			case NO_0109_DEATHLESS_CROWN: return "มงกุฎอมตะแห่งจอมราชัน";
+			default: return displayName;
+		}
+	}
+
+	public String localizedEffect() {
+		if (!ModLang.isThai()) return effectDesc;
+		switch (this) {
+			case NO_9104_SPYGLASS: return "สังหารศัตรูได้รับทองโบนัส (3 + 3×EXP) และเพิ่มโอกาสดรอปเอสเซนส์ 1.5 เท่า";
+			case NO_8421_IRON_DICE: return "+3 DEF, +3 ACC โจมตีมีโอกาส 25% สร้างดาเมจเสริม +40%";
+			case NO_7730_SALT_FLASK: return "+10 Max HP ฟื้นฟู +1 HP อัตโนมัติทุก 25 เทิร์นแม้ขณะสู้";
+			case NO_6512_MIMIC_FANG: return "+4 ATK และตีประชิดแรงขึ้น +10% ฆ่าศัตรูฟื้น 2 HP และได้ทอง +10";
+			case NO_4880_BLOOD_VIAL: return "+15 Max HP โจมตีประชิดดูดเลือด 12% ของดาเมจ (อย่างน้อย 1 HP)";
+			case NO_3715_BERSERKER_SKULL: return "+5 ATK โจมตีประชิดแรงขึ้นสูงสุด +50% ตามเลือดที่หายไป!";
+			case NO_2904_AEGIS_STONE: return "+20 Max HP, +6 DEF และลดดาเมจที่ได้รับทั้งหมด -15%";
+			case NO_1842_ABYSS_EYE: return "+6 ACC, +6 EVA และเพิ่มโอกาสดรอปเอสเซนส์จากศัตรูทั่วไปเป็น 2 เท่า!";
+			case NO_0912_CHRONOS_SUNDIAL: return "ความเร็วเคลื่อนที่ +20%, +5 EVA และมีโอกาส 25% ทุกเทิร์นที่จะเร่งคูลดาวน์เอสเซนส์เพิ่ม 1 เทิร์น";
+			case NO_0648_CALAMITY_CENSER: return "+8 ATK และตีประชิดแรงขึ้น +15% โอกาส 30% เมื่อโจมตีที่จะติดลุกไหม้ พิษ หนาวเย็น เมือกกรด หรืออ่อนแอ";
+			case NO_0377_TITAN_GAUNTLET: return "+2 STR, +30 Max HP, +6 ATK และ +4 DEF!";
+			case NO_0109_DEATHLESS_CROWN: return "+25 Max HP, +5 ATK, +5 DEF และ +1 สล็อตเอสเซนส์! ทุก 200 เทิร์น หากโดนตีถึงตายจะรอดที่ 25% HP พร้อมล้างดีบัฟและรับโล่สีทอง";
+			default: return effectDesc;
+		}
+	}
+
+	public String localizedTradeoff() {
+		if (!ModLang.isThai() || tradeoffDesc == null) return tradeoffDesc;
+		switch (this) {
+			case NO_8421_IRON_DICE: return "โอกาส 10% ที่การโจมตีจะพลาดจังหวะ เบาลง -20%";
+			case NO_7730_SALT_FLASK: return "ลดการหลบหลีก -1 จากน้ำหนักกระติก";
+			case NO_6512_MIMIC_FANG: return "ได้รับดาเมจจากทุกแหล่งแรงขึ้น +10%";
+			case NO_4880_BLOOD_VIAL: return "สกิลกดใช้ต้องสังเวย HP ปัจจุบัน 15%";
+			case NO_3715_BERSERKER_SKULL: return "ลดเกราะ -3 DEF ขณะเชื่อมพลัง";
+			case NO_2904_AEGIS_STONE: return "ความเร็วเคลื่อนที่ลดลง -10% ขณะเชื่อมพลัง";
+			case NO_1842_ABYSS_EYE: return "ลดพลังชีวิตสูงสุด -10 Max HP ขณะเชื่อมพลัง";
+			case NO_0912_CHRONOS_SUNDIAL: return "ลดเกราะ -2 DEF ขณะเชื่อมพลัง";
+			case NO_0648_CALAMITY_CENSER: return "โอกาส 10% เมื่อโดนตีที่จะรับดาเมจแรงขึ้น +20%";
+			case NO_0377_TITAN_GAUNTLET: return "ความเร็วเคลื่อนที่ลดลง -8% จากน้ำหนักมหาศาล";
+			default: return tradeoffDesc;
+		}
+	}
+
+	public String localizedActiveName() {
+		if (!ModLang.isThai() || activeName == null) return activeName;
+		switch (this) {
+			case NO_9104_SPYGLASS: return "สแกนพื้นที่";
+			case NO_4880_BLOOD_VIAL: return "โลหิตพลุ่งพล่าน";
+			case NO_2904_AEGIS_STONE: return "ท่าปราการเหล็ก";
+			case NO_1842_ABYSS_EYE: return "เนตรห้วงเหว";
+			case NO_0912_CHRONOS_SUNDIAL: return "บิดเบือนกาลเวลา";
+			case NO_0648_CALAMITY_CENSER: return "ระเบิดมหาวิบัติ";
+			case NO_0377_TITAN_GAUNTLET: return "ทุบปฐพีสั่นสะเทือน";
+			default: return activeName;
+		}
+	}
+
+	public String localizedActiveDesc() {
+		if (!ModLang.isThai() || activeDesc == null) return activeDesc;
+		switch (this) {
+			case NO_9104_SPYGLASS: return "รับญาณทิพย์ 6 เทิร์น มองเห็นศัตรูทุกตัวในชั้น";
+			case NO_4880_BLOOD_VIAL: return "สังเวย HP ปัจจุบัน 15% เพื่อรับโล่ป้องกัน 30% Max HP และอะดรีนาลีน 6 เทิร์น";
+			case NO_2904_AEGIS_STONE: return "รับผิวเปลือกไม้และโล่ป้องกันหนา พร้อมตรึงร่างอยู่กับที่ 2 เทิร์น";
+			case NO_1842_ABYSS_EYE: return "รับญาณทิพย์และตระหนักรู้ 10 เทิร์น เผยศัตรู กับดัก และประตูลับ";
+			case NO_0912_CHRONOS_SUNDIAL: return "รับเร่งความเร็ว (8 เทิร์น) และล่องหน (4 เทิร์น)";
+			case NO_0648_CALAMITY_CENSER: return "โจมตีศัตรูทุกตัวในสายตาอย่างรุนแรง พร้อมทำให้เปราะบางและอ่อนแอ";
+			case NO_0377_TITAN_GAUNTLET: return "ทุบพื้นสร้างความเสียหายและทำให้ศัตรูในระยะ 2 ช่องติดอัมพาต 3 เทิร์น";
+			default: return activeDesc;
+		}
 	}
 
 	public String tierLabel() {
 		switch (tier) {
-			case 1: return "Standard Numbered (4-Digit)";
-			case 2: return "High-Grade Numbered (4-Digit)";
-			case 3: return "Mythic Numbered (3-Digit)";
-			default: return "Numbered Item";
+			case 1: return ModLang.t("Standard Numbered (4-Digit)", "นัมเบอร์ระดับมาตรฐาน (4 หลัก)");
+			case 2: return ModLang.t("High-Grade Numbered (4-Digit)", "นัมเบอร์ระดับสูง (4 หลัก)");
+			case 3: return ModLang.t("Mythic Numbered (3-Digit)", "นัมเบอร์ระดับตำนาน (3 หลัก)");
+			default: return ModLang.t("Numbered Item", "นัมเบอร์ไอเทม");
 		}
 	}
 

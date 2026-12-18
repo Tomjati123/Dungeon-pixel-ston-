@@ -32,6 +32,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.particles.BlastParticle;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -116,26 +117,34 @@ public class NumberedItem extends Item {
 		int max = hero != null ? HeroNumberedItems.maxAttuned(hero) : 2;
 
 		StringBuilder sb = new StringBuilder();
-		sb.append("A one-of-a-kind Numbered Relic stamped _").append(relicType.code()).append("_. ");
-		sb.append("Only one of each number can ever appear in a single expedition!\n\n");
-		sb.append("Grade: ").append(relicType.tierLabel()).append("\n");
-		sb.append("Status: ").append(attuned ? "_ATTUNED (Active)_" : "Unattuned (Inactive)")
-				.append("  [Slots: ").append(used).append("/").append(max).append("]\n\n");
-		sb.append("Effect: ").append(relicType.effectDesc);
+		sb.append(ModLang.t(
+				"A one-of-a-kind Numbered Relic stamped _" + relicType.code() + "_. Only one of each number can ever appear in a single expedition!\n\n",
+				"รีลิกหมายเลขหนึ่งเดียวที่มีตราประทับ _" + relicType.code() + "_ แต่ละหมายเลขจะปรากฏได้เพียงชิ้นเดียวต่อการเล่นหนึ่งรอบ!\n\n"));
+		sb.append(ModLang.t("Grade: ", "ระดับ: ")).append(relicType.tierLabel()).append("\n");
+		sb.append(ModLang.t("Status: ", "สถานะ: "))
+				.append(attuned
+						? ModLang.t("_ATTUNED (Active)_", "_เชื่อมพลังแล้ว (ทำงาน)_")
+						: ModLang.t("Unattuned (Inactive)", "ยังไม่เชื่อมพลัง"))
+				.append(ModLang.t("  [Slots: ", "  [สล็อต: ")).append(used).append("/").append(max).append("]\n\n");
+		sb.append(ModLang.t("Effect: ", "ความสามารถ: ")).append(relicType.localizedEffect());
 		if (relicType.tradeoffDesc != null) {
-			sb.append("\nTrade-off: ").append(relicType.tradeoffDesc);
+			sb.append(ModLang.t("\nTrade-off: ", "\nผลข้างเคียง: ")).append(relicType.localizedTradeoff());
 		}
 		if (relicType.hasActiveSkill()) {
-			sb.append("\n\nActive - _").append(relicType.activeName).append("_ (CD ")
-					.append(relicType.activeCooldown).append("t): ").append(relicType.activeDesc);
+			sb.append(ModLang.t("\n\nActive - _", "\n\nสกิลกดใช้ - _")).append(relicType.localizedActiveName())
+					.append("_ (CD ").append(relicType.activeCooldown).append("t): ").append(relicType.localizedActiveDesc());
 			if (cooldown > 0) {
-				sb.append("\n(Cooldown remaining: ").append(cooldown).append(" turns)");
+				sb.append(ModLang.t("\n(Cooldown remaining: " + cooldown + " turns)", "\n(คูลดาวน์คงเหลือ: " + cooldown + " เทิร์น)"));
 			}
 		}
 		if (relicType == NumberedItemType.NO_0109_DEATHLESS_CROWN && cheatDeathCooldown > 0) {
-			sb.append("\n\n(Deathless Ward recharging: ").append(cheatDeathCooldown).append(" turns)");
+			sb.append(ModLang.t(
+					"\n\n(Deathless Ward recharging: " + cheatDeathCooldown + " turns)",
+					"\n\n(เกราะอมตะกำลังชาร์จใหม่: " + cheatDeathCooldown + " เทิร์น)"));
 		}
-		sb.append("\n\n_(You can attune up to 2 Numbered Items, or 3 starting at Level 15. Unattune before dropping or selling.)_");
+		sb.append(ModLang.t(
+				"\n\n_(You can currently attune up to " + max + " Numbered Items: 2 base, 3 at Level 15, +1 at Explorer Rank S. Unattune before dropping or selling.)_",
+				"\n\n_(เชื่อมพลังพร้อมกันได้สูงสุด " + max + " ชิ้น: พื้นฐาน 2, เลเวล 15 เป็น 3, แรงก์ S +1 ต้องถอดเชื่อมพลังก่อนทิ้งหรือขาย)_"));
 		return sb.toString();
 	}
 
@@ -157,9 +166,9 @@ public class NumberedItem extends Item {
 
 	@Override
 	public String actionName(String action, Hero hero) {
-		if (AC_ATTUNE.equals(action)) return "ATTUNE";
-		if (AC_UNATTUNE.equals(action)) return "UNATTUNE";
-		if (AC_USE.equals(action)) return "USE";
+		if (AC_ATTUNE.equals(action)) return ModLang.t("ATTUNE", "เชื่อมพลัง");
+		if (AC_UNATTUNE.equals(action)) return ModLang.t("UNATTUNE", "ถอดเชื่อมพลัง");
+		if (AC_USE.equals(action)) return ModLang.t("USE", "ใช้สกิล");
 		return super.actionName(action, hero);
 	}
 
@@ -171,7 +180,9 @@ public class NumberedItem extends Item {
 			int max = HeroNumberedItems.maxAttuned(hero);
 			int cur = HeroNumberedItems.attunedCount(hero);
 			if (cur >= max) {
-				GLog.w("You can only attune " + max + " Numbered Items at once (" + cur + "/" + max + ")! Unattune one first, or reach Level 15 for a 3rd slot.");
+				GLog.w(ModLang.t(
+						"You can only attune " + max + " Numbered Items at once (" + cur + "/" + max + ")! Unattune one first, or reach Level 15 for a 3rd slot.",
+						"เชื่อมพลังนัมเบอร์ไอเทมพร้อมกันได้สูงสุด " + max + " ชิ้น (" + cur + "/" + max + ")! ถอดชิ้นเก่าก่อน หรืออัปเลเวล 15 / แรงก์ S เพื่อเพิ่มสล็อต"));
 				return;
 			}
 			attuned = true;
@@ -180,7 +191,9 @@ public class NumberedItem extends Item {
 			hero.sprite.emitter().burst(Speck.factory(Speck.STAR), 8);
 			Sample.INSTANCE.play(Assets.Sounds.EVOKE);
 			updateQuickslot();
-			GLog.p("Attuned " + relicType.fullTitle() + "! (" + (cur + 1) + "/" + max + " slots)");
+			GLog.p(ModLang.t(
+					"Attuned " + relicType.fullTitle() + "! (" + (cur + 1) + "/" + max + " slots)",
+					"เชื่อมพลัง " + relicType.fullTitle() + " แล้ว! (" + (cur + 1) + "/" + max + " สล็อต)"));
 			hero.spendAndNext(Actor.TICK);
 		} else if (AC_UNATTUNE.equals(action)) {
 			if (!attuned) return;
@@ -188,8 +201,11 @@ public class NumberedItem extends Item {
 				HeroEssences he = HeroEssences.peek(hero);
 				int newMax = he != null ? he.maxSlots(hero) - relicType.extraEssenceSlots : 0;
 				if (he != null && he.count() > newMax) {
-					GLog.w("Cannot unattune " + relicType.fullTitle() + " while holding "
-							+ he.count() + "/" + newMax + " Essences! Purify an Essence in Rafdonia first.");
+					GLog.w(ModLang.t(
+							"Cannot unattune " + relicType.fullTitle() + " while holding "
+									+ he.count() + "/" + newMax + " Essences! Purify an Essence in Rafdonia first.",
+							"ไม่สามารถถอด " + relicType.fullTitle() + " ได้ขณะถือเอสเซนส์เกินโควตา ("
+									+ he.count() + "/" + newMax + ") กรุณาชำระล้างเอสเซนส์ในเมืองราฟโดเนียก่อน"));
 					return;
 				}
 			}
@@ -198,11 +214,13 @@ public class NumberedItem extends Item {
 			hero.updateHT(false);
 			Sample.INSTANCE.play(Assets.Sounds.READ);
 			updateQuickslot();
-			GLog.i("Unattuned " + relicType.fullTitle() + ".");
+			GLog.i(ModLang.t("Unattuned " + relicType.fullTitle() + ".", "ถอดเชื่อมพลัง " + relicType.fullTitle() + " แล้ว"));
 			hero.spendAndNext(Actor.TICK);
 		} else if (AC_USE.equals(action)) {
 			if (!attuned) {
-				GLog.w("You must ATTUNE " + relicType.fullTitle() + " before using its active ability!");
+				GLog.w(ModLang.t(
+						"You must ATTUNE " + relicType.fullTitle() + " before using its active ability!",
+						"ต้องกดเชื่อมพลัง " + relicType.fullTitle() + " ก่อนจึงจะใช้สกิลได้!"));
 				return;
 			}
 			castActive(hero);
@@ -212,7 +230,9 @@ public class NumberedItem extends Item {
 	private void castActive(Hero hero) {
 		if (!relicType.hasActiveSkill()) return;
 		if (cooldown > 0) {
-			GLog.w(relicType.activeName + " is recharging (" + cooldown + " turns left).");
+			GLog.w(ModLang.t(
+					relicType.activeName + " is recharging (" + cooldown + " turns left).",
+					relicType.localizedActiveName() + " กำลังคูลดาวน์ (เหลืออีก " + cooldown + " เทิร์น)"));
 			return;
 		}
 
@@ -222,13 +242,15 @@ public class NumberedItem extends Item {
 				Buff.prolong(hero, MindVision.class, 6f);
 				Dungeon.observe();
 				Sample.INSTANCE.play(Assets.Sounds.SCAN);
-				GLog.p(relicType.code() + " Scan Perimeter! All enemies on this floor are revealed!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Scan Perimeter! All enemies on this floor are revealed!",
+						relicType.code() + " สแกนพื้นที่! เผยตำแหน่งศัตรูทั้งหมดในชั้นนี้แล้ว!"));
 				break;
 
 			case NO_4880_BLOOD_VIAL: {
 				int cost = Math.max(1, Math.round(hero.HP * 0.15f));
 				if (hero.HP <= cost) {
-					GLog.w("Your health is too low to trigger Blood Surge!");
+					GLog.w(ModLang.t("Your health is too low to trigger Blood Surge!", "พลังชีวิตของคุณต่ำเกินกว่าจะใช้โลหิตพลุ่งพล่าน!"));
 					return;
 				}
 				hero.HP -= cost;
@@ -237,7 +259,9 @@ public class NumberedItem extends Item {
 				Buff.prolong(hero, Adrenaline.class, 6f);
 				hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 6);
 				Sample.INSTANCE.play(Assets.Sounds.DRINK);
-				GLog.p(relicType.code() + " Blood Surge! Sacrificed " + cost + " HP for +" + shield + " Barrier & Adrenaline!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Blood Surge! Sacrificed " + cost + " HP for +" + shield + " Barrier & Adrenaline!",
+						relicType.code() + " โลหิตพลุ่งพล่าน! สังเวย " + cost + " HP แลกโล่ป้องกัน +" + shield + " และอะดรีนาลีน!"));
 				break;
 			}
 
@@ -247,7 +271,9 @@ public class NumberedItem extends Item {
 				Buff.prolong(hero, Roots.class, 2f);
 				CellEmitter.center(hero.pos).burst(Speck.factory(Speck.ROCK), 10);
 				Sample.INSTANCE.play(Assets.Sounds.ROCKS);
-				GLog.p(relicType.code() + " Fortress Stance! You brace into an immovable wall!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Fortress Stance! You brace into an immovable wall!",
+						relicType.code() + " ท่าปราการเหล็ก! คุณตั้งมั่นดุจกำแพงที่ไม่อาจสั่นคลอน!"));
 				break;
 
 			case NO_1842_ABYSS_EYE:
@@ -255,7 +281,9 @@ public class NumberedItem extends Item {
 				Buff.prolong(hero, Awareness.class, 10f);
 				Dungeon.observe();
 				Sample.INSTANCE.play(Assets.Sounds.SCAN);
-				GLog.p(relicType.code() + " Abyssal Sight! Foes, traps, and secrets lay bare before you!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Abyssal Sight! Foes, traps, and secrets lay bare before you!",
+						relicType.code() + " เนตรห้วงเหว! เผยศัตรู กับดัก และความลับทั้งหมดตรงหน้าคุณ!"));
 				break;
 
 			case NO_0912_CHRONOS_SUNDIAL:
@@ -263,7 +291,9 @@ public class NumberedItem extends Item {
 				Buff.prolong(hero, Invisibility.class, 4f);
 				hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 10);
 				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
-				GLog.p(relicType.code() + " Time Warp! Time bends around you!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Time Warp! Time bends around you!",
+						relicType.code() + " บิดเบือนกาลเวลา! ห้วงเวลารอบตัวคุณแปรเปลี่ยน!"));
 				break;
 
 			case NO_0648_CALAMITY_CENSER:
@@ -278,7 +308,9 @@ public class NumberedItem extends Item {
 						}
 					}
 				}
-				GLog.p(relicType.code() + " Calamity Burst! Ruinous smoke engulfs every foe in sight!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Calamity Burst! Ruinous smoke engulfs every foe in sight!",
+						relicType.code() + " ระเบิดมหาวิบัติ! ควันแห่งหายนะปกคลุมศัตรูทุกตัวในสายตา!"));
 				break;
 
 			case NO_0377_TITAN_GAUNTLET:
@@ -292,7 +324,9 @@ public class NumberedItem extends Item {
 						}
 					}
 				}
-				GLog.p(relicType.code() + " Earthshaker Slam! Shockwaves shatter and stun nearby foes!");
+				GLog.p(ModLang.t(
+						relicType.code() + " Earthshaker Slam! Shockwaves shatter and stun nearby foes!",
+						relicType.code() + " ทุบปฐพีสั่นสะเทือน! คลื่นกระแทกบดขยี้และทำให้ศัตรูใกล้เคียงติดอัมพาต!"));
 				break;
 
 			default:

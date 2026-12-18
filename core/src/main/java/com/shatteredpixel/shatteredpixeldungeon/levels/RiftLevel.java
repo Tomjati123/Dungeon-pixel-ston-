@@ -17,15 +17,19 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.ChampionEnemy;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.DemonSpawner;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.MobSpawner;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceExtractor;
 import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceType;
 import com.shatteredpixel.shatteredpixeldungeon.essence.MonsterEssence;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
 import com.shatteredpixel.shatteredpixeldungeon.items.Gold;
 import com.shatteredpixel.shatteredpixeldungeon.items.Heap;
+import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfUpgrade;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.painters.Painter;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
 import com.shatteredpixel.shatteredpixeldungeon.tiles.DungeonTilemap;
@@ -53,22 +57,28 @@ public class RiftLevel extends Level {
 	public static final int MID = WIDTH / 2;
 
 	public enum Theme {
-		CRIMSON("Crimson Rift", 0xFF3355, Assets.Environment.TILES_HALLS, Assets.Environment.WATER_HALLS, Assets.Music.HALLS_TENSE),
-		AZURE("Azure Crystal Rift", 0x44CCFF, Assets.Environment.TILES_CAVES_CRYSTAL, Assets.Environment.WATER_CAVES, Assets.Music.CAVES_TENSE),
-		GOLDEN("Golden Vault Rift", 0xFFCC33, Assets.Environment.TILES_CITY, Assets.Environment.WATER_CITY, Assets.Music.CITY_TENSE);
+		CRIMSON("Crimson Rift", "รอยแยกสีชาด (Crimson Rift)", 0xFF3355, Assets.Environment.TILES_HALLS, Assets.Environment.WATER_HALLS, Assets.Music.HALLS_TENSE),
+		AZURE("Azure Crystal Rift", "รอยแยกผลึกคราม (Azure Crystal Rift)", 0x44CCFF, Assets.Environment.TILES_CAVES_CRYSTAL, Assets.Environment.WATER_CAVES, Assets.Music.CAVES_TENSE),
+		GOLDEN("Golden Vault Rift", "รอยแยกคลังทองคำ (Golden Vault Rift)", 0xFFCC33, Assets.Environment.TILES_CITY, Assets.Environment.WATER_CITY, Assets.Music.CITY_TENSE);
 
 		public final String title;
+		public final String titleTh;
 		public final int particleColor;
 		public final String tiles;
 		public final String water;
 		public final String music;
 
-		Theme(String title, int particleColor, String tiles, String water, String music) {
+		Theme(String title, String titleTh, int particleColor, String tiles, String water, String music) {
 			this.title = title;
+			this.titleTh = titleTh;
 			this.particleColor = particleColor;
 			this.tiles = tiles;
 			this.water = water;
 			this.music = music;
+		}
+
+		public String displayTitle() {
+			return ModLang.t(title, titleTh);
 		}
 	}
 
@@ -253,7 +263,7 @@ public class RiftLevel extends Level {
 		Random.shuffle(arenaSpots);
 
 		int mobCount = 4 + Math.min(2, Dungeon.depth / 8);
-		int champCount = Dungeon.depth >= 12 ? 2 : 1;
+		int champCount = Math.min(mobCount, (Dungeon.depth >= 12 ? 2 : 1) + Math.max(0, Dungeon.labyrinthCycle - 1));
 
 		for (int i = 0; i < mobCount && i < arenaSpots.length; i++) {
 			Mob m = instantiateSafeMob(Dungeon.depth + 1);
@@ -285,8 +295,8 @@ public class RiftLevel extends Level {
 	protected void createItems() {
 		int vault = vaultCell();
 
-		// Vault gold hoard
-		int goldAmt = 120 + Dungeon.depth * 35;
+		// Vault gold hoard (scales with Labyrinth Cycle)
+		int goldAmt = Math.round((120 + Dungeon.depth * 35) * Dungeon.cycleRewardModifier());
 		if (theme == Theme.GOLDEN) goldAmt *= 2;
 		drop(new Gold(goldAmt), vault).type = Heap.Type.CHEST;
 
@@ -295,6 +305,9 @@ public class RiftLevel extends Level {
 		drop(new MonsterEssence(EssenceType.randomForDepth(essenceDepth)), vault);
 		if (theme == Theme.AZURE) {
 			drop(new MonsterEssence(EssenceType.randomForDepth(Math.min(24, Dungeon.depth + 3))), vault);
+		}
+		if (Random.Float() < 0.35f) {
+			drop(new EssenceExtractor(), vault);
 		}
 
 		// High chance for a unique Numbered Item!
@@ -313,6 +326,25 @@ public class RiftLevel extends Level {
 			drop(new ScrollOfUpgrade(), vault);
 		}
 
+		// Cycle 2+ Rift bonus upgraded gear
+		if (Dungeon.labyrinthCycle >= 2) {
+			Item gear = Random.oneOf(
+					Generator.random(Generator.Category.WEAPON),
+					Generator.random(Generator.Category.ARMOR),
+					Generator.random(Generator.Category.RING)
+			);
+			if (gear != null) {
+				gear.cursed = false;
+				if (gear.isUpgradable()) {
+					int bonusLvl = Math.min(3, Dungeon.labyrinthCycle - 1);
+					if (gear.level() < bonusLvl) {
+						gear.level(bonusLvl);
+					}
+				}
+				drop(gear, vault);
+			}
+		}
+
 		// Side alcove supplies
 		drop(Generator.random(Generator.Category.POTION), MID * WIDTH + 3);
 		drop(Generator.random(Generator.Category.SCROLL), MID * WIDTH + 21);
@@ -327,12 +359,15 @@ public class RiftLevel extends Level {
 			}
 		}
 		cleared = true;
-		int bonusGold = 100 + Dungeon.depth * 20;
+		int bonusGold = Math.round((100 + Dungeon.depth * 20) * Dungeon.cycleRewardModifier());
 		if (Dungeon.hero != null) {
 			Dungeon.level.drop(new Gold(bonusGold), Dungeon.hero.pos).sprite.drop();
 		}
+		GuildProgression.onRiftCleared();
 		Sample.INSTANCE.play(Assets.Sounds.BADGE);
-		GLog.p("The " + theme.title + " stabilizes! Every foe is vanquished (+" + bonusGold + " bonus Gold). Claim the North Vault Chest and step through the South Return Rift!");
+		GLog.p(ModLang.t(
+				"The " + theme.title + " stabilizes! Every foe is vanquished (+" + bonusGold + " bonus Gold). Claim the North Vault Chest and step through the South Return Rift!",
+				theme.titleTh + " สงบลงแล้ว! ศัตรูทั้งหมดถูกกำจัด (โบนัส +" + bonusGold + " ทอง) เก็บหีบคลังทางทิศเหนือแล้วเดินออกทางรอยแยกกลับทิศใต้ได้เลย!"));
 	}
 
 	@Override
@@ -350,7 +385,7 @@ public class RiftLevel extends Level {
 	@Override
 	public String tileName(int tile) {
 		if (tile == Terrain.ENTRANCE) {
-			return "Return Rift";
+			return ModLang.t("Return Rift", "รอยแยกกลับสู่เขาวงกต");
 		}
 		return super.tileName(tile);
 	}
@@ -358,7 +393,9 @@ public class RiftLevel extends Level {
 	@Override
 	public String tileDesc(int tile) {
 		if (tile == Terrain.ENTRANCE) {
-			return "A shimmering tear leading safely back to Floor " + Dungeon.depth + " of the Labyrinth.";
+			return ModLang.t(
+					"A shimmering tear leading safely back to Floor " + Dungeon.depth + " of the Labyrinth.",
+					"รอยแยกมิติเรืองแสงที่นำคุณกลับสู่เขาวงกตชั้น " + Dungeon.depth + " อย่างปลอดภัย");
 		}
 		return super.tileDesc(tile);
 	}

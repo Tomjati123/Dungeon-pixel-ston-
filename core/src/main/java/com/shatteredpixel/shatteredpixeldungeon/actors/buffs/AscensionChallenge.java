@@ -54,6 +54,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Succubus;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Swarm;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Thief;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Warlock;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.NPC;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Shopkeeper;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.DriedRose;
@@ -103,8 +104,15 @@ public class AscensionChallenge extends Buff {
 	}
 
 	public static float statModifier(Char ch){
+		float cycleMult = (Dungeon.labyrinthCycle > 1
+				&& ch instanceof Mob
+				&& !(ch instanceof NPC)
+				&& ch.alignment == Char.Alignment.ENEMY)
+				? Dungeon.cycleStatModifier()
+				: 1f;
+
 		if (Dungeon.hero == null || Dungeon.hero.buff(AscensionChallenge.class) == null){
-			return 1;
+			return cycleMult;
 		}
 
 		if (ch instanceof Ratmogrify.TransmogRat){
@@ -112,16 +120,16 @@ public class AscensionChallenge extends Buff {
 		}
 
 		if (ch.buff(AscensionBuffBlocker.class) != null){
-			return 1f;
+			return cycleMult;
 		}
 
 		for (Class<?extends Mob> cls : modifiers.keySet()){
 			if (cls.isAssignableFrom(ch.getClass())){
-				return modifiers.get(cls);
+				return modifiers.get(cls) * cycleMult;
 			}
 		}
 
-		return 1;
+		return cycleMult;
 	}
 
 	//distant mobs get constantly beckoned to the hero at 2+ stacks

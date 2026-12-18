@@ -45,6 +45,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Imp;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.npcs.Wandmaker;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
 import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItemType;
 import com.shatteredpixel.shatteredpixeldungeon.items.Amulet;
 import com.shatteredpixel.shatteredpixeldungeon.items.Generator;
@@ -79,6 +80,7 @@ import com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.secret.SecretRoom;
 import com.shatteredpixel.shatteredpixeldungeon.levels.rooms.special.SpecialRoom;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.ui.QuickSlotButton;
 import com.shatteredpixel.shatteredpixeldungeon.ui.Toolbar;
@@ -205,6 +207,16 @@ public class Dungeon {
 	public static int gold;
 	public static int energy;
 	public static int labyrinthCycle = 1;
+
+	public static float cycleStatModifier() {
+		if (labyrinthCycle <= 1) return 1f;
+		return Math.min(3.0f, 1f + 0.25f * (labyrinthCycle - 1));
+	}
+
+	public static float cycleRewardModifier() {
+		if (labyrinthCycle <= 1) return 1f;
+		return Math.min(3.5f, 1f + 0.30f * (labyrinthCycle - 1));
+	}
 	
 	public static HashSet<Integer> chapters;
 
@@ -279,6 +291,7 @@ public class Dungeon {
 
 		LimitedDrops.reset();
 		NumberedItemType.resetRun();
+		GuildProgression.resetRun();
 		
 		chapters = new HashSet<>();
 		
@@ -501,6 +514,11 @@ public class Dungeon {
 		}
 		Statistics.spawnersAlive = 0;
 		Notes.clearLabyrinthNotes();
+		GuildProgression.onCycleAdvanced();
+
+		if (level instanceof TownLevel) {
+			((TownLevel) level).restockMarket();
+		}
 
 		Random.pushGenerator(seed + 1);
 			SpecialRoom.initForRun();
@@ -568,11 +586,15 @@ public class Dungeon {
 		observe();
 		if (level instanceof RiftLevel) {
 			RiftLevel rl = (RiftLevel) level;
-			GLog.w("Entered " + rl.theme.title + " (Floor " + depth + ")! Essence drops 3x, Numbered Item drops 5x. Claim the North Vault Chest!");
+			GLog.w(ModLang.t(
+					"Entered " + rl.theme.title + " (Floor " + depth + ")! Essence drops 3x, Numbered Item drops 5x. Claim the North Vault Chest!",
+					"เข้าสู่ " + rl.theme.titleTh + " (ชั้น " + depth + ")! ดรอป Essence 3 เท่า, Numbered Item 5 เท่า คว้าหีบคลังทางทิศเหนือให้ได้!"));
 		} else if (branch == 0 && depth > 0) {
 			for (LevelTransition t : level.transitions) {
 				if (t.type == LevelTransition.Type.BRANCH_EXIT && t.destBranch == RiftLevel.BRANCH) {
-					GLog.w("Space trembles on this floor... A glowing violet Dimensional Rift has opened!");
+					GLog.w(ModLang.t(
+							"Space trembles on this floor... A glowing violet Dimensional Rift has opened!",
+							"ห้วงมิติในชั้นนี้กำลังสั่นไหว... มีรอยแยกมิติสีม่วงเรืองแสงเปิดอยู่!"));
 					break;
 				}
 			}
@@ -720,6 +742,7 @@ public class Dungeon {
 			LimitedDrops.store( limDrops );
 			bundle.put ( LIMDROPS, limDrops );
 			NumberedItemType.storeInBundle( bundle );
+			GuildProgression.storeInBundle( bundle );
 			
 			int count = 0;
 			int ids[] = new int[chapters.size()];
@@ -826,6 +849,7 @@ public class Dungeon {
 			
 			LimitedDrops.restore( bundle.getBundle(LIMDROPS) );
 			NumberedItemType.restoreFromBundle( bundle );
+			GuildProgression.restoreFromBundle( bundle );
 
 			chapters = new HashSet<>();
 			int ids[] = bundle.getIntArray( CHAPTERS );

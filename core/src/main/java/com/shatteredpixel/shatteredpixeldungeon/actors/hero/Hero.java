@@ -29,7 +29,9 @@ import com.shatteredpixel.shatteredpixeldungeon.GamesInProgress;
 import com.shatteredpixel.shatteredpixeldungeon.SPDSettings;
 import com.shatteredpixel.shatteredpixeldungeon.ShatteredPixelDungeon;
 import com.shatteredpixel.shatteredpixeldungeon.Statistics;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceSynergy;
 import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.guild.GuildProgression;
 import com.shatteredpixel.shatteredpixeldungeon.items.BarbarianTotem;
 import com.shatteredpixel.shatteredpixeldungeon.numbered.HeroNumberedItems;
 import com.shatteredpixel.shatteredpixeldungeon.actors.Actor;
@@ -281,6 +283,7 @@ public class Hero extends Char {
 			HT += 2 * (lvl - 1);
 		}
 
+		HT += GuildProgression.rank().bonusHT;
 		HT = Math.max(1, HT + HeroNumberedItems.bonusHT(this));
 		
 		if (boostHP){
@@ -754,7 +757,8 @@ public class Hero extends Char {
 		}
 
 		if (isMelee && buff(BarbarianTotem.Gigantification.class) != null) {
-			dmg = Math.round(dmg * 1.30f);
+			float gigMult = (essences != null && essences.hasSynergy(EssenceSynergy.TITAN_BLOODLINE)) ? 1.40f : 1.30f;
+			dmg = Math.round(dmg * gigMult);
 		}
 
 		dmg = HeroNumberedItems.modifyDamageRoll(this, dmg, isMelee);
@@ -1770,6 +1774,11 @@ public class Hero extends Char {
 
 		//we ceil this one to avoid letting the player easily take 0 dmg from tenacity early
 		dmg = (int)Math.ceil(dmg * RingOfTenacity.effectiveDamageMultiplier( this ));
+
+		HeroEssences essencesDmg = HeroEssences.peek( this );
+		if (essencesDmg != null) {
+			dmg = essencesDmg.modifyIncomingDamage( this, dmg, src );
+		}
 
 		dmg = HeroNumberedItems.modifyIncomingDamage( this, dmg, src );
 		if (dmg <= 0) return;

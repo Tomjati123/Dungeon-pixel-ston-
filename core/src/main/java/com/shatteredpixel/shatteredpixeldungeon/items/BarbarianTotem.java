@@ -18,12 +18,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Barrier;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Bless;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Buff;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FlavourBuff;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Terror;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
 import com.shatteredpixel.shatteredpixeldungeon.effects.CellEmitter;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.effects.particles.FlameParticle;
+import com.shatteredpixel.shatteredpixeldungeon.essence.EssenceSynergy;
+import com.shatteredpixel.shatteredpixeldungeon.essence.HeroEssences;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.CharSprite;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
@@ -38,6 +42,7 @@ import com.watabou.utils.Bundle;
 import com.watabou.utils.Callback;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 
 public class BarbarianTotem extends Item {
 
@@ -77,16 +82,21 @@ public class BarbarianTotem extends Item {
 
 	@Override
 	public String name() {
-		return "Warhorn of Karui";
+		return ModLang.t("Warhorn of Karui", "แตรศึกแห่งคารุย");
 	}
 
 	@Override
 	public String info() {
-		return "A sacred carved warhorn carried by warriors of the Barbarian tribe. "
-				+ "It channels primal fury, recharging naturally each turn (+2.5%) and surging whenever you take damage or slay an enemy (+8%).\n\n"
-				+ "Current Fury: " + (int) charge + " / 100%\n\n"
-				+ "_-_ _Behel-la! Warcry (50%)_: Roar with savage might to gain Adrenaline, Bless (6 turns), a Barrier, and terrify adjacent enemies.\n"
-				+ "_-_ _Gigantification (100%)_: Awaken your Barbarian bloodline! Grow to towering giant size for 10 turns, gaining +30% melee damage, massive Barrier, Barkskin, Bless, and Adrenaline.";
+		return ModLang.t(
+				"A sacred carved warhorn carried by warriors of the Barbarian tribe. "
+						+ "It channels primal fury, recharging naturally each turn (+2.5%) and surging whenever you take damage or slay an enemy (+8%).\n\n"
+						+ "Current Fury: " + (int) charge + " / 100%\n\n"
+						+ "_-_ _Behel-la! Warcry (50%)_: Roar with savage might to gain Adrenaline, Bless (6 turns), a Barrier, and terrify adjacent enemies.\n"
+						+ "_-_ _Gigantification (100%)_: Awaken your Barbarian bloodline! Grow to towering giant size for 10 turns, gaining +30% melee damage, massive Barrier, Barkskin, Bless, and Adrenaline.",
+				"แตรศึกแกะสลักศักดิ์สิทธิ์ประจำเผ่าคนเถื่อน ใช้ปลุกพลังคลั่งโดยชาร์จเอง +2.5% ทุกเทิร์น และพุ่งขึ้น +8% เมื่อโดนโจมตีหรือสังหารศัตรู\n\n"
+						+ "พลังคลั่งปัจจุบัน: " + (int) charge + " / 100%\n\n"
+						+ "_-_ _เสียงคำราม เบเฮลล่า! (50%)_: คำรามกึกก้อง รับอะดรีนาลีน, อวยพร (6 เทิร์น), โล่ป้องกัน และทำให้ศัตรูรอบข้างหวาดกลัว\n"
+						+ "_-_ _ขยายร่างยักษ์ (100%)_: ปลุกสายเลือดคนเถื่อน! ขยายร่างใหญ่ยักษ์ 10 เทิร์น เพิ่มดาเมจประชิด +30% พร้อมโล่ป้องกันหนา, ผิวเปลือกไม้, อวยพร และอะดรีนาลีน");
 	}
 
 	@Override
@@ -106,7 +116,7 @@ public class BarbarianTotem extends Item {
 	@Override
 	public String actionName(String action, Hero hero) {
 		if (AC_ROAR.equals(action)) {
-			return "BEHEL-LA!";
+			return ModLang.t("BEHEL-LA!", "เบเฮลล่า!");
 		}
 		return super.actionName(action, hero);
 	}
@@ -120,10 +130,10 @@ public class BarbarianTotem extends Item {
 				public void call() {
 					GameScene.show(new WndOptions(
 							new ItemSprite(BarbarianTotem.this),
-							"Warhorn of Karui (" + (int) charge + "% Fury)",
-							"Channel your Barbarian fury:",
-							"Behel-la! Warcry (50% Fury)",
-							"Gigantification (100% Fury)"
+							ModLang.t("Warhorn of Karui (" + (int) charge + "% Fury)", "แตรศึกแห่งคารุย (พลังคลั่ง " + (int) charge + "%)"),
+							ModLang.t("Channel your Barbarian fury:", "เลือกปลดปล่อยพลังคลั่งแห่งคนเถื่อน:"),
+							ModLang.t("Behel-la! Warcry (50% Fury)", "เสียงคำราม เบเฮลล่า! (50%)"),
+							ModLang.t("Gigantification (100% Fury)", "ขยายร่างยักษ์ (100%)")
 					) {
 						@Override
 						protected void onSelect(int index) {
@@ -148,7 +158,7 @@ public class BarbarianTotem extends Item {
 
 	private void castWarcry(Hero hero) {
 		if (charge < COST_WARCRY) {
-			GLog.w("Not enough Fury! (" + (int) charge + "/50%)");
+			GLog.w(ModLang.t("Not enough Fury! (" + (int) charge + "/50%)", "พลังคลั่งไม่พอ! (" + (int) charge + "/50%)"));
 			return;
 		}
 		charge -= COST_WARCRY;
@@ -158,7 +168,7 @@ public class BarbarianTotem extends Item {
 		Buff.prolong(hero, Bless.class, 6f);
 		Buff.affect(hero, Barrier.class).incShield(6 + hero.lvl);
 
-		hero.sprite.showStatus(CharSprite.WARNING, "BEHEL-LA!!");
+		hero.sprite.showStatus(CharSprite.WARNING, ModLang.t("BEHEL-LA!!", "เบเฮลล่า!!"));
 		CellEmitter.center(hero.pos).burst(FlameParticle.FACTORY, 10);
 		Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
 
@@ -168,31 +178,37 @@ public class BarbarianTotem extends Item {
 			}
 		}
 
-		GLog.p("BEHEL-LA!! Your fierce warcry shakes the battlefield!");
+		GLog.p(ModLang.t("BEHEL-LA!! Your fierce warcry shakes the battlefield!", "เบเฮลล่า!! เสียงคำรามอันดุดันเขย่าทั่วสมรภูมิ!"));
 		hero.spendAndNext(Actor.TICK);
 	}
 
 	private void castGigantification(Hero hero) {
 		if (charge < COST_GIGANTIFY) {
-			GLog.w("Not enough Fury! (" + (int) charge + "/100%)");
+			GLog.w(ModLang.t("Not enough Fury! (" + (int) charge + "/100%)", "พลังคลั่งไม่พอ! (" + (int) charge + "/100%)"));
 			return;
 		}
 		charge -= COST_GIGANTIFY;
 		updateQuickslot();
 
-		Buff.prolong(hero, Gigantification.class, 10f);
+		HeroEssences he = HeroEssences.peek(hero);
+		boolean titanBlood = he != null && he.hasSynergy(EssenceSynergy.TITAN_BLOODLINE);
+		float dur = titanBlood ? 15f : 10f;
+
+		Buff.prolong(hero, Gigantification.class, dur);
 		Buff.affect(hero, Barrier.class).incShield(15 + 2 * hero.lvl);
 		Barkskin.conditionallyAppend(hero, 5 + hero.lvl / 2, 2);
-		Buff.prolong(hero, Bless.class, 10f);
-		Buff.prolong(hero, Adrenaline.class, 10f);
+		Buff.prolong(hero, Bless.class, dur);
+		Buff.prolong(hero, Adrenaline.class, dur);
 
-		hero.sprite.showStatus(CharSprite.WARNING, "BEHEL-LA!! GIGANTIFY!");
+		hero.sprite.showStatus(CharSprite.WARNING, ModLang.t("BEHEL-LA!! GIGANTIFY!", "เบเฮลล่า!! ขยายร่างยักษ์!"));
 		CellEmitter.center(hero.pos).burst(Speck.factory(Speck.ROCK), 14);
 		CellEmitter.center(hero.pos).burst(FlameParticle.FACTORY, 12);
 		Sample.INSTANCE.play(Assets.Sounds.ROCKS);
 		Sample.INSTANCE.play(Assets.Sounds.CHALLENGE);
 
-		GLog.p("GIGANTIFICATION! Your Barbarian body swells with colossal power (+30% melee damage, Barrier, Barkskin, Bless, Adrenaline)!");
+		GLog.p(ModLang.t(
+				"GIGANTIFICATION! Your Barbarian body swells with colossal power (" + (titanBlood ? "+40%" : "+30%") + " melee damage, Barrier, Barkskin, Bless, Adrenaline)!",
+				"ขยายร่างยักษ์! ร่างกายคนเถื่อนของคุณพองโตด้วยพลังมหาศาล (ดาเมจประชิด " + (titanBlood ? "+40%" : "+30%") + ", โล่ป้องกัน, ผิวเปลือกไม้, อวยพร และอะดรีนาลีน)!"));
 		hero.spendAndNext(Actor.TICK);
 	}
 
@@ -241,12 +257,36 @@ public class BarbarianTotem extends Item {
 
 		@Override
 		public String name() {
-			return "Gigantification";
+			return ModLang.t("Gigantification", "ขยายร่างยักษ์");
+		}
+
+		@Override
+		public HashSet<Class> immunities() {
+			HashSet<Class> res = super.immunities();
+			if (target instanceof Hero) {
+				HeroEssences he = HeroEssences.peek((Hero) target);
+				if (he != null && he.hasSynergy(EssenceSynergy.TITAN_BLOODLINE)) {
+					res = new HashSet<>(res);
+					res.add(Paralysis.class);
+				}
+			}
+			return res;
 		}
 
 		@Override
 		public String desc() {
-			return "Your Barbarian bloodline is fully awakened! Your towering body deals +30% bonus melee damage for " + dispTurns() + " more turns.";
+			boolean titanBlood = target instanceof Hero
+					&& HeroEssences.peek((Hero) target) != null
+					&& HeroEssences.peek((Hero) target).hasSynergy(EssenceSynergy.TITAN_BLOODLINE);
+			return ModLang.t(
+					"Your Barbarian bloodline is fully awakened! Your towering body deals +"
+							+ (titanBlood ? "40%" : "30%") + " bonus melee damage"
+							+ (titanBlood ? " and is immune to Paralysis" : "")
+							+ " for " + dispTurns() + " more turns.",
+					"สายเลือดคนเถื่อนตื่นขึ้นอย่างสมบูรณ์! ร่างยักษ์ของคุณโจมตีประชิดแรงขึ้น +"
+							+ (titanBlood ? "40%" : "30%")
+							+ (titanBlood ? " และป้องกันสถานะอัมพาต" : "")
+							+ " เป็นเวลาอีก " + dispTurns() + " เทิร์น");
 		}
 	}
 }

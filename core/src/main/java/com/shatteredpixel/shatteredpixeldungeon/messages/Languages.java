@@ -25,6 +25,7 @@ import java.util.Locale;
 
 public enum Languages {
 	ENGLISH("english",      "en", Status.O_COMPLETE, null, null),
+	THAI("ภาษาไทย",         "th", Status.O_COMPLETE, new String[]{"Dungeon-pixel-ston"}, null),
 	CHI_SMPL("简体中文",     "zh", Status.O_COMPLETE, new String[]{"Chronie_Lynn_Iwa", "Jinkeloid(zdx00793)", "endlesssolitude"}, new String[]{"931451545", "Budding", "DM_216", "Fatir", "Fishbone", "Hcat", "HoofBumpBlurryface", "Horr_lski", "Lery", "Lyn_0401", "Lyx0527", "Ooooscar", "RainSlide", "ShatteredFlameBlast", "SpaceAnchor", "SunsetGlowTheDOGE", "Teller", "hmdzl001", "leo", "tempest102", "tequilasunset", "户方狸奴"}),
 	KOREAN("한국어",         "ko", Status.__UNREVIEW, new String[]{"Cocoa", "Flameblast12", "GameConqueror", "Korean2017"}, new String[]{"AFS", "N8fall", "WondarRabb1t", "benepaper", "chlrhwnstkd", "ddojin0115", "eeeei", "enjuxx", "hancyel", "linterpreteur", "lemonam", "lsiebnie", "sora0430"}),
 	RUSSIAN("русский",      "ru", Status.__UNREVIEW, new String[]{"AprilRain(Vadzim Navumaû)", "ConsideredHamster", "Dominowood371", "Inevielle", "apxwn", "yarikonline"}, new String[]{"5r", "Alternative15", "AngryPotato", "AttHawk46", "BlueberryShortcake", "CatGirlSasha", "Darsiden", "DotMatrix", "Enwviun", "HerrGotlieb", "HoloTheWise", "Ilbko", "JleHuBbluKoT", "KirStaLong", "MrXantar", "Nikets", "OneDuo", "Originalej0name", "Provitia", "Raymundo", "Roycce", "Shamahan", "Thomasg63", "XAutumn", "Ya6lo4ko", "chelikchelik", "darskt", "dasfan123", "ifritdiezel", "ilsir", "katyp2005", "kirusyaga", "kptmx", "leondorus", "leonzoar", "long_live_the_9", "pancreper1", "perefrazz", "ponfertato", "roman.yagodin", "tibby", "un_logic", "vivatimperia", "wntrau", "xenrun", "Вoвa"}),
@@ -115,7 +116,8 @@ public enum Languages {
 
 	public static boolean requiresSmoothFont(Languages lang){
 		return lang == Languages.CHI_SMPL || lang == Languages.CHI_TRAD
-				|| lang == Languages.KOREAN || lang == Languages.JAPANESE || lang == ARABIC;
+				|| lang == Languages.KOREAN || lang == Languages.JAPANESE
+				|| lang == Languages.ARABIC || lang == Languages.THAI;
 	}
 
 	public static boolean isLangSupported(Languages lang){

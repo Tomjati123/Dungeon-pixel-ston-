@@ -3,6 +3,7 @@
 ม็อด **Shattered Pixel Dungeon** (`v4.0.4`) ที่ได้แรงบันดาลใจจากการ์ตูน/นิยายเรื่อง **เอาชีวิตรอดฉบับคนเถื่อน (*Surviving the Game as a Barbarian*)** เพิ่มเมืองศูนย์กลาง คลาส **Barbarian** ระบบดูดซับ **Monster Essence** ระบบ **Numbered Items** และ **Dimensional Rifts** พร้อมระบบวนรอบเขาวงกต
 
 - **ภาษา / เฟรมเวิร์ก:** Java 11 · libGDX `1.14.2` · Gradle `9.9.4` (รองรับ Desktop / Android / iOS)
+- **ภาษาในเกม:** รองรับ **ภาษาไทย 100% ทั้งเกม** เป็นค่าเริ่มต้น (พร้อมฟอนต์ไทย `Sarabun` และระบบตัดคำไทยอัตโนมัติ — สลับภาษาไทย/อังกฤษได้ตลอดเวลาใน Settings)
 - **Repository:** https://github.com/Tomjati123/Dungeon-pixel-ston-
 
 ---
@@ -14,9 +15,10 @@
 3. [คลาสใหม่: Barbarian](#คลาสใหม่-barbarian)
 4. [เฟส 3: ระบบนัมเบอร์ไอเทม (Numbered Items)](#เฟส-3-ระบบนัมเบอร์ไอเทม-numbered-items)
 5. [เฟส 4: ระบบเขาวงกต & รอยแยกมิติ (Dimensional Rifts)](#เฟส-4-ระบบเขาวงกต--รอยแยกมิติ-dimensional-rifts)
-6. [วิธีคอมไพล์และรันตัวเกม (Desktop)](#วิธีคอมไพล์และรันตัวเกม-desktop)
-7. [โครงสร้างไฟล์หลักที่เพิ่มเข้ามา](#โครงสร้างไฟล์หลักที่เพิ่มเข้ามา)
-8. [เครดิตและสัญญาอนุญาต](#เครดิตและสัญญาอนุญาต)
+6. [เฟส 5: Cycle Scaling, Essence Synergies & Explorers' Guild Progression](#เฟส-5-cycle-scaling-essence-synergies--explorers-guild-progression)
+7. [วิธีคอมไพล์และรันตัวเกม (Desktop)](#วิธีคอมไพล์และรันตัวเกม-desktop)
+8. [โครงสร้างไฟล์หลักที่เพิ่มเข้ามา](#โครงสร้างไฟล์หลักที่เพิ่มเข้ามา)
+9. [เครดิตและสัญญาอนุญาต](#เครดิตและสัญญาอนุญาต)
 
 ---
 
@@ -33,8 +35,9 @@
 - **ทิศตะวันตก — Rafdonia Market (`TownShopkeeper`):**
   - ขายไอเทมพื้นฐาน (`Potion of Healing ×2`, `Small Ration ×2`, `Scroll of Identify`, `Scroll of Remove Curse`, `Scroll of Magic Mapping`, `Torch`, `Stone of Augmentation`, `Ankh`, `Rafdonia Return Stone ×2`)
   - รับซื้อไอเทมที่ขนกลับมาจากเขาวงกต (ป้องกันการขาย Numbered Item ที่กำลัง Attune)
-- **ทิศตะวันออก — Alchemy Workshop & Storage:**
+- **ทิศตะวันออก — Alchemy Workshop, Storage & Essence Extraction Altar (`TownEssenceAltar`):**
   - มีหม้อปรุงยา (`Alchemy Pot`) ใช้งานได้จริง และพื้นที่วางเก็บของไว้ในเมืองแบบถาวร
+  - **แท่นสกัดแกน (`Essence Extraction Altar`):** จ่าย **`500 Gold`** ต่อครั้งเพื่อถอดแกนที่ดูดซับแล้วกลับคืนเป็นผลึกเข้ากระเป๋าอย่างสมบูรณ์ (พร้อมขาย **ผลึกสกัดแกนพกพา** `550 Gold` และเปิดดู **สารานุกรมแกน 26 ชนิด** ได้)
 - **ทิศใต้ — The Barbarian's Rest Inn (`TownInnkeeper`):**
   - พักผ่อนฟื้น HP เต็ม ล้างสถานะผิดปกติ และอิ่มท้อง (**ฟรีครั้งแรก** / ครั้งต่อไป **`25 Gold`**)
   - ซื้อ `Rafdonia Return Stone` ได้ตลอดเวลา (`60 Gold`)
@@ -49,7 +52,15 @@
   - มอนสเตอร์ธรรมดา: **`5%`**
   - แชมเปี้ยน / มินิบอส / Mimic / Statue: **`50%`**
   - บอสหลักประจำเขต (5 ตัว): **`100%`**
-- **Soul Vessel (ภาชนะวิญญาณ):** ติดตัวผู้เล่นทุกคลาสใน Quickslot (แจกให้เซฟเดิมอัตโนมัติ) เริ่มต้น **2 สล็อต** และเพิ่ม **`+1` สล็อตทุก 4 เลเวล** (สูงสุด 9 สล็อต; บวกเพิ่มได้อีก `+1` จาก `No. 0109`) ใช้ตรวจสอบสเตตัสรวมและกดใช้ **Active Essence Skills**
+- **จำนวนสล็อตแกน (ไม่จำกัดแรงก์ & ไม่จำกัดจำนวนดรอป):**
+  - สล็อตพื้นฐาน = **`1 + (เลเวล ÷ 5)`** *(Lv.1–4 = 1, Lv.5–9 = 2, Lv.10–14 = 3, ..., Lv.30 = 7)* บวกเพิ่มได้อีก `+1` จาก **Sovereign's Dominion Synergy** และ `+1` จาก **`No. 0109`** — ดูดซับแกนได้ทุกแรงก์โดยไม่มีเงื่อนไขแรงก์นักสำรวจ และแกนระดับสูง (**Rank 6 → Rank 1**) มีพลังสเตตัส/สกิลที่แข็งแกร่งขึ้นอย่างมาก
+- **การถอดแกนคืนเป็นผลึก (Extraction):**
+  - **จุดถอดแกนในเมือง (`TownEssenceAltar`):** อยู่ในโรงแปรธาตุทิศตะวันออก ใช้ **`500 Gold`** ต่อครั้งในการถอดแกนคืนเป็นผลึกเข้ากระเป๋า *(ต่างจากหัวหน้ากิลด์ที่ลบแกนทิ้งถาวรในราคา `50 Gold`)*
+  - **ไอเทมถอดแกนพกพา (`EssenceExtractor` / ผลึกสกัดแกน):** ใช้งานได้ทุกที่แม้กลางเขาวงกต หาซื้อได้ที่ตลาดราฟโดเนียและแท่นสกัดแกน หรือดรอปโบนัส `35%` จากบอสหลักและหีบ North Vault ใน Rift
+- **หน้าต่างดูแกน & สารานุกรม (Essence Viewer & Codex):**
+  - เพิ่มแท็บที่ 4 (**แท็บแกน / Essences**) ในหน้าต่างสถานะฮีโร่ (`WndHero` มุมซ้ายบน) แสดงสล็อต โบนัสรวม คอมโบ และแตะดูรายละเอียดแกนแต่ละชิ้นได้ทันที
+  - มี **สารานุกรมแกนทั้งหมด 26 ชนิด (`Essence Codex`)** เปิดดูได้จากทั้ง `WndHero`, `Soul Vessel` และแท่นสกัดแกน แสดงสเตตัส สกิล แหล่งดรอป และสถานะการดูดซับครบถ้วน
+- **Soul Vessel (ภาชนะวิญญาณ):** ติดตัวผู้เล่นทุกคลาสใน Quickslot (แจกให้เซฟเดิมอัตโนมัติ) ใช้กดใช้ **Active Essence Skills**, ดูสรุปแกนที่ดูดซับ และเปิดคู่มือ Synergy / สารานุกรมแกน
 - **จำนวนทั้งหมด:** **26 ชนิด** แบ่งเป็น **9 ระดับ (Rank 9 → Rank 1)** *(15 ชนิดมี Active Skill, 11 ชนิดเป็น Passive + สเตตัส)*
 
 | Rank | รายชื่อ Essence | สกิลกดใช้ (Active Skill) |
@@ -117,7 +128,37 @@
   - **Numbered Item:** **`×5`** (มอนปกติ `4%`, แชมเปี้ยน **`35%`**) + หีบ **North Vault Chest** (`40%–65%`)
   - เคลียร์ศัตรูครบทุกตัวในมิติจะได้รับ **โบนัสทอง** (`100 + depth × 20`)
 - **Rafdonia Return Stone (`60 Gold`):** ซื้อได้ที่ตลาดและโรงเตี๊ยม กดใช้เพื่อวาร์ปกลับประตูกลางเมืองทันทีจากทุกชั้นที่ไม่ได้ล็อก (ใช้ในห้องบอสหรือใน Rift ไม่ได้)
-- **Labyrinth Cycle:** คุยกับ Guild Master เพื่อรีเซ็ตชั้น 1–26 และ Rift ทั้งหมดใหม่ พร้อมสุ่มล็อตประมูล **Numbered Item** ใหม่ — โดยคงเมือง Rafdonia, เลเวล, อุปกรณ์, ทอง, Essence, Numbered Item และของที่วางเก็บในเมืองครบถ้วน
+- **Labyrinth Cycle:** คุยกับ Guild Master เพื่อรีเซ็ตชั้น 1–26 และ Rift ทั้งหมดใหม่ พร้อมสุ่มล็อตประมูล **Numbered Item** และรีสต็อกตลาดเมือง Rafdonia ใหม่ — โดยคงเมือง Rafdonia, เลเวล, อุปกรณ์, ทอง, Essence, Numbered Item, แรงก์กิลด์ และของที่วางเก็บในเมืองครบถ้วน
+
+---
+
+## เฟส 5: Cycle Scaling, Essence Synergies & Explorers' Guild Progression
+
+### 1. ระบบปรับความยากและรางวัลตามรอบ (`Labyrinth Cycle 2+`)
+- **ความยากศัตรู:** สเตตัสมอนสเตอร์และบอสเพิ่มขึ้น **`+25%` ต่อรอบ** (สูงสุด `300%`) และศัตรูในดันเจี้ยนปกติมีโอกาสเกิดเป็น **Champion** สม่ำเสมอแม้ไม่ได้เปิด Challenge
+- **รางวัล & Rift:** ทองจากรางวัล/โบนัสสังหาร/Rift เพิ่มขึ้น **`+30%` ต่อรอบ** (สูงสุด `350%`), หีบ North Vault ใน Rift รอบ 2+ แถมอุปกรณ์ตีบวก (`+1` ถึง `+3`) และตลาดเมือง **Rafdonia Market รีสต็อกสินค้าใหม่ทุกรอบ** (รวมสินค้าพิเศษที่ปลดล็อกตามแรงก์นักสำรวจ)
+
+### 2. ระบบคอมโบเอสเซนส์ (`Essence Synergies`)
+ดูดซับ Essence ตระกูลเดียวกันครบ **2 ชิ้น** เพื่อปลุกโบนัสถาวรอัตโนมัติ (ดูรายการและความคืบหน้าทั้งหมดได้ใน **Soul Vessel -> Essence Synergy Codex**):
+
+| ชุด Synergy | สมาชิกในตระกูล (ครบ 2 ชิ้น) | โบนัสที่ได้รับ |
+| :--- | :--- | :--- |
+| **Titan Bloodline** | Crab, Guard, Brute, Golem | `+20 Max HP, +3 DEF`, `Gigantification` นานขึ้น `+5` เทิร์น, ตีแรงขึ้น `+40%` และกัน `Paralysis` |
+| **Shadow Step** | Rat, Snake, Thief, Monk, Tengu | `+10% SPD, +4 EVA`, โจมตีจากสถานะล่องหนแรงขึ้น **`+35%`** |
+| **Venom Lord** | Slime, Spinner, Scorpio, Goo | `+4 ATK`, โจมตีศัตรูที่ติด `Poison` หรือ `Ooze` แรงขึ้น **`+25%`** |
+| **Arcane Conduit** | DM-100, Shaman, Elemental, Warlock, Evil Eye | สกิลกดใช้ของ Essence แรงขึ้น **`+25%`** และคูลดาวน์ไวขึ้น `25%` |
+| **Blood Reaper** | Gnoll, Skeleton, Necromancer, Bat, Succubus | `+15 Max HP, +4 ATK`, สังหารศัตรูฟื้น `+4 HP` และรับ `+4 Barrier` |
+| **Sovereign's Dominion** | Goo, Tengu, DM-300, Dwarf King, Yog | **`+1` สล็อต Essence**, โจมตีแรงขึ้น `+10%`, ลดดาเมจที่รับ `-10%` |
+
+### 3. กระดานภารกิจกิลด์ & แรงก์นักสำรวจ (`Guild Bounty Board & Explorer Rank F → S`)
+- **รับภารกิจจาก `TownGuildMaster`:** เลือกได้จาก 5 ประเภท (*Monster Extermination, Elite & Champion Hunt, Dimensional Rift Purge, Boss Subjugation, Essence Harvest*) รับรางวัลเป็น **Gold + Guild Reputation** (และไอเทมเสริมสำหรับเควส Rift/Boss) รวมถึงได้ชื่อเสียงอัตโนมัติจากการเคลียร์ Rift (`+15`), ปราบบอส (`+25`) และขึ้น Cycle (`+20`)
+- **สิทธิประโยชน์ตามแรงก์ (`F → S`):**
+  - **Rank E (`50` Rep):** ส่วนลดในเมือง `10%`, เพิ่ม `Potion of Healing` ตอนรีสต็อกตลาด
+  - **Rank D (`130` Rep):** ส่วนลด `15%`, อัตราดรอป Essence `×1.05`, ปลดล็อก `Scroll of Upgrade` และ `Potion of Experience` ในตลาด
+  - **Rank C (`250` Rep):** ทองภารกิจ `+10%`, รีเฟรชประมูลเหลือ `60g`, ปลดล็อกประมูล Mythic ตั้งแต่ชั้น 6+
+  - **Rank B (`420` Rep):** ส่วนลด `20%`, อัตราดรอป Essence `×1.15`, ปลดล็อก `Scroll of Transmutation` ในตลาด
+  - **Rank A (`650` Rep):** ส่วนลด `25%`, **`+15 Max HP`**, ปลดล็อก `Potion of Strength` ในตลาด
+  - **Rank S (`1,000` Rep):** ส่วนลด `30%`, **`+25 Max HP`**, อัตราดรอป Essence `×1.25`, **`+1` สล็อต Attune Numbered Item** (รวมสูงสุด 4 ชิ้นที่เลเวล 15+)!
 
 ---
 
@@ -154,8 +195,13 @@ java -Djava.net.preferIPv4Stack=true -jar desktop\build\libs\desktop-4.0.4.jar
 | `core/.../actors/mobs/npcs/TownGuildMaster.java` | NPC กิลด์ (เงินตั้งตัว, ประมูล, ลบ Essence, รีเซ็ต Cycle) |
 | `core/.../actors/mobs/npcs/TownShopkeeper.java` | NPC พ่อค้าประจำตลาด Rafdonia |
 | `core/.../actors/mobs/npcs/TownInnkeeper.java` | NPC โรงเตี๊ยม (พักฟื้น + ขาย Return Stone) |
-| `core/.../essence/` | `EssenceType`, `HeroEssences`, `MonsterEssence`, `SoulVessel` |
+| `core/.../actors/mobs/npcs/TownEssenceAltar.java` | แท่นสกัดแกนในโรงแปรธาตุ (ถอดแกน 500g, ขายผลึกสกัด, สารานุกรมแกน) |
+| `core/.../essence/` | `EssenceType`, `EssenceSynergy`, `HeroEssences`, `MonsterEssence`, `EssenceExtractor`, `SoulVessel` |
+| `core/.../guild/` | `GuildProgression` (Explorer Rank F–S และระบบ Guild Bounty Board) |
 | `core/.../numbered/` | `NumberedItemType`, `NumberedItem`, `HeroNumberedItems` |
+| `core/.../windows/WndScrollable*` | หน้าต่างเลือกเมนูและข้อความแบบเลื่อนได้ (`WndScrollableOptions`, `WndScrollableMessage`) |
+| `core/.../assets/fonts/thai_font.ttf` | ฟอนต์ภาษาไทย Open Source (`Sarabun Regular`) + ตัวตัดคำ `ThaiTextUtils` |
+| `core/.../assets/messages/*/*_th.properties` | ไฟล์แปลภาษาไทยครบทั้ง 9 หมวด (~5,001 คีย์) + `ModLang` สำหรับข้อความม็อดทั้งหมด |
 | `core/.../items/BarbarianTotem.java` | Warhorn of Karui (`Behel-la! Warcry` & `Gigantification`) |
 | `core/.../items/weapon/melee/BarbarianAxe.java` | อาวุธเริ่มต้น `Tribal Cleaver` ของคลาส Barbarian |
 | `core/.../items/TownReturnStone.java` | หินวาร์ปกลับเมือง `Rafdonia Return Stone` |

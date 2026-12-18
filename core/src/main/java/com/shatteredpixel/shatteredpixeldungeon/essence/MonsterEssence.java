@@ -12,6 +12,7 @@ import com.shatteredpixel.shatteredpixeldungeon.Assets;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
 import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
+import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
@@ -50,21 +51,23 @@ public class MonsterEssence extends Item {
 
 	@Override
 	public String name() {
-		return "[Rank " + essenceType.rank + "] " + essenceType.displayName;
+		return ModLang.t("[Rank " + essenceType.rank + "] ", "[ระดับ " + essenceType.rank + "] ") + essenceType.localizedName();
 	}
 
 	@Override
 	public String info() {
 		StringBuilder sb = new StringBuilder();
-		sb.append("A crystallized monster soul left behind in the Labyrinth. ");
-		sb.append("Swallow it to permanently bind its power into your Soul Vessel, or sell it to the Rafdonia Merchant.\n\n");
-		sb.append("Rank: ").append(essenceType.rank).append("\n");
-		sb.append("Stats: ").append(essenceType.statSummary()).append("\n");
-		sb.append("Passive - ").append(essenceType.passiveName).append(": ").append(essenceType.passiveDesc);
+		sb.append(ModLang.t(
+				"A crystallized monster soul left behind in the Labyrinth. Swallow it to permanently bind its power into your Soul Vessel, or sell it to the Rafdonia Merchant.\n\n",
+				"ผลึกวิญญาณมอนสเตอร์ที่หลงเหลืออยู่ในเขาวงกต กลืนกินเพื่อผนึกพลังเข้าสู่ภาชนะวิญญาณอย่างถาวร หรือนำไปขายให้พ่อค้าเมืองราฟโดเนีย\n\n"));
+		sb.append(ModLang.t("Rank: ", "ระดับ: ")).append(essenceType.rank).append("\n");
+		sb.append(ModLang.t("Stats: ", "สเตตัส: ")).append(essenceType.statSummary()).append("\n");
+		sb.append(ModLang.t("Passive - ", "ติดตัว - ")).append(essenceType.localizedPassiveName())
+				.append(": ").append(essenceType.localizedPassiveDesc());
 		if (essenceType.hasActiveSkill()) {
-			sb.append("\nActive - ").append(essenceType.activeName)
+			sb.append(ModLang.t("\nActive - ", "\nสกิลกดใช้ - ")).append(essenceType.localizedActiveName())
 					.append(" (CD ").append(essenceType.activeCooldown).append("t): ")
-					.append(essenceType.activeDesc);
+					.append(essenceType.localizedActiveDesc());
 		}
 		return sb.toString();
 	}
@@ -79,7 +82,7 @@ public class MonsterEssence extends Item {
 	@Override
 	public String actionName(String action, Hero hero) {
 		if (AC_ABSORB.equals(action)) {
-			return "ABSORB";
+			return ModLang.t("ABSORB", "ดูดซับ");
 		}
 		return super.actionName(action, hero);
 	}
@@ -90,12 +93,20 @@ public class MonsterEssence extends Item {
 		if (AC_ABSORB.equals(action)) {
 			HeroEssences he = HeroEssences.get(hero);
 			if (he.has(essenceType)) {
-				GLog.w("You have already absorbed " + essenceType.displayName + ". Sell duplicates in Rafdonia!");
+				GLog.w(ModLang.t(
+						"You have already absorbed " + essenceType.displayName + ". Sell duplicates in Rafdonia!",
+						"คุณดูดซับ " + essenceType.localizedName() + " ไปแล้ว นำชิ้นซ้ำไปขายในเมืองราฟโดเนียได้!"));
 				return;
 			}
 			if (he.count() >= he.maxSlots(hero)) {
-				GLog.w("Your Soul Vessel is full (" + he.count() + "/" + he.maxSlots(hero)
-						+ " slots)! Level up or purify an Essence at the Rafdonia Guild Hall.");
+				int nextLvl = he.nextSlotLevel(hero);
+				String lvlHintEn = nextLvl > 0 ? "Reach Lv." + nextLvl + " for +1 slot, " : "";
+				String lvlHintTh = nextLvl > 0 ? "อัปถึงเลเวล " + nextLvl + " เพื่อเพิ่มสล็อต, " : "";
+				GLog.w(ModLang.t(
+						"Your Soul Vessel is full (" + he.count() + "/" + he.maxSlots(hero)
+								+ " slots)! " + lvlHintEn + "extract an Essence at the Rafdonia Extraction Altar (500g) or with an Essence Extractor, or purify it at the Guild Hall (50g).",
+						"แกนที่ดูดซับเต็มแล้ว (" + he.count() + "/" + he.maxSlots(hero)
+								+ " สล็อต)! " + lvlHintTh + "ถอดแกนคืนเป็นผลึกที่แท่นสกัดแกนในเมือง (500 ทอง) หรือใช้ผลึกสกัดแกนพกพา หรือลบออกที่กิลด์ (50 ทอง)"));
 				return;
 			}
 
@@ -107,10 +118,13 @@ public class MonsterEssence extends Item {
 				hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 12);
 				Sample.INSTANCE.play(Assets.Sounds.EVOKE);
 
-				String msg = "Absorbed [Rank " + essenceType.rank + "] " + essenceType.displayName
-						+ "! (" + essenceType.statSummary() + ")";
+				String msg = ModLang.t(
+						"Absorbed [Rank " + essenceType.rank + "] " + essenceType.displayName + "! (" + essenceType.statSummary() + ")",
+						"ดูดซับ [ระดับ " + essenceType.rank + "] " + essenceType.localizedName() + " สำเร็จ! (" + essenceType.statSummary() + ")");
 				if (essenceType.hasActiveSkill()) {
-					msg += " Unlocked active skill: " + essenceType.activeName + "!";
+					msg += ModLang.t(
+							" Unlocked active skill: " + essenceType.activeName + "!",
+							" ปลดล็อกสกิลกดใช้: " + essenceType.localizedActiveName() + "!");
 				}
 				GLog.p(msg);
 			}
