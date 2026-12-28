@@ -140,6 +140,7 @@ public class ScrollOfMetamorphosis extends ExoticScroll {
 						detach(hero.belongings.backpack);
 					}
 					MonsterEssence crystal = new MonsterEssence(target);
+					crystal.identify();
 					if (!crystal.collect(hero.belongings.backpack)) {
 						Dungeon.level.drop(crystal, hero.pos).sprite.drop();
 					}

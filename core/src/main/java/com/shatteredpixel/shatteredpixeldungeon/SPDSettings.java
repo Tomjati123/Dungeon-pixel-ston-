@@ -157,11 +157,6 @@ public class SPDSettings extends GameSettings {
 
 	public static void mobileMode( boolean value ){
 		put( KEY_MOBILE_MODE, value );
-		if (value) {
-			put( KEY_UI_SIZE, 0 );
-			put( KEY_QUICK_SWAP, true );
-			put( KEY_BARMODE, "SPLIT" );
-		}
 		ShatteredPixelDungeon.updateSystemUI();
 	}
 
@@ -176,6 +171,34 @@ public class SPDSettings extends GameSettings {
 
 	public static int mobileSafeMargin(){
 		return getInt( KEY_MOBILE_MARGIN, (DeviceCompat.isAndroid() || DeviceCompat.isiOS()) ? 1 : 0, 0, 3 );
+	}
+
+	public static final String KEY_MOBILE_QUICKSLOTS = "mobile_quickslots";
+	public static final String KEY_HARDCORE_CONFIRMS = "hardcore_confirms";
+	public static final String KEY_DETAILED_COMBAT = "detailed_combat_info";
+
+	public static void mobileQuickslots( int value ){
+		put( KEY_MOBILE_QUICKSLOTS, Math.max(5, Math.min(6, value)) );
+	}
+
+	public static int mobileQuickslots(){
+		return getInt( KEY_MOBILE_QUICKSLOTS, 5, 5, 6 );
+	}
+
+	public static void hardcoreConfirms( boolean value ){
+		put( KEY_HARDCORE_CONFIRMS, value );
+	}
+
+	public static boolean hardcoreConfirms(){
+		return getBoolean( KEY_HARDCORE_CONFIRMS, true );
+	}
+
+	public static void detailedCombatInfo( boolean value ){
+		put( KEY_DETAILED_COMBAT, value );
+	}
+
+	public static boolean detailedCombatInfo(){
+		return getBoolean( KEY_DETAILED_COMBAT, true );
 	}
 
 	public static void scale( int value ) {

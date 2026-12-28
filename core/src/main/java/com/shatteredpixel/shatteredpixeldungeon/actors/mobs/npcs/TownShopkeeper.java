@@ -108,7 +108,7 @@ public class TownShopkeeper extends Shopkeeper {
 		addStock(new PotionOfHealing(), 2);
 		addStock(new SmallRation(), 3);
 		addStock(new TownReturnStone(), 2);
-		addStock(new ScrollOfIdentify(), 2);
+		addStock(new ScrollOfIdentify(), 3);
 		addStock(new ScrollOfRemoveCurse(), 1);
 		addStock(new ScrollOfMagicMapping(), 1);
 		addStock(new Torch(), 2);
@@ -324,7 +324,7 @@ public class TownShopkeeper extends Shopkeeper {
 								.levelThresholds.put(((MissileWeapon) returned).setID, returned.level());
 					}
 					if (!returned.doPickUp(Dungeon.hero)) {
-						Dungeon.level.drop(returned, Dungeon.hero.pos);
+						Dungeon.level.drop(returned, Dungeon.hero.pos).sprite.drop();
 					}
 					GLog.i(ModLang.t("Bought back " + Messages.titleCase(returned.title()) + ".",
 							"ซื้อคืน " + Messages.titleCase(returned.title()) + " เรียบร้อยแล้ว"));

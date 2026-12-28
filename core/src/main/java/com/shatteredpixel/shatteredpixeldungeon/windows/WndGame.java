@@ -112,7 +112,8 @@ public class WndGame extends Window {
 			curBtn.icon(Icons.get(Icons.RANKINGS));
 		}
 
-		// Main menu
+		// Main menu (separated with extra gap and distinct icon to prevent mis-taps)
+		pos += 4;
 		addButton(curBtn = new RedButton(Messages.get(this, "menu")) {
 			@Override
 			protected void onClick() {
@@ -124,7 +125,7 @@ public class WndGame extends Window {
 				Game.switchScene(TitleScene.class);
 			}
 		});
-		curBtn.icon(Icons.get(Icons.DISPLAY));
+		curBtn.icon(Icons.get(Icons.EXIT));
 		if (SPDSettings.intro()) curBtn.enable(false);
 
 		resize( WIDTH, pos );

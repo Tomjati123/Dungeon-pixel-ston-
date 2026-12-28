@@ -288,6 +288,10 @@ public class Hero extends Char {
 
 		HT += GuildProgression.rank().bonusHT;
 		HT = Math.max(1, HT + HeroNumberedItems.bonusHT(this));
+
+		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.SoulRejection.class) != null) {
+			HT = Math.max(1, Math.round(HT * 0.85f));
+		}
 		
 		if (boostHP){
 			HP += Math.max(HT - curHT, 0);
@@ -604,6 +608,10 @@ public class Hero extends Char {
 		}
 		evasion += HeroNumberedItems.bonusEVA(this);
 		evasion += MageArcaneSkills.bonusEVA(this);
+
+		if (buff(BarbarianTotem.Gigantification.class) != null) {
+			evasion *= 0.70f;
+		}
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
 
@@ -1658,6 +1666,11 @@ public class Hero extends Char {
 		HeroEssences essences = HeroEssences.peek(this);
 		if (essences != null) {
 			damage = essences.onAttackProc(this, enemy, damage, isMelee);
+			essences.reduceCooldowns(1);
+		}
+		MageArcaneSkills mageSkillsCd = MageArcaneSkills.peek(this);
+		if (mageSkillsCd != null) {
+			mageSkillsCd.reduceCooldowns(1);
 		}
 
 		damage = HeroNumberedItems.onAttackProc(this, enemy, damage, isMelee);
@@ -1694,6 +1707,18 @@ public class Hero extends Char {
 		HeroEssences essences = HeroEssences.peek(this);
 		if (essences != null) {
 			damage = essences.onDefenseProc(this, enemy, damage);
+		}
+
+		// Monk Iron Counter stance: -70% next melee hit & counter-crit
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.IronCounter ic =
+				buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.IronCounter.class);
+		if (ic != null && enemy != null && enemy.isAlive() && Dungeon.level != null
+				&& Dungeon.level.adjacent(pos, enemy.pos)) {
+			ic.detach();
+			damage = Math.max(0, Math.round(damage * 0.30f));
+			int counterDmg = Math.round(damageRoll() * 1.45f);
+			enemy.damage(counterDmg, this);
+			if (sprite != null) sprite.showStatus(CharSprite.POSITIVE, ModLang.t("COUNTER!", "สวนกลับ!"));
 		}
 
 		if (damage > 0 && heroClass == HeroClass.BARBARIAN) {
@@ -1779,6 +1804,21 @@ public class Hero extends Char {
 		}
 
 		dmg = HeroNumberedItems.modifyIncomingDamage( this, dmg, src );
+
+		// Iron Counter weakness: +25% damage from ranged/magic attacks
+		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.IronCounter.class) != null
+				&& src instanceof Mob && Dungeon.level != null
+				&& !Dungeon.level.adjacent(pos, ((Mob) src).pos)) {
+			dmg = Math.round(dmg * 1.25f);
+		}
+
+		// Orc Berserker Last Stand: HP cannot drop below 1 while active!
+		if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.LastStand.class) != null
+				&& dmg >= HP + shielding()) {
+			dmg = Math.max(0, HP + shielding() - 1);
+			if (sprite != null) sprite.showStatus(CharSprite.WARNING, "1 HP!");
+		}
+
 		if (dmg <= 0) return;
 
 		int preHP = HP + shielding();
@@ -1789,6 +1829,17 @@ public class Hero extends Char {
 		int effectiveDamage = preHP - postHP;
 
 		if (effectiveDamage <= 0) return;
+
+		// Hardcore: Combat-Only Cooldown (-1 when hurt) & PlayerTelegraph interrupt check
+		HeroEssences hurtEssences = HeroEssences.peek(this);
+		if (hurtEssences != null) {
+			hurtEssences.reduceCooldowns(1);
+		}
+		MageArcaneSkills hurtMageSkills = MageArcaneSkills.peek(this);
+		if (hurtMageSkills != null) {
+			hurtMageSkills.reduceCooldowns(1);
+		}
+		com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PlayerTelegraph.onHeroDamaged(this, effectiveDamage);
 
 		if (buff(Challenge.DuelParticipant.class) != null){
 			buff(Challenge.DuelParticipant.class).addDamage(effectiveDamage);

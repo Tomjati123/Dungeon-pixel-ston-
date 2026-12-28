@@ -152,3 +152,43 @@
 | Commit 4 | ปลดล็อกตัวละครทุกคลาสทันที, ถอดระบบ Talent เดิมและย้ายระบบแกนมาแทนที่, ผังสกิลกดใช้ 3 สาย (12 สกิล Lv.1–3) สำหรับจอมเวท, ปรับไอเทม/UI/แปลภาษา และสรุปงานใน `SESSION_LOG.md` |
 | Desktop Build | `.\gradlew.bat desktop:release --no-daemon` — ผ่าน (`BUILD SUCCESSFUL`) |
 | Android Compile | `.\gradlew.bat android:compileReleaseJavaWithJavac --no-daemon` — ผ่าน (`BUILD SUCCESSFUL`) |
+
+---
+
+## 10. ระบบ Hardcore Identification, ผ่าตัดสกิลผู้เล่น, 34 แกน + 5 มอนใหม่, ตั้งค่าเมนู, ตกแต่งเมือง & ตรวจร้านค้า
+
+### 10.1 ระบบ Hardcore Identification (ไม่ระบุตัวตนเริ่มต้น)
+- **`MonsterEssence.java`:** แกนมอนสเตอร์ทุกชิ้น (Rank 1–9) เริ่มแบบไม่ระบุตัวตน แสดงเป็น *"แกนมอนสเตอร์ปริศนา"* ซ่อนระดับ/สเตตัส/สกิล/สีแรงก์ เสี่ยงกลืนกินได้ทันที (ติด **`Soul Rejection`** `-15% Max HP` จนกว่าจะฆ่า 3 ตัว + `Weakness/Vulnerable 8t`) หรือขายแบบยังไม่ประเมินคงที่ `40 ทอง` (แกนที่สกัดคืนจะถูกระบุอัตโนมัติ)
+- **`NumberedItem.java` & `Belongings.java`:** นัมเบอร์ไอเทมเริ่มแบบไม่ระบุ (`???`) เสี่ยงเชื่อมพลัง/ใช้สกิลได้ทันที (ถ้ามีผลข้างเคียงติด `Vertigo/Weakness 3t` ตอนเชื่อมครั้งแรก) ขายแบบยังไม่ระบุคงที่ `50 ทอง`
+- **ปิด Passive Auto-ID ของอุปกรณ์ทุกชนิด:** `Weapon.java`, `Armor.java`, `Ring.java`, `Wand.java`, `MissileWeapon.java` ต้องใช้ไอเทมระบุเท่านั้น + เพิ่มสต็อก `Scroll of Identify` ในร้านค้าเมืองเป็น `3` ใบ
+
+### 10.2 ระบบสกิลผู้เล่นสายฮาร์ดคอร์ (คุยออกแบบ 3 รอบ + ลงโค้ดจริง)
+- **ไฟล์ใหม่:** `actors/buffs/SoulStrain.java` (เกจ `0–6`, ระดับ 4–5 ต้นทุน x1.5, ระดับ 6+ **Backlash** `15% Max HP` ตายได้จริง + ใบ้ 5t), `actors/buffs/HardcoreSkillBuffs.java` (`Silenced`, `Exhausted`, `BloodOath`, `ImmolationPact`, `InstantCast`, `SoulRejection`, `IronCounter`, `LastStand`, `SoulSiphonMark`, `AshBurn`), `actors/buffs/PlayerTelegraph.java` (ชาร์จ 1t แสดงช่องฟ้า/ม่วง/ส้มสำหรับมหาเวท Mage Tier 4 โดนตี ≥20% HT เวทล่ม + Mana Burn)
+- **Combat-Only Cooldown:** คูลดาวน์ไม่ลดนอกการต่อสู้ ลดเฉพาะ `ตี -1 / โดนตี -1 / ฆ่า -2` ลงชั้นใหม่ `-35%` กลับเมือง Rafdonia `-100%` + ล้าง `SoulStrain`
+- **ผ่าตัดสกิลแกน & จอมเวท:** ตัด Active `SNAKE`, แทน `THIEF → Predator's Lunge`, `SUCCUBUS → Blood Oath`, `DM300 → Overclock Slam`, ปรับหนัก `GOLEM` / `TENGU` / `EVIL_EYE` / `DWARF_KING` / `YOG`, เนิร์ฟ Passive ฮีลฟรีทั้ง 6 ตัว (`GOO`, `BAT`, `NECROMANCER`, `DWARF_KING`, `YOG`, `DM300`) + `BLOOD_REAPER`, และปรับ Mage (`PHOENIX_WARD → Immolation Pact` ไม่เผาคัมภีร์, `MANA_BARRIER → Forbidden Siphon`, `PHASE_BLINK → Void Step`, Tier 4 `PlayerTelegraph`)
+
+### 10.3 เพิ่มสกิลกดใช้ 6 แกนเดิม + 8 แกนใหม่ (รวม **34 แกน**) + **5 มอนใหม่** + **Synergy ชุดที่ 7**
+- **ไฟล์ใหม่:** `sprites/NewMobSprites.java` (Tint+Scale Sprite), `actors/mobs/NewLabyrinthMobs.java` (`MireBoar` ชั้น 2–4, `BoneStalker` ชั้น 6–9, `OrcBerserker` ชั้น 11–14 `UNDYING!` 1 ครั้ง/ตัว, `AshKnight` ชั้น 16–19 ไม่เผาคัมภีร์, `AbyssalExecutioner` ชั้น 21–24)
+- **เพิ่ม Active ให้ 6 แกนเดิม:** `DM100` (*Arc Discharge*), `NECROMANCER` (*Corpse Detonation*), `SPINNER` (*Venom Web*), `MONK` (*Iron Counter*), `WARLOCK` (*Soul Siphon*), `SCORPIO` (*Acid Barrage* กันกระเด้งตกเหว) — คง 6 แกนเป็น Pure Passive (`RAT`, `SNAKE`, `GNOLL`, `SLIME`, `BAT`, `SHAMAN`)
+- **8 แกนใหม่ (รวม 34 แกน):** `MIRE_BOAR`, `MIMIC`, `BONE_STALKER`, `GOBLIN_WARCHIEF`, `ORC_BERSERKER`, `ASH_KNIGHT`, `BLOOD_LORD`, `ABYSSAL_EXECUTIONER` ลงทะเบียนใน `MobSpawner.java`, `EssenceType.java` (`fromMob()` + `randomForDepth()`), `HeroEssences.java`
+- **Synergy ชุดที่ 7 (`RIFT_CONQUEROR`):** ครบ 2 ชิ้นได้ `+15 HP, +6 ATK, -12%` ดาเมจจาก Boss/Rift/Elite และฆ่า Elite/Rift/Boss ลด Combat CD แกนทั้งหมดเพิ่ม `-2`
+
+### 10.4 ปรับปรุงการตั้งค่า & แถบเมนู (คุย 3 รอบ + 2 เซสชัน QA อิสระ)
+- **`SPDSettings.java`:** `mobileMode(boolean)` แบบ non-destructive (ไม่เขียนทับค่าเดิมเดสก์ท็อป) + เพิ่ม `mobileQuickslots (5–6)`, `hardcoreConfirms`, `detailedCombatInfo`
+- **`WndGame.java` & `Toolbar.java`:** แยกไอคอน `Main Menu` (`Icons.EXIT`) และเว้นระยะกันกดพลาด, ขยาย `btnGap` แถวบนเป็น `2f/3f` และรองรับ **5 หรือ 6 Quickslots** ในโหมดมือถือ 2 แถว
+- **`WndSettings.java`:** ซ่อนตัวเลือก `SPLIT/GROUP/CENTER` ที่ไม่มีผลในโหมด 2 แถว, เพิ่มปุ่มสลับ `ช่องลัด: 5/6`, `สลับแถบ`/`สลับป้าย`, `เตือนก่อนเสี่ยง`/`ข้อมูลรบ` (เรียงแนวตั้งบนจอแคบ), ยกเลิกรีเซ็ตซีนทุกครั้งที่ปิดหน้าต่าง, ลบ dead flag `needsSceneReset` และแก้ edge case `last_index == 2`
+- **`CheckBox.java` (แก้ Bug จาก QA Session 1):** เพิ่ม `size > 5` ในลูปย่อฟอนต์กัน infinite loop/crash จากข้อความภาษาไทยยาว
+
+### 10.5 ตกแต่งเมืองชั้น 0 (Rafdonia) & ตรวจสอบระบบร้านค้า 3 ครั้ง (Sign-Off)
+- **`TownLevel.java`:** แก้ทางเดินสวนน้ำพุ SE ไม่ให้น้ำท่วม, เชื่อมทางเดิน NW Duck Pond กับถนนเหนือ, กัน `ensureEssenceAltar()` ซ้อนทับในเซฟเก่า, เติม `tileName()`/`tileDesc()` ภาษาไทยครบทุก tile, เพิ่มเปลวไฟมีชีวิต **`HearthFlameEmitter` 12 จุด** + ประกายน้ำ **`WaterSparkleEmitter`**, ตกแต่งกิลด์/โรงเตี๊ยม/ลานฝึก NE/สวนดอกไม้ NW-SW-SE
+- **ตรวจร้านค้า 3 ครั้ง (`shop-auditor` Sign-Off):** ไม่พบ Infinite Gold Exploit, ยืนยัน `bought.identify(false)` ระบุไอเทมจริงครบ 100%, เติม `.sprite.drop()` ตอนซื้อคืนของแล้วกระเป๋าเต็มใน `TownShopkeeper.java` และปรับคำแนะนำจอมเวทใน `MonsterEssence.java`
+
+### 10.6 เอกสารการออกแบบ 3 รอบ (Artifacts)
+- สกิลมอนสเตอร์ Telegraph & Stance Break: `game_design_session_3rounds.md` *(พร้อมลุยพัฒนาเฟส 1)*
+- สกิลผู้เล่นสายฮาร์ดคอร์: `hardcore_player_skills_3rounds.md` *(พัฒนาเสร็จแล้ว)*
+- 34 แกน & 5 มอนใหม่: `new_monsters_essences_3rounds.md` *(พัฒนาเสร็จแล้ว)*
+- ชั้นดันเจี้ยน (กิมมิก 5 โซน, 4 ห้องพิเศษ, Rift Bleed): `dungeon_floors_3rounds.md` *(พร้อมลุยพัฒนา Phase A–C)*
+- ตั้งค่าแถบเมนู & รายงาน 2 QA Sessions: `settings_menu_3rounds_and_qa.md` *(พัฒนาและแก้บั๊กเสร็จแล้ว)*
+
+### การตรวจสอบบิลด์ล่าสุด
+- `core:compileJava desktop:compileJava android:compileReleaseJavaWithJavac --no-daemon --offline` — **ผ่าน (`BUILD SUCCESSFUL`)**

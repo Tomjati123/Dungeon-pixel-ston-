@@ -28,6 +28,7 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.GreatCrab;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Guard;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mimic;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Mob;
+import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.NewLabyrinthMobs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Monk;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Necromancer;
 import com.shatteredpixel.shatteredpixeldungeon.actors.mobs.Piranha;
@@ -67,7 +68,7 @@ public enum EssenceType {
 			"Sewer Snake Essence", 9, ItemSpriteSheet.SHARD,
 			0, 0, 0, 2, 4, 0f,
 			"Slippery Scales", "Boosts evasion and precision.",
-			"Quick Step", "Gain Haste for 4 turns to outmaneuver enemies.", 30
+			null, null, 0
 	),
 	GNOLL(
 			"Gnoll Scout Essence", 9, ItemSpriteSheet.SHARD,
@@ -93,7 +94,7 @@ public enum EssenceType {
 			"Crazy Thief Essence", 8, ItemSpriteSheet.SHARD,
 			0, 2, 0, 0, 3, 0f,
 			"Mugger's Greed", "Slain enemies grant bonus gold (3 + 3x EXP) directly into your purse.",
-			"Shadow Dash", "Vanish into Invisibility for 5 turns.", 45
+			"Predator's Lunge", "Lunge to a visible enemy within 3 tiles for a guaranteed crit, but suffer Vulnerable (3t). Cost: 40 Hunger, Strain +2. [CBT CD]", 18
 	),
 
 	// ===== RANK 7 (Prison Tier) =====
@@ -107,13 +108,13 @@ public enum EssenceType {
 			"DM-100 Automaton Essence", 7, ItemSpriteSheet.OBLIVION_SHARD,
 			0, 0, 3, 4, 0, 0f,
 			"Arcane Capacitor", "20% chance on attack to discharge extra lightning damage.",
-			null, null, 0
+			"Arc Discharge", "Chain lightning hits up to 3 foes (4 tiles). Standing in water shocks you for 10% Max HP! Cost: 35 Hunger, Strain +2. [CBT CD]", 14
 	),
 	NECROMANCER(
 			"Necromancer Essence", 7, ItemSpriteSheet.OBLIVION_SHARD,
 			12, 3, 0, 0, 0, 0f,
-			"Soul Harvest", "Restore 3 HP every time you slay an enemy.",
-			null, null, 0
+			"Soul Harvest", "Gain +4 temporary Barrier per kill (max 15% Max HP; no direct healing).",
+			"Corpse Detonation", "Blast foes within 2 tiles (Cripple/Weakness) + Barrier +8/hit (cap 15% HT). Cost: 12% Max HP, Strain +2. [CBT CD]", 16
 	),
 	GUARD(
 			"Prison Guard Essence", 7, ItemSpriteSheet.OBLIVION_SHARD,
@@ -126,7 +127,7 @@ public enum EssenceType {
 	BAT(
 			"Vampire Bat Essence", 6, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			15, 4, 0, 0, 4, 0f,
-			"Blood Leech", "Heal for 15% of melee damage dealt (minimum 1 HP).",
+			"Blood Thirst", "Heal 10% of melee damage (min 1 HP) ONLY vs Bleeding foes or while below 50% HP.",
 			null, null, 0
 	),
 	BRUTE(
@@ -145,7 +146,7 @@ public enum EssenceType {
 			"Cave Spinner Essence", 6, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			18, 5, 0, 0, 3, 0f,
 			"Venom Fangs", "25% chance on attack to inflict deadly Poison.",
-			null, null, 0
+			"Venom Web", "Roots & heavily Poisons nearest visible foe (4 tiles), but Slows you (2t). Cost: 45 Hunger, Strain +2. [CBT CD]", 14
 	),
 
 	// ===== RANK 5 (Metropolis Tier) =====
@@ -159,19 +160,19 @@ public enum EssenceType {
 			"Dwarf Monk Essence", 5, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			24, 3, 0, 8, 9, 0.15f,
 			"Focus Stance", "Grants +15% movement speed and masterful combat reflexes.",
-			null, null, 0
+			"Iron Counter", "Stance (2t): -70% next melee hit & counter-crit, but +25% ranged/magic DMG taken. Cost: 40 Hunger, Strain +3. [CBT CD]", 14
 	),
 	WARLOCK(
 			"Dwarf Warlock Essence", 5, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			22, 9, 6, 0, 0, 0f,
 			"Dark Conduit", "25% chance on attack to Weaken the foe and drain 4 HP.",
-			null, null, 0
+			"Soul Siphon", "Mark a foe (Hex/Vuln 5t, 5 tiles). Slaying it reduces all Essence CDs by 4! Cost: 10% Max HP, Strain +3. [CBT CD]", 16
 	),
 	GOLEM(
 			"Dwarf Golem Essence", 5, ItemSpriteSheet.EXOTIC_CRYSTALS,
 			42, 0, 10, 0, 0, 0f,
 			"Living Stone", "Imparts immense vitality and rock-hard defense.",
-			"Gigantification", "Grow to towering size for 10 turns: +30% melee damage, huge Shield, Barkskin, Bless, and Adrenaline!", 65
+			"Gigantification", "Grow for 6t: +35% melee DMG, Barkskin & Paralysis immunity, but -30% EVA, -25% SPD, then Exhausted (4t). Cost: 80 Hunger, Strain +3. [CBT CD]", 28
 	),
 
 	// ===== RANK 4 (Demon Halls Tier) =====
@@ -179,51 +180,101 @@ public enum EssenceType {
 			"Succubus Essence", 4, ItemSpriteSheet.EMBER,
 			32, 11, 0, 0, 10, 0f,
 			"Beguiling Aura", "25% chance when struck to Charm the attacker.",
-			"Abyssal Blink", "Gain Haste, Invisibility for 5 turns, and a strong protective Barrier.", 45
+			"Blood Oath", "Sacrifice 30% current HP for +50% DMG & Charm/Paralysis immunity (5t). Kills restore 15% Max HP. Strain +3. [CBT CD]", 24
 	),
 	EVIL_EYE(
 			"Evil Eye Essence", 4, ItemSpriteSheet.EMBER,
 			36, 14, 0, 10, 0, 0f,
 			"Deathgaze Resonance", "Sharpens lethal precision and devastating raw destructive force.",
-			"Disintegration Ray", "Blast all visible enemies within 5 tiles with high-power arcane beams.", 55
+			"Disintegration Ray", "Fire a targeted piercing beam at one line of foes (up to 5 tiles). Cost: 15% Max HP, Strain +3. [CBT CD]", 22
 	),
 	SCORPIO(
 			"Scorpio Essence", 4, ItemSpriteSheet.EMBER,
 			38, 13, 0, 0, 9, 0f,
 			"Acidic Stinger", "30% chance on attack to Cripple and coat foes in Caustic Ooze.",
-			null, null, 0
+			"Acid Barrage", "Line shot (5 tiles) ignoring armor + Ooze/Cripple, recoils 1 tile (no chasm). Cost: 12% Max HP + 40 Hunger, Strain +3. [CBT CD]", 15
+	),
+
+	// ===== 8 NEW HARDCORE ESSENCES (TOTAL: 34) =====
+	MIRE_BOAR(
+			"Mire Boar Essence", 8, ItemSpriteSheet.SHARD,
+			12, 3, 0, 0, 0, 0f,
+			"Momentum Tusk", "Deal +15% melee damage after moving on your previous turn.",
+			"Tusker Charge", "Charge a foe within 3 tiles + Knockback (no chasm); hitting a wall inflicts Vertigo (2t). Cost: 35 Hunger, Strain +2. [CBT CD]", 14
+	),
+	MIMIC(
+			"Mimic Essence", 7, ItemSpriteSheet.OBLIVION_SHARD,
+			10, 4, 0, 0, 2, 0f,
+			"Greedy Maw", "+25% gold drops; 10% on hit for 2-6 bonus gold, 5% foe gains Adrenaline (1t).",
+			"Gamble Bite", "45% crit 1.8x + gold / 30% hit + Barrier 10 / 25% 1.4x but self-bite 10% HT + Bleeding (3t). Cost: 30 Hunger, Strain +2. [CBT CD]", 16
+	),
+	BONE_STALKER(
+			"Bone Stalker Essence", 7, ItemSpriteSheet.OBLIVION_SHARD,
+			14, 5, 0, 0, 0, 0f,
+			"Marrow Shards", "40% chance on ambush/heavy hits to inflict Bleeding.",
+			"Bone Lance", "Pierce foes in a 4-tile line (50% armor pierce + Bleeding). Cost: 10% Max HP, Strain +2. [CBT CD]", 14
+	),
+	GOBLIN_WARCHIEF(
+			"Goblin Warchief Essence", 6, ItemSpriteSheet.EXOTIC_CRYSTALS,
+			20, 6, 0, 0, 0, 0f,
+			"Tribal Fury", "Taking a hit empowers your next melee strike by +20%.",
+			"Warchief's Roar", "5t: +30% DMG, Terror/Charm immunity, push adjacent foes; then Exhausted (3t). Cost: 15% current HP, Strain +3. [CBT CD]", 18
+	),
+	ORC_BERSERKER(
+			"Orc Berserker Essence", 6, ItemSpriteSheet.EXOTIC_CRYSTALS,
+			28, 7, 0, 0, 0, 0f,
+			"Unyielding Rage", "Deal up to +35% melee damage as your HP drops.",
+			"Last Stand", "Cannot die (HP floor 1) + +40% DMG for 2t, then Exhausted & Bleeding (4t)! Cost: 100 Hunger, Strain +4. [CBT CD]", 24
+	),
+	ASH_KNIGHT(
+			"Ash Knight Essence", 5, ItemSpriteSheet.EXOTIC_CRYSTALS,
+			32, 0, 8, 0, 0, 0f,
+			"Cinder Plate", "-50% fire damage taken; 25% chance when hit in melee to inflict Ash Burn (safe for scrolls).",
+			"Ashen Cleave", "Scorch enemies within 3 tiles + Ash Burn, burns yourself 2t. Cost: 60 Hunger, Strain +3. [CBT CD]", 16
+	),
+	BLOOD_LORD(
+			"Blood Lord Essence", 4, ItemSpriteSheet.EMBER,
+			30, 10, 0, 0, 0, 0f,
+			"Crimson Aristocrat", "+30% damage vs Bleeding foes and gain +4 Barrier on hit.",
+			"Sanguine Pact", "Blood wave (2 tiles) inflicts heavy Bleeding & heals 15% of damage dealt. Cost: 20% Max HP, Strain +3. [CBT CD]", 20
+	),
+	ABYSSAL_EXECUTIONER(
+			"Abyssal Executioner Essence", 4, ItemSpriteSheet.EMBER,
+			30, 14, 0, 0, 0, 0f,
+			"Guillotine Edge", "+40% damage vs foes below 35% HP (15% instant kill on normal mobs <15% HP).",
+			"Decapitate", "Execute adjacent foe up to 2.2x missing HP, but suffer Vulnerable (3t)! Cost: 18% Max HP, Strain +4. [CBT CD]", 18
 	),
 
 	// ===== RANK 3 - 1 (Boss Sovereign Essences) =====
 	GOO(
 			"Primordial Goo Essence", 3, ItemSpriteSheet.ENERGY,
 			45, 8, 9, 0, 0, 0f,
-			"Water Regeneration", "Regenerate +2 HP every turn while standing in water.",
-			"Caustic Surge", "Erupt in caustic sludge, dealing heavy damage and oozing all foes within 2 tiles.", 40
+			"Tidal Resilience", "In water: -15% incoming damage & faster fire/ooze cleansing. Slaying foes in water heals +3 HP.",
+			"Caustic Surge", "Erupt in caustic sludge, dealing heavy damage and oozing all foes within 2 tiles. Strain +4. [CBT CD]", 20
 	),
 	TENGU(
 			"Tengu Assassin Essence", 3, ItemSpriteSheet.ENERGY,
 			38, 13, 0, 0, 12, 0.20f,
 			"Windwalker", "Increases movement speed by +20% and grants elite evasion.",
-			"Smoke Veil", "Gain both Invisibility and Haste for 7 turns.", 45
+			"Smoke Veil", "Vanish into Invisibility for 2 turns (no Haste). Cost: 50 Hunger, Strain +4. [CBT CD]", 24
 	),
 	DM300(
 			"DM-300 Titan Essence", 2, ItemSpriteSheet.ENERGY,
 			68, 12, 16, 0, 0, 0f,
-			"Overclocked Armor", "Reflect 35% of melee damage taken back onto the attacker.",
-			"Supercharge", "Engage overdrive: massive Shield, Adrenaline, and Haste for 10 turns.", 60
+			"Overclocked Armor", "Reflect 20% of melee damage taken while shielded (Barrier/Barkskin) or above 40% HP.",
+			"Overclock Slam", "Slam a 3x3 area for heavy damage + Knockback, then suffer Slow (3t). Cost: 10% Max HP, Strain +4. [CBT CD]", 26
 	),
 	DWARF_KING(
 			"Dwarf King Essence", 2, ItemSpriteSheet.ENERGY,
 			60, 16, 12, 0, 0, 0f,
-			"Crown of Command", "Every kill restores 10 HP and grants +8 Barrier.",
-			"Royal Decree", "Terrify, Weaken, and crush all visible enemies with dark sovereign authority.", 55
+			"Crown of Command", "Normal kills grant +8 Barrier (no heal). Elite/Rift/Boss kills restore +5 HP.",
+			"Royal Decree", "Terrify, Weaken, and crush enemies within 3 tiles. Cost: 15% Max HP, Strain +4. [CBT CD]", 26
 	),
 	YOG(
 			"Yog-Dzewa Sovereign Essence", 1, ItemSpriteSheet.ENERGY,
 			100, 24, 18, 0, 15, 0f,
-			"Old God's Dominion", "Attacks heal 20% of damage dealt and have a 45% chance to inflict Burning, Poison, or Ooze.",
-			"Cataclysm", "Annihilate all visible foes with apocalyptic Old God power and cleanse all debuffs.", 60
+			"Old God's Hunger", "35% chance to inflict Burn/Poison/Ooze. Heal 12% ONLY vs debuffed foes. Hunger drains +20% faster.",
+			"Cataclysm", "Devastate foes within 3 tiles (no Cleanse), but suffer Vertigo & Blind (2t). Cost: 25% current HP, Strain +4. [CBT CD]", 30
 	);
 
 	public final String displayName;
@@ -298,6 +349,14 @@ public enum EssenceType {
 			case DM300: return "เอสเซนส์ไททัน DM-300";
 			case DWARF_KING: return "เอสเซนส์ราชาคนแคระ";
 			case YOG: return "เอสเซนส์เทพโบราณย็อก-เซวา";
+			case MIRE_BOAR: return "เอสเซนส์หมูป่าหนองน้ำ";
+			case MIMIC: return "เอสเซนส์มิมิคจอมตะกละ";
+			case BONE_STALKER: return "เอสเซนส์นักล่าโครงกระดูก";
+			case GOBLIN_WARCHIEF: return "เอสเซนส์ขุนพลก็อบลิน";
+			case ORC_BERSERKER: return "เอสเซนส์ออร์คคลั่ง";
+			case ASH_KNIGHT: return "เอสเซนส์อัศวินเถ้าถ่าน";
+			case BLOOD_LORD: return "เอสเซนส์จอมโลหิต";
+			case ABYSSAL_EXECUTIONER: return "เอสเซนส์เพชฌฆาตอเวจี";
 			default: return displayName;
 		}
 	}
@@ -331,6 +390,14 @@ public enum EssenceType {
 			case DM300: return "เกราะโอเวอร์คล็อก";
 			case DWARF_KING: return "มงกุฎแห่งอำนาจ";
 			case YOG: return "อำนาจเทพโบราณ";
+			case MIRE_BOAR: return "เขี้ยวพุ่งชน";
+			case MIMIC: return "ปากตะกละเสี่ยงโชค";
+			case BONE_STALKER: return "เศษกระดูกสังหาร";
+			case GOBLIN_WARCHIEF: return "โทสะชนเผ่า";
+			case ORC_BERSERKER: return "คลั่งไม่ยอมสยบ";
+			case ASH_KNIGHT: return "เกราะเถ้าถ่าน";
+			case BLOOD_LORD: return "ขุนนางโลหิต";
+			case ABYSSAL_EXECUTIONER: return "คมกิโยติน";
 			default: return passiveName;
 		}
 	}
@@ -346,9 +413,9 @@ public enum EssenceType {
 			case THIEF: return "สังหารศัตรูได้รับทองโบนัส (3 + 3×EXP) เข้ากระเป๋าทันที";
 			case SKELETON: return "เพิ่มพลังโจมตีกายภาพและความอึด";
 			case DM100: return "โอกาส 20% เมื่อโจมตีที่จะปล่อยสายฟ้าเสริมดาเมจ";
-			case NECROMANCER: return "ฟื้นฟู 3 HP ทุกครั้งที่สังหารศัตรู";
+			case NECROMANCER: return "สังหารศัตรูได้รับโล่ชั่วคราว +4 (สูงสุด 15% Max HP, ไม่ฮีล HP จริง)";
 			case GUARD: return "เสริมพลังชีวิตและเกราะป้องกันอย่างมาก";
-			case BAT: return "ดูดเลือด 15% จากดาเมจโจมตีประชิด (อย่างน้อย 1 HP)";
+			case BAT: return "ดูดเลือด 10% (ขั้นต่ำ 1 HP) เฉพาะเมื่อศัตรูติดเลือดออกหรือผู้เล่นเลือด <50%";
 			case BRUTE: return "โจมตีประชิดแรงขึ้น +30% เมื่อพลังชีวิตต่ำกว่า 40%!";
 			case SHAMAN: return "โอกาส 20% เมื่อโจมตีที่จะทำให้ศัตรูอ่อนแอหรือเปราะบาง";
 			case SPINNER: return "โอกาส 25% เมื่อโจมตีที่จะทำให้ศัตรูติดพิษร้ายแรง";
@@ -359,11 +426,19 @@ public enum EssenceType {
 			case SUCCUBUS: return "โอกาส 25% เมื่อถูกโจมตีที่จะทำให้ผู้โจมตีติดหลงใหล";
 			case EVIL_EYE: return "เสริมความแม่นยำสังหารและพลังทำลายล้างมหาศาล";
 			case SCORPIO: return "โอกาส 30% เมื่อโจมตีที่จะทำให้ขาพิการและติดเมือกกรด";
-			case GOO: return "ฟื้นฟู +2 HP ทุกเทิร์นขณะยืนอยู่ในน้ำ";
+			case GOO: return "ยืนในน้ำลดดาเมจ -15% และดับไฟ/กรดไว 2x; สังหารศัตรูในน้ำฟื้น +3 HP";
 			case TENGU: return "เพิ่มความเร็วเคลื่อนที่ +20% และการหลบหลีกขั้นสูง";
-			case DM300: return "สะท้อนดาเมจประชิดที่ได้รับ 35% กลับใส่ผู้โจมตี";
-			case DWARF_KING: return "ทุกการสังหารฟื้นฟู 10 HP และรับโล่ป้องกัน +8";
-			case YOG: return "การโจมตีดูดเลือด 20% และโอกาส 45% ติดลุกไหม้ พิษ หรือเมือกกรด";
+			case DM300: return "สะท้อนดาเมจประชิด 20% เมื่อมีโล่/ผิวเปลือกไม้ หรือเลือด >40%";
+			case DWARF_KING: return "ฆ่ามอนปกติได้โล่ +8 (ไม่ฮีล) / ฆ่า Elite, Rift หรือบอสฟื้น +5 HP";
+			case YOG: return "โอกาส 35% ติดไฟ/พิษ/กรด; ดูดเลือด 12% เฉพาะศัตรูที่ติดดีบัฟ; หิวไวขึ้น +20%";
+			case MIRE_BOAR: return "โจมตีประชิดแรงขึ้น +15% หลังเดินในเทิร์นก่อนหน้า";
+			case MIMIC: return "ทองดรอป +25%; โจมตีมีโอกาส 10% ได้ทอง 2-6g หรือ 5% ศัตรูติดคลั่ง 1t";
+			case BONE_STALKER: return "โอกาส 40% เมื่อโจมตีหนัก/ลอบโจมตีที่จะติดเลือดออก";
+			case GOBLIN_WARCHIEF: return "เมื่อโดนตี การโจมตีประชิดครั้งถัดไปแรงขึ้น +20%";
+			case ORC_BERSERKER: return "ยิ่งเลือดเหลือน้อย ยิ่งตีประชิดแรงขึ้น (สูงสุด +35%)";
+			case ASH_KNIGHT: return "ลดดาเมจไฟ 50%; โอกาส 25% เมื่อโดนตีประชิดที่จะเผาเถ้าถ่าน (ไม่เผาคัมภีร์)";
+			case BLOOD_LORD: return "ตีศัตรูที่ติดเลือดออกแรงขึ้น +30% และได้โล่ +4";
+			case ABYSSAL_EXECUTIONER: return "ตีศัตรูเลือด <35% แรงขึ้น +40% (มอนปกติ <15% โอกาส 15% ตายทันที)";
 			default: return passiveDesc;
 		}
 	}
@@ -371,21 +446,35 @@ public enum EssenceType {
 	public String localizedActiveName() {
 		if (!ModLang.isThai() || activeName == null) return activeName;
 		switch (this) {
-			case SNAKE: return "ก้าวพริบตา";
+			case SNAKE: return null;
 			case CRAB: return "เกราะกระดอง";
-			case THIEF: return "พุ่งเงา";
+			case THIEF: return "พุ่งขย้ำนักล่า";
 			case SKELETON: return "ระเบิดกระดูก";
+			case DM100: return "คายประจุสายฟ้า";
+			case NECROMANCER: return "ระเบิดซากวิญญาณ";
 			case GUARD: return "โซ่ตรวนเหล็ก";
 			case BRUTE: return "เสียงคำราม เบเฮลล่า!";
+			case SPINNER: return "ใยพิษพันธนาการ";
 			case ELEMENTAL: return "โนวาธาตุ";
+			case MONK: return "ตั้งรับสวนกลับ";
+			case WARLOCK: return "สาปสูบวิญญาณ";
 			case GOLEM: return "ขยายร่างยักษ์";
-			case SUCCUBUS: return "ย้ายเงาห้วงลึก";
+			case SUCCUBUS: return "พันธสัญญาโลหิต";
 			case EVIL_EYE: return "ลำแสงสลายร่าง";
+			case SCORPIO: return "ห่าฝนกรดเจาะเกราะ";
 			case GOO: return "คลื่นเมือกกรด";
 			case TENGU: return "ม่านหมอกควัน";
-			case DM300: return "โอเวอร์ชาร์จ";
+			case DM300: return "โอเวอร์คล็อกสแลม";
 			case DWARF_KING: return "ราชโองการมืด";
 			case YOG: return "มหันตภัย";
+			case MIRE_BOAR: return "หมูป่าพุ่งทะลวง";
+			case MIMIC: return "เขี้ยวหีบเสี่ยงโชค";
+			case BONE_STALKER: return "หอกกระดูกทะลวง";
+			case GOBLIN_WARCHIEF: return "เสียงคำรามขุนพล";
+			case ORC_BERSERKER: return "ยืนหยัดครั้งสุดท้าย";
+			case ASH_KNIGHT: return "ฟาดเพลิงเถ้าถ่าน";
+			case BLOOD_LORD: return "พันธสัญญาโลหิตแดง";
+			case ABYSSAL_EXECUTIONER: return "ประหารตัดเศียร";
 			default: return activeName;
 		}
 	}
@@ -393,21 +482,35 @@ public enum EssenceType {
 	public String localizedActiveDesc() {
 		if (!ModLang.isThai() || activeDesc == null) return activeDesc;
 		switch (this) {
-			case SNAKE: return "รับสถานะเร่งความเร็ว 4 เทิร์นเพื่อหลบหลีกศัตรู";
-			case CRAB: return "รับเกราะผิวเปลือกไม้และโล่ป้องกัน 8 เทิร์น";
-			case THIEF: return "หายตัวเข้าสู่สถานะล่องหน 5 เทิร์น";
-			case SKELETON: return "ระเบิดเศษกระดูกสร้างความเสียหายแก่ศัตรูรอบตัว";
-			case GUARD: return "ทำให้ศัตรูในสายตาระยะ 4 ช่องติดขาพิการและอ่อนแอ";
-			case BRUTE: return "คำรามปลุกคลั่ง: รับอะดรีนาลีนและอวยพร 8 เทิร์น พร้อมข่มขวัญศัตรูใกล้เคียง";
-			case ELEMENTAL: return "ปลดปล่อยเปลวไฟและไอเย็นใส่ศัตรูในระยะ 3 ช่องรอบตัว";
-			case GOLEM: return "ขยายร่างยักษ์ 10 เทิร์น: ดาเมจประชิด +30%, โล่หนา, ผิวเปลือกไม้, อวยพร และอะดรีนาลีน!";
-			case SUCCUBUS: return "รับเร่งความเร็ว, ล่องหน 5 เทิร์น และโล่ป้องกันหนา";
-			case EVIL_EYE: return "ยิงลำแสงเวทพลังสูงทะลุทะลวงใส่ศัตรูทุกตัวในสายตาระยะ 5 ช่อง";
-			case GOO: return "ระเบิดเมือกกรดสร้างดาเมจหนักและติดเมือกกรดใส่ศัตรูในระยะ 2 ช่อง";
-			case TENGU: return "รับทั้งล่องหนและเร่งความเร็ว 7 เทิร์น";
-			case DM300: return "เปิดโหมดโอเวอร์ไดรฟ์: โล่ป้องกันมหาศาล, อะดรีนาลีน และเร่งความเร็ว 10 เทิร์น";
-			case DWARF_KING: return "โจมตีและทำให้ศัตรูทุกตัวในสายตาหวาดกลัวและอ่อนแอ";
-			case YOG: return "ล้างดีบัฟทั้งหมดและทำลายล้างศัตรูทุกตัวในสายตาด้วยพลังเทพโบราณ";
+			case SNAKE: return null;
+			case CRAB: return "รับเกราะผิวเปลือกไม้และโล่ป้องกัน 8 เทิร์น [CD ลดเฉพาะตอนสู้]";
+			case THIEF: return "พุ่งตีศัตรูในสายตาระยะ 3 ช่อง (ติดคริ) แต่ติดเปราะบาง 3 เทิร์น (หิว +40, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case SKELETON: return "ระเบิดเศษกระดูกสร้างความเสียหายแก่ศัตรูรอบตัว [CD ลดเฉพาะตอนสู้]";
+			case DM100: return "ชิ่งสายฟ้า 3 ตัว (4 ช่อง) แต่ยืนในน้ำช็อตตัวเอง 10% HT (หิว +35, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case NECROMANCER: return "ระเบิดรัศมี 2 ช่อง + ขาพิการ/อ่อนแอ + โล่ +8/ตัว (เพดาน 15% HT, จ่าย 12% HT, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case GUARD: return "ทำให้ศัตรูในสายตาระยะ 4 ช่องติดขาพิการและอ่อนแอ [CD ลดเฉพาะตอนสู้]";
+			case BRUTE: return "คำรามปลุกคลั่ง: รับอะดรีนาลีนและอวยพร 8 เทิร์น พร้อมข่มขวัญศัตรูใกล้เคียง [CD ลดเฉพาะตอนสู้]";
+			case SPINNER: return "ตรึงขา (Roots 4t) + พิษหนักระยะ 4 ช่อง แต่ตัวเองช้าลง 2t (หิว +45, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case ELEMENTAL: return "ปลดปล่อยเปลวไฟและไอเย็นใส่ศัตรูในระยะ 3 ช่องรอบตัว [CD ลดเฉพาะตอนสู้]";
+			case MONK: return "ตั้งท่า 2t: ลดดาเมจประชิด 70% + สวนคริ แต่โดนเวทแรง +25% (หิว +40, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case WARLOCK: return "สาปศัตรู (Hex/เปราะ 5t) ฆ่าได้ลด CD แกนทั้งหมด -4 (จ่าย 10% HT, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case GOLEM: return "ขยายร่างยักษ์ 6 เทิร์น: ดาเมจ +35%, ผิวเปลือกไม้, กันอัมพาต แต่หลบหลีก -30%, ช้า 0.75x และหมดเวลาติดอ่อนล้าหนัก 4t (หิว +80, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case SUCCUBUS: return "สละ 30% HP ปัจจุบัน รับดาเมจ +50% และกันเสน่ห์/อัมพาต 5t (ฆ่าได้คืน 15% Max HP, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case EVIL_EYE: return "ยิงลำแสงเส้นตรง 1 แนว (ระยะ 5 ช่อง) จ่าย 15% Max HP, Strain +3 [CD ลดเฉพาะตอนสู้]";
+			case SCORPIO: return "ยิงกรดเส้นตรง 5 ช่อง เจาะเกราะ 100% + กระเด้งถอย 1 ช่อง (กันตกเหว, จ่าย 12% HT + หิว 40, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case GOO: return "ระเบิดเมือกกรดสร้างดาเมจหนักและติดเมือกกรดใส่ศัตรูในระยะ 2 ช่อง (Strain +4) [CD ลดเฉพาะตอนสู้]";
+			case TENGU: return "หายตัวล่องหน 2 เทิร์น (ไม่มีเร่งความเร็ว) จ่ายความหิว +50, Strain +4 [CD ลดเฉพาะตอนสู้]";
+			case DM300: return "ทุบพื้น 3×3 ดาเมจหนัก + ผลักกระเด็น แต่ติดเชื่องช้า 3t (จ่าย 10% Max HP, Strain +4) [CD ลดเฉพาะตอนสู้]";
+			case DWARF_KING: return "โจมตีและข่มขวัญศัตรูในระยะ 3 ช่อง (จ่าย 15% Max HP, Strain +4) [CD ลดเฉพาะตอนสู้]";
+			case YOG: return "ระเบิดพลังเทพโบราณระยะ 3 ช่อง (ไม่ล้างดีบัฟ) ติดมึนงง/ตาบอด 2t (จ่าย 25% HP ปัจจุบัน, Strain +4) [CD ลดเฉพาะตอนสู้]";
+			case MIRE_BOAR: return "พุ่งชนระยะ 3 ช่อง + ผลักกระเด็น (กันตกเหว, ชนกำแพงติดมึน 2t, หิว +35, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case MIMIC: return "สุ่มกัด: 45% คริ 1.8x+ทอง / 30% โล่ +10 / 25% กัด 1.4x แต่กัดมือตัวเอง 10% HT+เลือดออก 3t (หิว +30, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case BONE_STALKER: return "ปาหอกกระดูกเส้นตรง 4 ช่อง (เจาะเกราะ 50% + เลือดออก, จ่าย 10% HT, Strain +2) [CD ลดเฉพาะตอนสู้]";
+			case GOBLIN_WARCHIEF: return "คลั่ง 5t (+30% DMG, กันหวาดกลัว/เสน่ห์, ผลักรอบตัว) จบติดอ่อนล้า 3t (จ่าย 15% HP, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case ORC_BERSERKER: return "ไม่ตาย 2t (HP>=1) + ตีแรง +40% หมดเวลาติดอ่อนล้าและเลือดออก 4t! (หิว +100, Strain +4) [CD ลดเฉพาะตอนสู้]";
+			case ASH_KNIGHT: return "ฟาดเพลิงระยะ 3 ช่อง + เผาเถ้าถ่าน (ไม่เผาคัมภีร์) เผาตัวเอง 2t (หิว +60, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case BLOOD_LORD: return "คลื่นเลือด 2 ช่อง ติดเลือดออกหนัก + ดูดเลือด 15% (จ่าย 20% HT, Strain +3) [CD ลดเฉพาะตอนสู้]";
+			case ABYSSAL_EXECUTIONER: return "ฟันประหารสูงสุด 2.2x ตามเลือดที่หาย แต่ติดเปราะบาง 3t! (จ่าย 18% HT, Strain +4) [CD ลดเฉพาะตอนสู้]";
 			default: return activeDesc;
 		}
 	}
@@ -470,6 +573,14 @@ public enum EssenceType {
 			case DM300: return ModLang.t("Boss (Fl.15) - DM-300 (100% drop)", "บอส (ชั้น 15) - ไททัน DM-300 (ดรอป 100%)");
 			case DWARF_KING: return ModLang.t("Boss (Fl.20) - Dwarf King (100% drop)", "บอส (ชั้น 20) - ราชาคนแคระ (ดรอป 100%)");
 			case YOG: return ModLang.t("Final Boss (Fl.25) - Yog-Dzewa (100% drop)", "บอสใหญ่ (ชั้น 25) - เทพโบราณย็อก-เซวา (ดรอป 100%)");
+			case MIRE_BOAR: return ModLang.t("Sewers (Fl.2-4) - Mire Boar", "ท่อระบายน้ำ (ชั้น 2-4) - หมูป่าหนองน้ำ");
+			case MIMIC: return ModLang.t("All Floors - Mimic", "ทุกชั้น - หีบปีศาจมิมิค");
+			case BONE_STALKER: return ModLang.t("Prison (Fl.6-9) - Bone Stalker", "คุกใต้ดิน (ชั้น 6-9) - นักล่าโครงกระดูก");
+			case GOBLIN_WARCHIEF: return ModLang.t("Rift Boss (Goblin Forest) - Goblin Warchief", "บอสรอยแยก (ป่าก็อบลิน) - ขุนพลก็อบลิน");
+			case ORC_BERSERKER: return ModLang.t("Caves (Fl.11-14) - Orc Berserker", "ถ้ำลึก (ชั้น 11-14) - ออร์คคลั่ง");
+			case ASH_KNIGHT: return ModLang.t("Dwarf City (Fl.16-19) - Ash Knight", "นครคนแคระ (ชั้น 16-19) - อัศวินเถ้าถ่าน");
+			case BLOOD_LORD: return ModLang.t("Rift Boss (Blood Citadel) - Blood Lord", "บอสรอยแยก (ปราสาทโลหิต) - จอมโลหิต");
+			case ABYSSAL_EXECUTIONER: return ModLang.t("Demon Halls (Fl.21-24) - Abyssal Executioner", "โถงปีศาจ (ชั้น 21-24) - เพชฌฆาตอเวจี");
 			default: return "";
 		}
 	}
@@ -500,11 +611,19 @@ public enum EssenceType {
 		if (mob instanceof Tengu) return TENGU;
 		if (mob instanceof Goo) return GOO;
 
+		// New Labyrinth Zone Monsters (check BEFORE base classes!)
+		if (mob instanceof NewLabyrinthMobs.AbyssalExecutioner) return ABYSSAL_EXECUTIONER;
+		if (mob instanceof NewLabyrinthMobs.AshKnight) return ASH_KNIGHT;
+		if (mob instanceof NewLabyrinthMobs.OrcBerserker) return ORC_BERSERKER;
+		if (mob instanceof NewLabyrinthMobs.BoneStalker) return BONE_STALKER;
+		if (mob instanceof NewLabyrinthMobs.MireBoar) return MIRE_BOAR;
+
 		// Iconic Dimensional Rift Mobs (Goblin Forest & Blood Citadel)
-		if (mob instanceof RiftMobs.GoblinWarchief) return BRUTE;
+		if (mob instanceof RiftMobs.GoblinWarchief) return GOBLIN_WARCHIEF;
 		if (mob instanceof RiftMobs.GoblinShaman) return SHAMAN;
 		if (mob instanceof RiftMobs.GoblinRaider || mob instanceof RiftMobs.GoblinTrapper) return GNOLL;
-		if (mob instanceof RiftMobs.BloodLord || mob instanceof RiftMobs.CrimsonNoble) return SUCCUBUS;
+		if (mob instanceof RiftMobs.BloodLord) return BLOOD_LORD;
+		if (mob instanceof RiftMobs.CrimsonNoble) return SUCCUBUS;
 		if (mob instanceof RiftMobs.VampireKnight) return NECROMANCER;
 		if (mob instanceof RiftMobs.BloodBat) return BAT;
 
@@ -544,7 +663,7 @@ public enum EssenceType {
 		if (mob instanceof Rat) return RAT;
 		if (mob instanceof Swarm) return BAT;
 		if (mob instanceof Wraith) return NECROMANCER;
-		if (mob instanceof Mimic) return THIEF;
+		if (mob instanceof Mimic) return MIMIC;
 		if (mob instanceof Statue) return GOLEM;
 		if (mob instanceof Piranha) return CRAB;
 
@@ -589,15 +708,15 @@ public enum EssenceType {
 
 	public static EssenceType randomForDepth(int depth) {
 		if (depth <= 4) {
-			return Random.element(new EssenceType[]{RAT, SNAKE, GNOLL, CRAB, SLIME});
+			return Random.element(new EssenceType[]{RAT, SNAKE, GNOLL, CRAB, SLIME, MIRE_BOAR});
 		} else if (depth <= 9) {
-			return Random.element(new EssenceType[]{THIEF, SKELETON, DM100, NECROMANCER, GUARD});
+			return Random.element(new EssenceType[]{THIEF, SKELETON, DM100, NECROMANCER, GUARD, BONE_STALKER, MIMIC});
 		} else if (depth <= 14) {
-			return Random.element(new EssenceType[]{BAT, BRUTE, SHAMAN, SPINNER});
+			return Random.element(new EssenceType[]{BAT, BRUTE, SHAMAN, SPINNER, ORC_BERSERKER});
 		} else if (depth <= 19) {
-			return Random.element(new EssenceType[]{ELEMENTAL, MONK, WARLOCK, GOLEM});
+			return Random.element(new EssenceType[]{ELEMENTAL, MONK, WARLOCK, GOLEM, ASH_KNIGHT});
 		} else {
-			return Random.element(new EssenceType[]{SUCCUBUS, EVIL_EYE, SCORPIO});
+			return Random.element(new EssenceType[]{SUCCUBUS, EVIL_EYE, SCORPIO, ABYSSAL_EXECUTIONER});
 		}
 	}
 }

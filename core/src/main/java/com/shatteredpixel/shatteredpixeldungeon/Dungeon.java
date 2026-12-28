@@ -566,7 +566,18 @@ public class Dungeon {
 		} else if (hero.belongings.getItem(SoulVessel.class) == null) {
 			new SoulVessel().collect();
 		}
-		HeroEssences.get(hero);
+		HeroEssences heSwitch = HeroEssences.get(hero);
+		MageArcaneSkills msSwitch = MageArcaneSkills.peek(hero);
+		if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TownLevel) {
+			if (heSwitch != null) heSwitch.onReturnToTown();
+			if (msSwitch != null) msSwitch.onReturnToTown();
+			com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulStrain ss =
+					hero.buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulStrain.class);
+			if (ss != null) ss.detach();
+		} else {
+			if (heSwitch != null) heSwitch.onFloorChange();
+			if (msSwitch != null) msSwitch.onFloorChange();
+		}
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();

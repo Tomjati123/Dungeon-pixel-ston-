@@ -168,6 +168,20 @@ public class TownLevel extends Level {
 		map[7 * WIDTH + 13] = Terrain.STATUE;
 		map[7 * WIDTH + 17] = Terrain.STATUE;
 
+		// Guild Hall furnishings (leaving center archway & Guild Master clear)
+		map[4 * WIDTH + 11] = Terrain.REGION_DECO;
+		map[4 * WIDTH + 19] = Terrain.REGION_DECO;
+		map[5 * WIDTH + 12] = Terrain.PEDESTAL;
+		map[5 * WIDTH + 18] = Terrain.PEDESTAL;
+		map[6 * WIDTH + 12] = Terrain.EMBERS;
+		map[6 * WIDTH + 18] = Terrain.EMBERS;
+
+		// Plaza approach lantern braziers (4 corners outside the central dais)
+		map[10 * WIDTH + 13] = Terrain.EMBERS;
+		map[10 * WIDTH + 17] = Terrain.EMBERS;
+		map[20 * WIDTH + 13] = Terrain.EMBERS;
+		map[20 * WIDTH + 17] = Terrain.EMBERS;
+
 		// 5. West District: Rafdonia Open-Air Market Square (x: 2..9, y: 10..18)
 		// Open outdoor cobbled market courtyard (NO dungeon walls trapping the shop!)
 		Painter.fill(this, 3, 11, 7, 8, Terrain.EMPTY);
@@ -207,9 +221,13 @@ public class TownLevel extends Level {
 		Painter.fill(this, MID_X - 1, 22, 3, 1, Terrain.EMPTY_SP);
 		// Cozy wooden tables, tavern hearths & ale barrels
 		map[24 * WIDTH + 12] = Terrain.PEDESTAL;
+		map[24 * WIDTH + 13] = Terrain.PEDESTAL;
+		map[24 * WIDTH + 17] = Terrain.PEDESTAL;
 		map[24 * WIDTH + 18] = Terrain.PEDESTAL;
 		map[26 * WIDTH + 12] = Terrain.EMBERS;
 		map[26 * WIDTH + 18] = Terrain.EMBERS;
+		map[23 * WIDTH + 11] = Terrain.REGION_DECO;
+		map[23 * WIDTH + 19] = Terrain.REGION_DECO;
 		map[27 * WIDTH + 11] = Terrain.REGION_DECO;
 		map[27 * WIDTH + 19] = Terrain.REGION_DECO;
 		map[22 * WIDTH + 12] = Terrain.WALL_DECO;
@@ -219,30 +237,49 @@ public class TownLevel extends Level {
 		// North-East Open-Air Training Yard (x: 23..28, y: 3..8)
 		Painter.fill(this, 23, 3, 5, 5, Terrain.EMPTY);
 		map[4 * WIDTH + 24] = Terrain.BARRICADE;
+		map[4 * WIDTH + 25] = Terrain.BARRICADE;
 		map[4 * WIDTH + 26] = Terrain.STATUE;
+		map[3 * WIDTH + 23] = Terrain.REGION_DECO;
+		map[3 * WIDTH + 27] = Terrain.REGION_DECO;
 		map[6 * WIDTH + 25] = Terrain.EMBERS;
 		// Path from NE Training Yard to East Courtyard
 		Painter.fill(this, 21, 5, 2, 6, Terrain.EMPTY);
 
-		// North-West Park Walkways around the duck pond
+		// North-West Park Walkways around the duck pond (connected cleanly to north ring road)
 		Painter.fill(this, 5, 6, 2, 5, Terrain.EMPTY);
 		Painter.fill(this, 7, 4, 3, 2, Terrain.EMPTY);
+		Painter.fill(this, 9, 4, 2, 4, Terrain.EMPTY);
+		map[2 * WIDTH + 2] = Terrain.HIGH_GRASS;
+		map[2 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[6 * WIDTH + 3] = Terrain.HIGH_GRASS;
 		map[7 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[7 * WIDTH + 4] = Terrain.HIGH_GRASS;
+		map[8 * WIDTH + 2] = Terrain.HIGH_GRASS;
 		map[8 * WIDTH + 4] = Terrain.HIGH_GRASS;
 
 		// South-West Riverside Park & Garden (x: 3..8, y: 23..28)
 		Painter.fill(this, 5, 22, 2, 5, Terrain.EMPTY);
+		map[23 * WIDTH + 2] = Terrain.HIGH_GRASS;
 		map[24 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[25 * WIDTH + 3] = Terrain.HIGH_GRASS;
 		map[26 * WIDTH + 3] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 7] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 8] = Terrain.HIGH_GRASS;
+		map[24 * WIDTH + 8] = Terrain.REGION_DECO;
 		map[25 * WIDTH + 7] = Terrain.STATUE;
 		map[27 * WIDTH + 5] = Terrain.EMBERS;
 
-		// South-East Fountain Park (x: 22..28, y: 23..28)
-		Painter.fill(this, 24, 22, 2, 5, Terrain.EMPTY);
+		// South-East Fountain Park (fixed walkway so water no longer floods path)
+		Painter.fill(this, 23, 22, 2, 5, Terrain.EMPTY);
 		Painter.fill(this, 25, 24, 3, 3, Terrain.WATER);
 		map[25 * WIDTH + 26] = Terrain.STATUE;
+		map[23 * WIDTH + 22] = Terrain.HIGH_GRASS;
 		map[23 * WIDTH + 27] = Terrain.HIGH_GRASS;
+		map[23 * WIDTH + 28] = Terrain.HIGH_GRASS;
 		map[27 * WIDTH + 23] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 24] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 27] = Terrain.HIGH_GRASS;
+		map[27 * WIDTH + 28] = Terrain.HIGH_GRASS;
 
 		// Subtle sunlit cobblestone wear on open streets
 		for (int i = 0; i < length(); i++) {
@@ -318,9 +355,12 @@ public class TownLevel extends Level {
 				return;
 			}
 		}
-		TownEssenceAltar altar = new TownEssenceAltar();
-		altar.pos = altarCell();
-		mobs.add(altar);
+		int cell = altarCell();
+		if (cell >= 0 && cell < length() && map[cell] != Terrain.WALL && Actor.findChar(cell) == null) {
+			TownEssenceAltar altar = new TownEssenceAltar();
+			altar.pos = cell;
+			mobs.add(altar);
+		}
 	}
 
 	/**
@@ -391,6 +431,17 @@ public class TownLevel extends Level {
 			case Terrain.REGION_DECO:
 			case Terrain.REGION_DECO_ALT:
 				return ModLang.t("Merchant Barrel", "ถังไม้สินค้า");
+			case Terrain.EMPTY_SP:
+				return ModLang.t("Timber Floor & Plaza", "พื้นไม้และลานพิธีเมืองราฟโดเนีย");
+			case Terrain.PEDESTAL:
+				return ModLang.t("Town Counter / Table", "เคาน์เตอร์ / โต๊ะไม้");
+			case Terrain.EMBERS:
+				return ModLang.t("Lit Brazier / Hearth", "เตาผิงและกองไฟให้แสงสว่าง");
+			case Terrain.BARRICADE:
+				return ModLang.t("Training Dummy", "หุ่นฝึกซ้อมของนักสำรวจ");
+			case Terrain.STATUE:
+			case Terrain.STATUE_SP:
+				return ModLang.t("Rafdonia Statue", "รูปปั้นประดับเมืองราฟโดเนีย");
 			default:
 				return super.tileName(tile);
 		}
@@ -420,6 +471,27 @@ public class TownLevel extends Level {
 				return ModLang.t(
 						"Sturdy oak barrels filled with market provisions and tavern ale.",
 						"ถังไม้โอ๊คที่บรรจุเสบียงตลาดและเอลชั้นดีของโรงเตี๊ยม");
+			case Terrain.EMPTY_SP:
+				return ModLang.t(
+						"Warm polished oak planks and ceremonial stone tiles across Rafdonia's buildings, bridges, and gate dais.",
+						"พื้นไม้โอ๊คขัดเงาและหินลานพิธีที่ปูตามอาคาร สะพานข้ามคลอง และแท่นประตูเขาวงกต");
+			case Terrain.PEDESTAL:
+				return ModLang.t(
+						"A sturdy wooden table or counter used by Rafdonia's merchants, guild officers, and tavern guests.",
+						"โต๊ะหรือเคาน์เตอร์ไม้เนื้อแข็งสำหรับวางแผนภารกิจ ค้าขาย และนั่งพักในโรงเตี๊ยม");
+			case Terrain.EMBERS:
+				return ModLang.t(
+						"A warm burning brazier or camp hearth illuminating Rafdonia's lively streets and halls.",
+						"เตาผิงและกองไฟที่ลุกโชติช่วงอบอุ่น คอยให้แสงสว่างทั่วท้องถนนและอาคารเมืองราฟโดเนีย");
+			case Terrain.BARRICADE:
+				return ModLang.t(
+						"A battered wooden sparring dummy used by barbarians and rookies before entering the Labyrinth.",
+						"หุ่นไม้ฝึกซ้อมที่เต็มไปด้วยรอยฟัน ไว้ให้นักสำรวจและคนเถื่อนวอร์มมือก่อนลงเขาวงกต");
+			case Terrain.STATUE:
+			case Terrain.STATUE_SP:
+				return ModLang.t(
+						"A weathered monument honoring explorers who survived the depths of the Labyrinth.",
+						"รูปปั้นอนุสรณ์เพื่อเป็นเกียรติแก่เหล่านักสำรวจที่รอดชีวิตกลับมาจากเขาวงกต");
 			default:
 				return super.tileDesc(tile);
 		}
@@ -430,12 +502,148 @@ public class TownLevel extends Level {
 		super.addVisuals();
 		visuals.add(new LabyrinthGateAura(gateCell()));
 		visuals.add(new RiftLevel.RiftPortalEmitter(altarCell(), 0xFFCC44));
+		visuals.add(new RiftLevel.RiftPortalEmitter(MID_Y * WIDTH + 26, 0x66EECC));
+		// Warm living flames on every brazier, tavern hearth, and camp fire in Rafdonia
+		int[] flameCells = new int[]{
+				12 * WIDTH + 7, 18 * WIDTH + 7,
+				6 * WIDTH + 12, 6 * WIDTH + 18,
+				26 * WIDTH + 12, 26 * WIDTH + 18,
+				6 * WIDTH + 25, 27 * WIDTH + 5,
+				10 * WIDTH + 13, 10 * WIDTH + 17,
+				20 * WIDTH + 13, 20 * WIDTH + 17
+		};
+		for (int cell : flameCells) {
+			visuals.add(new HearthFlameEmitter(cell));
+		}
+		// Sparkles on outdoor park ponds, fountain & canals
+		int[] waterCells = new int[]{
+				4 * WIDTH + 4, 25 * WIDTH + 26, 20 * WIDTH + 5, 20 * WIDTH + 24
+		};
+		for (int cell : waterCells) {
+			visuals.add(new WaterSparkleEmitter(cell));
+		}
 		// Gentle sunlit breeze motes floating over the outdoor parks & plaza
 		visuals.add(new SunlitBreezeEmitter(4 * WIDTH + 5));
 		visuals.add(new SunlitBreezeEmitter(25 * WIDTH + 26));
 		visuals.add(new SunlitBreezeEmitter(MID_Y * WIDTH + 7));
 		visuals.add(new SunlitBreezeEmitter(12 * WIDTH + MID_X));
 		return visuals;
+	}
+
+	public static class HearthFlameEmitter extends Emitter {
+
+		private int pos;
+
+		private static final Emitter.Factory FACTORY = new Factory() {
+			@Override
+			public void emit(Emitter emitter, int index, float x, float y) {
+				FlameMote p = (FlameMote) emitter.recycle(FlameMote.class);
+				p.reset(x, y);
+			}
+
+			@Override
+			public boolean lightMode() {
+				return true;
+			}
+		};
+
+		public HearthFlameEmitter(int pos) {
+			super();
+			this.pos = pos;
+			PointF p = DungeonTilemap.tileCenterToWorld(pos);
+			pos(p.x - 4, p.y - 3, 8, 5);
+			pour(FACTORY, 0.18f);
+		}
+
+		@Override
+		public void update() {
+			if (visible = (pos < Dungeon.level.heroFOV.length && Dungeon.level.heroFOV[pos])) {
+				super.update();
+			}
+		}
+	}
+
+	public static class FlameMote extends PixelParticle {
+		public FlameMote() {
+			super();
+			color(Random.Int(2) == 0 ? 0xFF9933 : 0xFFDD55);
+			am = 0.85f;
+			lifespan = 0.55f;
+		}
+
+		public void reset(float x, float y) {
+			revive();
+			this.x = x;
+			this.y = y;
+			left = lifespan;
+			speed.set(Random.Float(-6, 6), Random.Float(-22, -10));
+			size(Random.Float(1.4f, 2.6f));
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			float ratio = left / lifespan;
+			am = ratio * 0.85f;
+			size(1.0f + ratio * 1.6f);
+		}
+	}
+
+	public static class WaterSparkleEmitter extends Emitter {
+
+		private int pos;
+
+		private static final Emitter.Factory FACTORY = new Factory() {
+			@Override
+			public void emit(Emitter emitter, int index, float x, float y) {
+				SparkleMote p = (SparkleMote) emitter.recycle(SparkleMote.class);
+				p.reset(x, y);
+			}
+
+			@Override
+			public boolean lightMode() {
+				return true;
+			}
+		};
+
+		public WaterSparkleEmitter(int pos) {
+			super();
+			this.pos = pos;
+			PointF p = DungeonTilemap.tileCenterToWorld(pos);
+			pos(p.x - 10, p.y - 10, 20, 20);
+			pour(FACTORY, 0.45f);
+		}
+
+		@Override
+		public void update() {
+			if (visible = (pos < Dungeon.level.heroFOV.length && Dungeon.level.heroFOV[pos])) {
+				super.update();
+			}
+		}
+	}
+
+	public static class SparkleMote extends PixelParticle {
+		public SparkleMote() {
+			super();
+			color(0xCCEEFF);
+			am = 0.7f;
+			lifespan = 0.8f;
+		}
+
+		public void reset(float x, float y) {
+			revive();
+			this.x = x;
+			this.y = y;
+			left = lifespan;
+			speed.set(Random.Float(-3, 3), Random.Float(-3, 3));
+			size(1.2f);
+		}
+
+		@Override
+		public void update() {
+			super.update();
+			am = (float) Math.sin((left / lifespan) * Math.PI) * 0.75f;
+		}
 	}
 
 	public static class SunlitBreezeEmitter extends Emitter {

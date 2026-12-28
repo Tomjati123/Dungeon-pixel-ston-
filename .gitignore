@@ -22,3 +22,7 @@ local.properties
 #intellij project files
 *.iml
 *.idea
+
+# Local environment / API keys
+.env
+.env.local

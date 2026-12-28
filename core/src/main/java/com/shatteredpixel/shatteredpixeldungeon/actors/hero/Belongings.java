@@ -387,6 +387,12 @@ public class Belongings implements Iterable<Item> {
 		for (Item item : backpack) {
 			if (item instanceof EquipableItem || item instanceof Wand) {
 				item.cursedKnown = true;
+			} else if (item instanceof com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem) {
+				com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem ni =
+						(com.shatteredpixel.shatteredpixeldungeon.numbered.NumberedItem) item;
+				if (ni.attuned) {
+					ni.identify();
+				}
 			}
 		}
 		Item.updateQuickslot();

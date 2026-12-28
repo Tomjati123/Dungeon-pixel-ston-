@@ -330,21 +330,17 @@ public class Ring extends KindofMisc {
 	}
 	
 	public void onHeroGainExp( float levelPercent, Hero hero ){
-		if (isIdentified() || !isEquipped(hero)) return;
+		// Hardcore identification: rings do not passively self-identify from gaining EXP;
+		// players must use an identification item (Scroll of Identify, Well of Awareness, etc.).
+		if (isIdentified() || !isEquipped(hero) || !ShardOfOblivion.passiveIDDisabled()) return;
 		levelPercent *= Talent.itemIDSpeedFactor(hero, this);
 		//becomes IDed after 1 level
 		levelsToID -= levelPercent;
 		if (levelsToID <= 0){
-			if (ShardOfOblivion.passiveIDDisabled()){
-				if (levelsToID > -1){
-					GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
-				}
-				setIDReady();
-			} else {
-				identify();
-				GLog.p(Messages.get(Ring.class, "identify"));
-				Badges.validateItemLevelAquired(this);
+			if (levelsToID > -1){
+				GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 			}
+			setIDReady();
 		}
 	}
 

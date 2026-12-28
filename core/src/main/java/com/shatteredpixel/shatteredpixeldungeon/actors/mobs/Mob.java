@@ -1052,10 +1052,19 @@ public abstract class Mob extends Char {
 				HeroEssences he = HeroEssences.peek(Dungeon.hero);
 				if (he != null) {
 					he.onEnemyKill(Dungeon.hero, this);
+					he.reduceCooldowns(2);
+					if (buff(com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.SoulSiphonMark.class) != null) {
+						he.reduceCooldowns(4);
+					}
 				}
 
 				HeroNumberedItems.onEnemyKill(Dungeon.hero, this);
 				MageArcaneSkills.onEnemyKill(Dungeon.hero);
+				MageArcaneSkills msCd = MageArcaneSkills.peek(Dungeon.hero);
+				if (msCd != null) {
+					msCd.reduceCooldowns(2);
+				}
+				com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.SoulRejection.onKill(Dungeon.hero);
 				GuildProgression.onMobKilled(this);
 
 				BarbarianTotem totem = Dungeon.hero.belongings.getItem(BarbarianTotem.class);

@@ -88,11 +88,17 @@ public class NumberedItem extends Item {
 
 	@Override
 	public ItemSprite.Glowing glowing() {
+		if (!isIdentified()) {
+			return new ItemSprite.Glowing(0xBBBB99, attuned ? 0.4f : 0.85f);
+		}
 		return new ItemSprite.Glowing(relicType.glowColor, attuned ? 0.35f : 0.85f);
 	}
 
 	@Override
 	public String name() {
+		if (!isIdentified()) {
+			return ModLang.t("Unidentified Numbered Relic", "รีลิกหมายเลขปริศนา") + (attuned ? " [ON]" : "");
+		}
 		return relicType.fullTitle() + (attuned ? " [ON]" : "");
 	}
 
@@ -102,12 +108,12 @@ public class NumberedItem extends Item {
 			if (relicType.hasActiveSkill() && cooldown > 0) {
 				return Integer.toString(cooldown);
 			}
-			if (relicType == NumberedItemType.NO_0109_DEATHLESS_CROWN && cheatDeathCooldown > 0) {
+			if (isIdentified() && relicType == NumberedItemType.NO_0109_DEATHLESS_CROWN && cheatDeathCooldown > 0) {
 				return "CD";
 			}
 			return "ON";
 		}
-		return relicType.shortTag();
+		return isIdentified() ? relicType.shortTag() : "???";
 	}
 
 	@Override
@@ -115,6 +121,25 @@ public class NumberedItem extends Item {
 		Hero hero = Dungeon.hero;
 		int used = hero != null ? HeroNumberedItems.attunedCount(hero) : 0;
 		int max = hero != null ? HeroNumberedItems.maxAttuned(hero) : 2;
+
+		if (!isIdentified()) {
+			StringBuilder sb = new StringBuilder();
+			sb.append(ModLang.t(
+					"An unappraised Numbered Relic from the Labyrinth. Its serial number, grade, powers, and hidden trade-offs are unknown until identified with a _Scroll of Identify_ or a _Well of Awareness_.\n\n",
+					"รีลิกหมายเลขจากเขาวงกตที่ยังไม่ผ่านการประเมิน หมายเลข ระดับ ความสามารถ และผลข้างเคียงที่ซ่อนอยู่จะไม่ถูกเปิดเผยจนกว่าจะระบุด้วย _คัมภีร์ระบุไอเทม (Scroll of Identify)_ หรือ _บ่อน้ำแห่งการหยั่งรู้_\n\n"));
+			sb.append(ModLang.t("Status: ", "สถานะ: "))
+					.append(attuned
+							? ModLang.t("_ATTUNED (Active - Unknown Effects)_", "_เชื่อมพลังแล้ว (กำลังทำงาน - ไม่ทราบผล)_")
+							: ModLang.t("Unattuned (Inactive)", "ยังไม่เชื่อมพลัง"))
+					.append(ModLang.t("  [Slots: ", "  [สล็อต: ")).append(used).append("/").append(max).append("]\n\n");
+			sb.append(ModLang.t(
+					"_High Risk:_ You may attune and test this relic blind, though dangerous trade-offs may take effect immediately. Unappraised relics sell for only " + value() + " Gold.",
+					"_เสี่ยงดวง:_ คุณสามารถเชื่อมพลังเพื่อทดลองใช้งานโดยไม่ระบุได้ แต่ผลข้างเคียงอันตรายอาจทำงานทันที รีลิกที่ยังไม่ระบุขายได้เพียง " + value() + " ทอง"));
+			if (attuned && relicType.hasActiveSkill() && cooldown > 0) {
+				sb.append(ModLang.t("\n\n(Unknown active skill recharging: " + cooldown + " turns)", "\n\n(สกิลปริศนากำลังคูลดาวน์: " + cooldown + " เทิร์น)"));
+			}
+			return sb.toString();
+		}
 
 		StringBuilder sb = new StringBuilder();
 		sb.append(ModLang.t(
@@ -168,7 +193,7 @@ public class NumberedItem extends Item {
 	public String actionName(String action, Hero hero) {
 		if (AC_ATTUNE.equals(action)) return ModLang.t("ATTUNE", "เชื่อมพลัง");
 		if (AC_UNATTUNE.equals(action)) return ModLang.t("UNATTUNE", "ถอดเชื่อมพลัง");
-		if (AC_USE.equals(action)) return ModLang.t("USE", "ใช้สกิล");
+		if (AC_USE.equals(action)) return isIdentified() ? ModLang.t("USE", "ใช้สกิล") : ModLang.t("USE ???", "ใช้สกิล ???");
 		return super.actionName(action, hero);
 	}
 
@@ -191,20 +216,29 @@ public class NumberedItem extends Item {
 			hero.sprite.emitter().burst(Speck.factory(Speck.STAR), 8);
 			Sample.INSTANCE.play(Assets.Sounds.EVOKE);
 			updateQuickslot();
+			String display = isIdentified() ? relicType.fullTitle() : ModLang.t("Unidentified Numbered Relic", "รีลิกหมายเลขปริศนา");
+			if (!isIdentified() && relicType.tradeoffDesc != null) {
+				Buff.prolong(hero, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vertigo.class, 3f);
+				Buff.prolong(hero, Weakness.class, 3f);
+				GLog.w(ModLang.t(
+						"Backlash! Attuning an unappraised relic with a hidden trade-off leaves you reeling (Vertigo/Weakness 3t)!",
+						"พลังตีกลับ! การเชื่อมพลังรีลิกปริศนาที่มีผลข้างเคียงทำให้คุณมึนงงและอ่อนแอ 3 เทิร์น!"));
+			}
 			GLog.p(ModLang.t(
-					"Attuned " + relicType.fullTitle() + "! (" + (cur + 1) + "/" + max + " slots)",
-					"เชื่อมพลัง " + relicType.fullTitle() + " แล้ว! (" + (cur + 1) + "/" + max + " สล็อต)"));
+					"Attuned " + display + "! (" + (cur + 1) + "/" + max + " slots)",
+					"เชื่อมพลัง " + display + " แล้ว! (" + (cur + 1) + "/" + max + " สล็อต)"));
 			hero.spendAndNext(Actor.TICK);
 		} else if (AC_UNATTUNE.equals(action)) {
 			if (!attuned) return;
+			String display = isIdentified() ? relicType.fullTitle() : ModLang.t("Unidentified Numbered Relic", "รีลิกหมายเลขปริศนา");
 			if (relicType.extraEssenceSlots > 0) {
 				HeroEssences he = HeroEssences.peek(hero);
 				int newMax = he != null ? he.maxSlots(hero) - relicType.extraEssenceSlots : 0;
 				if (he != null && he.count() > newMax) {
 					GLog.w(ModLang.t(
-							"Cannot unattune " + relicType.fullTitle() + " while holding "
+							"Cannot unattune " + display + " while holding "
 									+ he.count() + "/" + newMax + " Essences! Purify an Essence in Rafdonia first.",
-							"ไม่สามารถถอด " + relicType.fullTitle() + " ได้ขณะถือเอสเซนส์เกินโควตา ("
+							"ไม่สามารถถอด " + display + " ได้ขณะถือเอสเซนส์เกินโควตา ("
 									+ he.count() + "/" + newMax + ") กรุณาชำระล้างเอสเซนส์ในเมืองราฟโดเนียก่อน"));
 					return;
 				}
@@ -214,13 +248,14 @@ public class NumberedItem extends Item {
 			hero.updateHT(false);
 			Sample.INSTANCE.play(Assets.Sounds.READ);
 			updateQuickslot();
-			GLog.i(ModLang.t("Unattuned " + relicType.fullTitle() + ".", "ถอดเชื่อมพลัง " + relicType.fullTitle() + " แล้ว"));
+			GLog.i(ModLang.t("Unattuned " + display + ".", "ถอดเชื่อมพลัง " + display + " แล้ว"));
 			hero.spendAndNext(Actor.TICK);
 		} else if (AC_USE.equals(action)) {
 			if (!attuned) {
+				String display = isIdentified() ? relicType.fullTitle() : ModLang.t("Unidentified Numbered Relic", "รีลิกหมายเลขปริศนา");
 				GLog.w(ModLang.t(
-						"You must ATTUNE " + relicType.fullTitle() + " before using its active ability!",
-						"ต้องกดเชื่อมพลัง " + relicType.fullTitle() + " ก่อนจึงจะใช้สกิลได้!"));
+						"You must ATTUNE " + display + " before using its active ability!",
+						"ต้องกดเชื่อมพลัง " + display + " ก่อนจึงจะใช้สกิลได้!"));
 				return;
 			}
 			castActive(hero);
@@ -230,9 +265,12 @@ public class NumberedItem extends Item {
 	private void castActive(Hero hero) {
 		if (!relicType.hasActiveSkill()) return;
 		if (cooldown > 0) {
+			String skillLabel = isIdentified()
+					? ModLang.t(relicType.activeName, relicType.localizedActiveName())
+					: ModLang.t("Unknown relic skill", "สกิลรีลิกปริศนา");
 			GLog.w(ModLang.t(
-					relicType.activeName + " is recharging (" + cooldown + " turns left).",
-					relicType.localizedActiveName() + " กำลังคูลดาวน์ (เหลืออีก " + cooldown + " เทิร์น)"));
+					skillLabel + " is recharging (" + cooldown + " turns left).",
+					skillLabel + " กำลังคูลดาวน์ (เหลืออีก " + cooldown + " เทิร์น)"));
 			return;
 		}
 
@@ -344,13 +382,8 @@ public class NumberedItem extends Item {
 	}
 
 	@Override
-	public boolean isIdentified() {
-		return true;
-	}
-
-	@Override
 	public int value() {
-		return relicType.sellPrice;
+		return isIdentified() ? relicType.sellPrice : 50;
 	}
 
 	@Override

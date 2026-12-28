@@ -701,9 +701,9 @@ public class Toolbar extends Component {
 			float row1Y = y;
 			float row2Y = y + row1H + 1f;
 
-			float leftBtnW = width >= 142 ? 24f : 22f;
+			float leftBtnW = width >= 150 ? 24f : (width >= 134 ? 22f : 20f);
 			float rightBtnW = 24f;
-			float btnGap = 1f;
+			float btnGap = width >= 152 ? 3f : 2f;
 
 			btnWait.setMobileBox(leftBtnW, row1H);
 			btnSearch.setMobileBox(leftBtnW, row1H);
@@ -727,7 +727,7 @@ public class Toolbar extends Component {
 				btnExamine.setPos(btnSearch.left() - btnGap - btnExamine.width(), row1Y);
 			}
 
-			int slotsToShow = 5;
+			int slotsToShow = SPDSettings.mobileQuickslots();
 			QuickSlotButton.lastVisible = slotsToShow;
 
 			mobileQuickBg.x = x;

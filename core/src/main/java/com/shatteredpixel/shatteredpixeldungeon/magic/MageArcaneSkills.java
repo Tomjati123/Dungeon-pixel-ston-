@@ -21,12 +21,16 @@ import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Cripple;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.FireImbue;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Frost;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Haste;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Hunger;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Invisibility;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.MindVision;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.PlayerTelegraph;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Poison;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Recharging;
+import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.SoulStrain;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Stamina;
 import com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Vulnerable;
 import com.shatteredpixel.shatteredpixeldungeon.actors.hero.Hero;
@@ -143,19 +147,19 @@ public class MageArcaneSkills extends Buff {
 		// Branch 1: PYROMANCY
 		FIREBOLT(
 				Branch.PYROMANCY, 1, ItemSpriteSheet.WAND_FIREBOLT,
-				new int[]{10, 8, 6},
+				new int[]{8, 7, 6},
 				"Firebolt", "ศรเพลิงพิโรธ",
-				"Fires a targeted piercing fire bolt that inflicts Burning.",
-				"ยิงศรเพลิงไปยังเป้าหมายที่เลือก ทำดาเมจเวทและเผาไหม้ศัตรู",
+				"Piercing fire bolt that inflicts Burning. Strain +0 [Combat-Only CD].",
+				"ยิงศรเพลิงพิโรธและเผาไหม้ศัตรู (Strain +0) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: (7+2×Lv–13+3×Lv) fire dmg + Burning, CD 10t",
-						"Lv.2: (10+2×Lv–18+3×Lv) dmg + 50% splash burn to adjacent foes, CD 8t",
-						"Lv.3: (14+3×Lv–24+4×Lv) dmg + 75% splash burn to adjacent foes, CD 6t"
+						"Lv.1: (7+2×Lv–13+3×Lv) fire dmg + Burning, CD 8 (CBT)",
+						"Lv.2: (10+2×Lv–18+3×Lv) dmg + 50% splash burn, CD 7 (CBT)",
+						"Lv.3: (14+3×Lv–24+4×Lv) dmg + 75% splash burn, CD 6 (CBT)"
 				},
 				new String[]{
-						"Lv.1: ดาเมจไฟ (7+2×Lv–13+3×Lv) + เผาไหม้, CD 10t",
-						"Lv.2: ดาเมจ (10+2×Lv–18+3×Lv) + ระเบิดไฟ 50% ใส่ศัตรูรอบเป้าหมาย, CD 8t",
-						"Lv.3: ดาเมจ (14+3×Lv–24+4×Lv) + ระเบิดไฟ 75% ใส่ศัตรูรอบเป้าหมาย, CD 6t"
+						"Lv.1: ดาเมจไฟ (7+2×Lv–13+3×Lv) + เผาไหม้, CD 8 (CBT)",
+						"Lv.2: ดาเมจ (10+2×Lv–18+3×Lv) + ระเบิดไฟ 50% รอบข้าง, CD 7 (CBT)",
+						"Lv.3: ดาเมจ (14+3×Lv–24+4×Lv) + ระเบิดไฟ 75% รอบข้าง, CD 6 (CBT)"
 				}
 		),
 		FLAME_WAVE(
@@ -177,55 +181,55 @@ public class MageArcaneSkills extends Buff {
 		),
 		PHOENIX_WARD(
 				Branch.PYROMANCY, 3, ItemSpriteSheet.ELIXIR_DRAGON,
-				new int[]{35, 30, 25},
-				"Phoenix Ward", "เกราะฟีนิกซ์",
-				"Wraps you in phoenix flames: grants Barrier, Fire Imbue, healing, and cleanses Burning/Chill/Poison.",
-				"ห่อหุ้มร่างด้วยเปลวเพลิงฟีนิกซ์: สร้างโล่มานา เคลือบไฟ ฟื้นฟูเลือด และล้างสถานะเผาไหม้/หนาว/พิษ",
+				new int[]{24, 20, 16},
+				"Immolation Pact", "พันธสัญญาเพลิงผลาญ",
+				"Ignites yourself for 4t (no scroll burning; extinguished by water/Frost) for +60% Fire spell DMG. Strain +3 [CBT CD].",
+				"จุดไฟเผาตัวเอง 4t (ไม่เผาคัมภีร์, ดับลงเมื่อลงน้ำ/แช่แข็ง) แลกเวทไฟแรงขึ้น +60% (Strain +3) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: Shield (14+3×Lv), Fire Imbue 6t, Heal 10% Max HP, Cleanse, CD 35t",
-						"Lv.2: Shield (20+4×Lv), Fire Imbue 9t, Heal 18% Max HP, Cleanse, CD 30t",
-						"Lv.3: Shield (28+5×Lv), Fire Imbue 12t, Heal 26% Max HP, Cleanse, CD 25t"
+						"Lv.1: Self-burn ~5% HT/t (4t), +60% Fire DMG, CD 24 (CBT)",
+						"Lv.2: Self-burn ~5% HT/t (5t), +60% Fire DMG, CD 20 (CBT)",
+						"Lv.3: Self-burn ~5% HT/t (6t), +60% Fire DMG, CD 16 (CBT)"
 				},
 				new String[]{
-						"Lv.1: โล่ (14+3×Lv), เคลือบไฟ 6t, ฮีล 10% Max HP, ล้างดีบัฟ, CD 35t",
-						"Lv.2: โล่ (20+4×Lv), เคลือบไฟ 9t, ฮีล 18% Max HP, ล้างดีบัฟ, CD 30t",
-						"Lv.3: โล่ (28+5×Lv), เคลือบไฟ 12t, ฮีล 26% Max HP, ล้างดีบัฟ, CD 25t"
+						"Lv.1: เผาตัวเอง ~5% HT/t (4t), เวทไฟ +60%, CD 24 (CBT)",
+						"Lv.2: เผาตัวเอง ~5% HT/t (5t), เวทไฟ +60%, CD 20 (CBT)",
+						"Lv.3: เผาตัวเอง ~5% HT/t (6t), เวทไฟ +60%, CD 16 (CBT)"
 				}
 		),
 		METEOR_CATACLYSM(
 				Branch.PYROMANCY, 4, ItemSpriteSheet.FIRE_BOMB,
-				new int[]{60, 50, 40},
+				new int[]{32, 28, 24},
 				"Meteor Cataclysm", "อุกกาบาตทำลายล้าง",
-				"Ultimate Pyromancy! Calls blazing meteors onto all visible enemies and grants you a fire Barrier.",
-				"มหาเวทสายเพลิง! ถล่มอุกกาบาตใส่ศัตรูทุกตัวในระยะมองเห็น พร้อมสร้างโล่เพลิงป้องกันตัว",
+				"Channeled 1t Player Telegraph (radius 2). Taking >20% HT cancels it with Mana Burn! Cost: 15% HT, Strain +4 [CBT CD].",
+				"ชาร์จร่าย 1 เทิร์น (รัศมี 2 ช่อง) หากโดนตี >20% HT เวทจะล่มและโดนมานาเผา! จ่าย 15% HT, Strain +4 [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: (30+3×Lv–48+5×Lv) dmg + Burning + Vulnerable 4t + Shield (20+2×Lv), CD 60t",
-						"Lv.2: (40+4×Lv–64+6×Lv) dmg + Burning + Vulnerable 6t + Shield (28+3×Lv), CD 50t",
-						"Lv.3: (52+5×Lv–82+7×Lv) dmg + Burning + Vulnerable 8t + Shield (38+4×Lv), CD 40t"
+						"Lv.1: Channel 1t -> (30+3×Lv–48+5×Lv) + Burn + Vuln 4t, CD 32 (CBT)",
+						"Lv.2: Channel 1t -> (40+4×Lv–64+6×Lv) + Burn + Vuln 6t, CD 28 (CBT)",
+						"Lv.3: Channel 1t -> (52+5×Lv–82+7×Lv) + Burn + Vuln 8t, CD 24 (CBT)"
 				},
 				new String[]{
-						"Lv.1: ดาเมจ (30+3×Lv–48+5×Lv) + เผาไหม้ + เปราะบาง 4t + โล่ (20+2×Lv), CD 60t",
-						"Lv.2: ดาเมจ (40+4×Lv–64+6×Lv) + เผาไหม้ + เปราะบาง 6t + โล่ (28+3×Lv), CD 50t",
-						"Lv.3: ดาเมจ (52+5×Lv–82+7×Lv) + เผาไหม้ + เปราะบาง 8t + โล่ (38+4×Lv), CD 40t"
+						"Lv.1: ชาร์จ 1t -> ดาเมจ (30+3×Lv–48+5×Lv) + เผา + เปราะ 4t, CD 32 (CBT)",
+						"Lv.2: ชาร์จ 1t -> ดาเมจ (40+4×Lv–64+6×Lv) + เผา + เปราะ 6t, CD 28 (CBT)",
+						"Lv.3: ชาร์จ 1t -> ดาเมจ (52+5×Lv–82+7×Lv) + เผา + เปราะ 8t, CD 24 (CBT)"
 				}
 		),
 
 		// Branch 2: CRYO_STORM
 		FROST_SHARD(
 				Branch.CRYO_STORM, 1, ItemSpriteSheet.WAND_FROST,
-				new int[]{10, 8, 6},
+				new int[]{8, 7, 6},
 				"Frost Shard", "หอกน้ำแข็ง",
-				"Hurls a targeted icy spear that Chills the foe—and Freezes if already Chilled or at Lv.3.",
-				"ขว้างหอกน้ำแข็งใส่เป้าหมายที่เลือก ทำให้ติดหนาวเหน็บ และแช่แข็งทันทีหากเป้าหมายหนาวอยู่แล้วหรืออัปถึง Lv.3",
+				"Icy spear that Chills—Freezes if already Chilled or Lv.3. Strain +0 [Combat-Only CD].",
+				"ขว้างหอกน้ำแข็งทำให้หนาว/แช่แข็ง (Strain +0) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: (6+2×Lv–12+3×Lv) cold dmg + Chill 4t (Freeze 3t if Chilled), CD 10t",
-						"Lv.2: (9+2×Lv–17+3×Lv) cold dmg + Chill 6t (Freeze 3t if Chilled), CD 8t",
-						"Lv.3: (13+3×Lv–23+4×Lv) cold dmg + Guaranteed Freeze 3t & Chill 8t, CD 6t"
+						"Lv.1: (6+2×Lv–12+3×Lv) cold dmg + Chill 4t (Freeze if Chilled), CD 8 (CBT)",
+						"Lv.2: (9+2×Lv–17+3×Lv) cold dmg + Chill 6t (Freeze if Chilled), CD 7 (CBT)",
+						"Lv.3: (13+3×Lv–23+4×Lv) cold dmg + Freeze 3t & Chill 8t, CD 6 (CBT)"
 				},
 				new String[]{
-						"Lv.1: ดาเมจน้ำแข็ง (6+2×Lv–12+3×Lv) + หนาว 4t (แช่แข็ง 3t ถ้าหนาวอยู่), CD 10t",
-						"Lv.2: ดาเมจน้ำแข็ง (9+2×Lv–17+3×Lv) + หนาว 6t (แช่แข็ง 3t ถ้าหนาวอยู่), CD 8t",
-						"Lv.3: ดาเมจน้ำแข็ง (13+3×Lv–23+4×Lv) + แช่แข็ง 3t ทันที + หนาว 8t, CD 6t"
+						"Lv.1: ดาเมจน้ำแข็ง (6+2×Lv–12+3×Lv) + หนาว 4t, CD 8 (CBT)",
+						"Lv.2: ดาเมจน้ำแข็ง (9+2×Lv–17+3×Lv) + หนาว 6t, CD 7 (CBT)",
+						"Lv.3: ดาเมจน้ำแข็ง (13+3×Lv–23+4×Lv) + แช่แข็ง 3t, CD 6 (CBT)"
 				}
 		),
 		FROST_NOVA(
@@ -264,89 +268,89 @@ public class MageArcaneSkills extends Buff {
 		),
 		TEMPEST_MAELSTROM(
 				Branch.CRYO_STORM, 4, ItemSpriteSheet.BREW_SHOCKING,
-				new int[]{58, 48, 38},
+				new int[]{32, 28, 24},
 				"Tempest Maelstrom", "มหาพายุเหมันต์อัสนี",
-				"Ultimate Cryo-Storm! Blasts all visible foes with blizzard-lightning, Freezing & Paralyzing them while surging your speed.",
-				"มหาเวทสายน้ำแข็ง-อัสนี! เรียกพายุหิมะและสายฟ้าฟาดศัตรูทุกตัวในระยะมองเห็น แช่แข็งและสตั๊น พร้อมเร่งความเร็วให้จอมเวท",
+				"Channeled 1t Player Telegraph (radius 2). Taking >20% HT cancels it with Mana Burn! Cost: 15% HT, Strain +4 [CBT CD].",
+				"ชาร์จร่าย 1 เทิร์น (รัศมี 2 ช่อง) หากโดนตี >20% HT เวทจะล่มและโดนมานาเผา! จ่าย 15% HT, Strain +4 [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: (26+3×Lv–42+5×Lv) dmg, Frost 3t, Paralyze 2t; Haste 4t & Stamina 6t, CD 58t",
-						"Lv.2: (34+4×Lv–56+6×Lv) dmg, Frost 4t, Paralyze 3t; Haste 6t & Stamina 8t, CD 48t",
-						"Lv.3: (44+5×Lv–72+7×Lv) dmg, Frost 5t, Paralyze 3t; Haste 8t & Stamina 10t, CD 38t"
+						"Lv.1: Channel 1t -> (26+3×Lv–42+5×Lv) + Frost 3t + Paralyze 2t, CD 32 (CBT)",
+						"Lv.2: Channel 1t -> (34+4×Lv–56+6×Lv) + Frost 4t + Paralyze 3t, CD 28 (CBT)",
+						"Lv.3: Channel 1t -> (44+5×Lv–72+7×Lv) + Frost 5t + Paralyze 3t, CD 24 (CBT)"
 				},
 				new String[]{
-						"Lv.1: ดาเมจ (26+3×Lv–42+5×Lv), แช่แข็ง 3t, สตั๊น 2t; เร่งเร็ว 4t & สตามิน่า 6t, CD 58t",
-						"Lv.2: ดาเมจ (34+4×Lv–56+6×Lv), แช่แข็ง 4t, สตั๊น 3t; เร่งเร็ว 6t & สตามิน่า 8t, CD 48t",
-						"Lv.3: ดาเมจ (44+5×Lv–72+7×Lv), แช่แข็ง 5t, สตั๊น 3t; เร่งเร็ว 8t & สตามิน่า 10t, CD 38t"
+						"Lv.1: ชาร์จ 1t -> ดาเมจ (26+3×Lv–42+5×Lv) + แช่แข็ง 3t + สตั๊น 2t, CD 32 (CBT)",
+						"Lv.2: ชาร์จ 1t -> ดาเมจ (34+4×Lv–56+6×Lv) + แช่แข็ง 4t + สตั๊น 3t, CD 28 (CBT)",
+						"Lv.3: ชาร์จ 1t -> ดาเมจ (44+5×Lv–72+7×Lv) + แช่แข็ง 5t + สตั๊น 3t, CD 24 (CBT)"
 				}
 		),
 
 		// Branch 3: ARCANE_VOID
 		ARCANE_BOLT(
 				Branch.ARCANE_VOID, 1, ItemSpriteSheet.WAND_MAGIC_MISSILE,
-				new int[]{10, 8, 6},
+				new int[]{8, 7, 6},
 				"Arcane Bolt", "ศรเวททะลวง",
-				"Fires a targeted pure-mana bolt dealing armor-piercing damage, inflicting Vulnerable, and recharging all wands.",
-				"ยิงศรมานาบริสุทธิ์เจาะเกราะใส่เป้าหมายที่เลือก ทำให้เปราะบาง และฟื้นชาร์จไม้คทาทุกชิ้น",
+				"Pure-mana bolt with Vulnerable + wand recharge. Strain +0 [Combat-Only CD].",
+				"ยิงศรมานาเจาะเกราะและฟื้นชาร์จคทา (Strain +0) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: (6+2×Lv–12+3×Lv) dmg + Vulnerable 3t + 0.5 wand charge, CD 10t",
-						"Lv.2: (9+2×Lv–17+3×Lv) dmg + Vulnerable 4t + 1.0 wand charge, CD 8t",
-						"Lv.3: (13+3×Lv–23+4×Lv) dmg + Vulnerable 5t + 1.5 wand charges, CD 6t"
+						"Lv.1: (6+2×Lv–12+3×Lv) dmg + Vulnerable 3t + 0.5 charge, CD 8 (CBT)",
+						"Lv.2: (9+2×Lv–17+3×Lv) dmg + Vulnerable 4t + 1.0 charge, CD 7 (CBT)",
+						"Lv.3: (13+3×Lv–23+4×Lv) dmg + Vulnerable 5t + 1.5 charges, CD 6 (CBT)"
 				},
 				new String[]{
-						"Lv.1: ดาเมจเวท (6+2×Lv–12+3×Lv) + เปราะบาง 3t + ฟื้นคทา 0.5 ชาร์จ, CD 10t",
-						"Lv.2: ดาเมจเวท (9+2×Lv–17+3×Lv) + เปราะบาง 4t + ฟื้นคทา 1.0 ชาร์จ, CD 8t",
-						"Lv.3: ดาเมจเวท (13+3×Lv–23+4×Lv) + เปราะบาง 5t + ฟื้นคทา 1.5 ชาร์จ, CD 6t"
+						"Lv.1: ดาเมจเวท (6+2×Lv–12+3×Lv) + เปราะ 3t + ฟื้น 0.5 ชาร์จ, CD 8 (CBT)",
+						"Lv.2: ดาเมจเวท (9+2×Lv–17+3×Lv) + เปราะ 4t + ฟื้น 1.0 ชาร์จ, CD 7 (CBT)",
+						"Lv.3: ดาเมจเวท (13+3×Lv–23+4×Lv) + เปราะ 5t + ฟื้น 1.5 ชาร์จ, CD 6 (CBT)"
 				}
 		),
 		MANA_BARRIER(
 				Branch.ARCANE_VOID, 2, ItemSpriteSheet.ELIXIR_ARCANE,
-				new int[]{26, 22, 18},
-				"Mana Barrier", "เกราะมานาบริสุทธิ์",
-				"Conjures a strong arcane Barrier, grants Bless, and recharges all wands & staff.",
-				"สร้างโล่มานาสุดแกร่ง รับบัฟอวยพร และฟื้นฟูชาร์จให้ไม้คทาทุกชิ้นทันที",
+				new int[]{22, 18, 15},
+				"Forbidden Siphon", "สูบมานาต้องห้าม",
+				"Sacrifice 20% Max HP + Vulnerable (4t) to grant +2 charges to all wands & Instant Cast (0t) on next spell! Strain +3 [CBT CD].",
+				"สละ 20% Max HP + ติดเปราะบาง 4t เพื่อเติมชาร์จคทาทุกอัน +2 และให้เวทถัดไปร่ายพริบตา 0 เทิร์น! (Strain +3) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: Shield (12+3×Lv), Bless 5t, +1 charge to all wands, CD 26t",
-						"Lv.2: Shield (18+4×Lv), Bless 7t, +2 charges to all wands, CD 22t",
-						"Lv.3: Shield (26+5×Lv), Bless 9t, +3 charges to all wands, CD 18t"
+						"Lv.1: +2 wand charges + Instant Cast (next spell), Cost: 20% HT + Vuln 4t, CD 22 (CBT)",
+						"Lv.2: +2.5 wand charges + Instant Cast, Cost: 20% HT + Vuln 4t, CD 18 (CBT)",
+						"Lv.3: +3 wand charges + Instant Cast, Cost: 20% HT + Vuln 4t, CD 15 (CBT)"
 				},
 				new String[]{
-						"Lv.1: โล่มานา (12+3×Lv), อวยพร 5t, +1 ชาร์จไม้คทาทุกชิ้น, CD 26t",
-						"Lv.2: โล่มานา (18+4×Lv), อวยพร 7t, +2 ชาร์จไม้คทาทุกชิ้น, CD 22t",
-						"Lv.3: โล่มานา (26+5×Lv), อวยพร 9t, +3 ชาร์จไม้คทาทุกชิ้น, CD 18t"
+						"Lv.1: +2 ชาร์จคทา + ร่ายพริบตา (จ่าย 20% HT + เปราะ 4t), CD 22 (CBT)",
+						"Lv.2: +2.5 ชาร์จคทา + ร่ายพริบตา (จ่าย 20% HT + เปราะ 4t), CD 18 (CBT)",
+						"Lv.3: +3 ชาร์จคทา + ร่ายพริบตา (จ่าย 20% HT + เปราะ 4t), CD 15 (CBT)"
 				}
 		),
 		PHASE_BLINK(
 				Branch.ARCANE_VOID, 3, ItemSpriteSheet.PHASE_SHIFT,
-				new int[]{26, 21, 16},
-				"Phase Blink", "วาร์ปมิติพริบตา",
-				"Teleports instantaneously to a chosen visible tile, granting Invisibility and Haste.",
-				"วาร์ปข้ามมิติไปยังช่องที่มองเห็นได้ตามที่เลือกทันที พร้อมรับสถานะล่องหนและเร่งความเร็ว",
+				new int[]{18, 15, 12},
+				"Void Step", "ก้าวมิติอันตราย",
+				"Short blink (3–4 tiles, NO Invisibility/Haste). Inflicts Vulnerable (2t). Cost: 40 Hunger, Strain +3 [CBT CD].",
+				"วาร์ปสั้น 3–4 ช่อง (ไม่มีล่องหน/เร่งเร็ว) และติดเปราะบาง 2t (หิว +40, Strain +3) [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: Blink up to 5 tiles, Invisibility 3t & Haste 3t, CD 26t",
-						"Lv.2: Blink up to 6 tiles, Invisibility 4t & Haste 4t, CD 21t",
-						"Lv.3: Blink up to 8 tiles, Invisibility 5t & Haste 5t, CD 16t"
+						"Lv.1: Blink up to 3 tiles + Vulnerable 2t, CD 18 (CBT)",
+						"Lv.2: Blink up to 4 tiles + Vulnerable 2t, CD 15 (CBT)",
+						"Lv.3: Blink up to 4 tiles + Vulnerable 1t, CD 12 (CBT)"
 				},
 				new String[]{
-						"Lv.1: วาร์ปไกล 5 ช่อง, ล่องหน 3t & เร่งความเร็ว 3t, CD 26t",
-						"Lv.2: วาร์ปไกล 6 ช่อง, ล่องหน 4t & เร่งความเร็ว 4t, CD 21t",
-						"Lv.3: วาร์ปไกล 8 ช่อง, ล่องหน 5t & เร่งความเร็ว 5t, CD 16t"
+						"Lv.1: วาร์ปไกล 3 ช่อง + ติดเปราะ 2t, CD 18 (CBT)",
+						"Lv.2: วาร์ปไกล 4 ช่อง + ติดเปราะ 2t, CD 15 (CBT)",
+						"Lv.3: วาร์ปไกล 4 ช่อง + ติดเปราะ 1t, CD 12 (CBT)"
 				}
 		),
 		ARCANE_OVERCHARGE(
 				Branch.ARCANE_VOID, 4, ItemSpriteSheet.WILD_ENERGY,
-				new int[]{52, 44, 36},
+				new int[]{32, 28, 24},
 				"Arcane Overcharge", "โอเวอร์ชาร์จมานา",
-				"Ultimate Arcane surge! Emits an arcane pulse within 4 tiles, hugely recharges all wands, and grants Recharging, Adrenaline & Mind Vision.",
-				"มหาเวทสายอาร์เคน! ระเบิดคลื่นเวทในรัศมี 4 ช่อง ฟื้นชาร์จไม้คทาทุกชิ้นมหาศาล พร้อมบัฟรีชาร์จ อะดรีนาลีน และมองทะลุ",
+				"Channeled 1t Player Telegraph (radius 2). Taking >20% HT cancels it with Mana Burn! Cost: 15% HT, Strain +4 [CBT CD].",
+				"ชาร์จร่าย 1 เทิร์น (รัศมี 2 ช่อง) หากโดนตี >20% HT เวทจะล่มและโดนมานาเผา! จ่าย 15% HT, Strain +4 [CD ลดเฉพาะตอนสู้]",
 				new String[]{
-						"Lv.1: Pulse (18+2×Lv–30+3×Lv) & Vulnerable 5t, +3 wand charges, Recharging 10t, Adrenaline 8t, Mind Vision 10t, CD 52t",
-						"Lv.2: Pulse (24+3×Lv–40+4×Lv) & Vulnerable 5t, +4 wand charges, Recharging 13t, Adrenaline 10t, Mind Vision 14t, CD 44t",
-						"Lv.3: Pulse (32+4×Lv–52+5×Lv) & Vulnerable 5t, +5 wand charges, Recharging 16t, Adrenaline 12t, Mind Vision 18t, CD 36t"
+						"Lv.1: Channel 1t -> Pulse (22+3×Lv–36+4×Lv) + Vuln 5t + 2 charges, CD 32 (CBT)",
+						"Lv.2: Channel 1t -> Pulse (28+3×Lv–46+5×Lv) + Vuln 5t + 3 charges, CD 28 (CBT)",
+						"Lv.3: Channel 1t -> Pulse (36+4×Lv–58+6×Lv) + Vuln 5t + 4 charges, CD 24 (CBT)"
 				},
 				new String[]{
-						"Lv.1: คลื่นเวท (18+2×Lv–30+3×Lv) + เปราะบาง 5t, +3 ชาร์จคทา, รีชาร์จ 10t, อะดรีนาลีน 8t, มองทะลุ 10t, CD 52t",
-						"Lv.2: คลื่นเวท (24+3×Lv–40+4×Lv) + เปราะบาง 5t, +4 ชาร์จคทา, รีชาร์จ 13t, อะดรีนาลีน 10t, มองทะลุ 14t, CD 44t",
-						"Lv.3: คลื่นเวท (32+4×Lv–52+5×Lv) + เปราะบาง 5t, +5 ชาร์จคทา, รีชาร์จ 16t, อะดรีนาลีน 12t, มองทะลุ 18t, CD 36t"
+						"Lv.1: ชาร์จ 1t -> คลื่นเวท (22+3×Lv–36+4×Lv) + เปราะ 5t + 2 ชาร์จ, CD 32 (CBT)",
+						"Lv.2: ชาร์จ 1t -> คลื่นเวท (28+3×Lv–46+5×Lv) + เปราะ 5t + 3 ชาร์จ, CD 28 (CBT)",
+						"Lv.3: ชาร์จ 1t -> คลื่นเวท (36+4×Lv–58+6×Lv) + เปราะ 5t + 4 ชาร์จ, CD 24 (CBT)"
 				}
 		);
 
@@ -701,15 +705,85 @@ public class MageArcaneSkills extends Buff {
 		updateGrimoireQuickslot(hero);
 	}
 
+	/** Combat-Only Cooldown reduction: called on hit (-1), hurt (-1), and kill (-2). */
+	public void reduceCooldowns(int amount) {
+		if (amount <= 0) return;
+		tickCooldowns(amount);
+	}
+
+	/** Descending/changing floor reduces remaining spell cooldowns by 35%. */
+	public void onFloorChange() {
+		if (cooldowns.isEmpty()) return;
+		ArrayList<Spell> done = new ArrayList<>();
+		for (Map.Entry<Spell, Integer> e : cooldowns.entrySet()) {
+			int next = Math.max(0, (int) Math.floor(e.getValue() * 0.65f));
+			if (next <= 0) done.add(e.getKey());
+			else e.setValue(next);
+		}
+		for (Spell s : done) cooldowns.remove(s);
+		if (target instanceof Hero) updateGrimoireQuickslot((Hero) target);
+	}
+
+	/** Returning to Rafdonia resets all spell cooldowns to 0 (100%). */
+	public void onReturnToTown() {
+		cooldowns.clear();
+		if (target instanceof Hero) updateGrimoireQuickslot((Hero) target);
+	}
+
 	@Override
 	public boolean act() {
-		tickCooldowns(1);
+		// HARDCORE: Mage spell cooldowns do NOT tick outside combat!
 		spend(TICK);
 		return true;
 	}
 
+	private static int strainForSpell(Spell spell) {
+		if (spell == null) return 0;
+		switch (spell.tier) {
+			case 1: return 0;
+			case 2: return 2;
+			case 3: return 3;
+			case 4: return 4;
+			default: return 0;
+		}
+	}
+
+	private static boolean payBloodTollMaxPct(Hero hero, float pct) {
+		int cost = Math.max(1, Math.round(hero.HT * pct * SoulStrain.costMultiplier(hero)));
+		if (hero.HP <= cost) {
+			GLog.n(ModLang.t(
+					"Not enough HP to sacrifice! (Need >" + cost + " HP)",
+					"พลังชีวิตไม่พอสังเวย! (ต้องมีมากกว่า " + cost + " HP)"));
+			return false;
+		}
+		hero.HP -= cost;
+		if (hero.sprite != null) hero.sprite.showStatus(CharSprite.NEGATIVE, "-" + cost);
+		return true;
+	}
+
+	private static void payHungerToll(Hero hero, float baseHunger) {
+		Hunger h = hero.buff(Hunger.class);
+		if (h != null) {
+			h.affectHunger(-(baseHunger * SoulStrain.costMultiplier(hero)));
+		}
+	}
+
+	private static int applyFireBonus(Hero hero, int dmg) {
+		if (HardcoreSkillBuffs.ImmolationPact.isActive(hero)) {
+			return Math.round(dmg * 1.60f);
+		}
+		return dmg;
+	}
+
 	public boolean cast(final Hero hero, final Spell spell) {
 		if (hero == null || spell == null || hero.heroClass != HeroClass.MAGE) {
+			return false;
+		}
+		if (!SoulStrain.checkCanCast(hero)) {
+			return false;
+		}
+		if (hero.buff(PlayerTelegraph.class) != null) {
+			GLog.w(ModLang.t("Already channeling a Tier 4 spell!", "กำลังร่ายมหาเวทขั้น 4 อยู่แล้ว!"));
 			return false;
 		}
 		int rank = getRank(spell);
@@ -722,8 +796,8 @@ public class MageArcaneSkills extends Buff {
 		int cd = cooldown(spell);
 		if (cd > 0) {
 			GLog.w(ModLang.t(
-					spell.nameEn + " is still recharging (" + cd + " turns left).",
-					spell.nameTh + " กำลังติดคูลดาวน์ (เหลืออีก " + cd + " เทิร์น)"));
+					spell.nameEn + " is still recharging (" + cd + " combat actions left).",
+					spell.nameTh + " กำลังติดคูลดาวน์ (เหลืออีก " + cd + " จังหวะสู้)"));
 			return false;
 		}
 
@@ -793,8 +867,16 @@ public class MageArcaneSkills extends Buff {
 
 	private void finishCast(Hero hero, Spell spell, int rank) {
 		setCooldown(spell, spell.cooldownForRank(rank));
+		SoulStrain.addStrain(hero, strainForSpell(spell));
 		updateGrimoireQuickslot(hero);
-		hero.spendAndNext(1f);
+		HardcoreSkillBuffs.InstantCast ic = hero.buff(HardcoreSkillBuffs.InstantCast.class);
+		if (ic != null) {
+			ic.detach();
+			GLog.i(ModLang.t("Instant Cast consumed (0 turns)!", "ใช้ร่ายพริบตาสำเร็จ (0 เทิร์น)!"));
+			hero.next();
+		} else {
+			hero.spendAndNext(1f);
+		}
 	}
 
 	private void fireBoltVisual(Hero hero, int missileType, int targetPos, Callback onImpact) {
@@ -828,7 +910,7 @@ public class MageArcaneSkills extends Buff {
 
 				final int minDmg = rank == 1 ? (7 + 2 * hero.lvl) : (rank == 2 ? (10 + 2 * hero.lvl) : (14 + 3 * hero.lvl));
 				final int maxDmg = rank == 1 ? (13 + 3 * hero.lvl) : (rank == 2 ? (18 + 3 * hero.lvl) : (24 + 4 * hero.lvl));
-				final int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				final int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 				final float splashMult = rank == 2 ? 0.50f : (rank >= 3 ? 0.75f : 0f);
 
 				hero.busy();
@@ -887,12 +969,13 @@ public class MageArcaneSkills extends Buff {
 		int hx = hero.pos % w;
 		int hy = hero.pos / w;
 
+		payHungerToll(hero, 30f);
 		for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 			if (!m.isAlive()) continue;
 			if (m.alignment == Char.Alignment.ENEMY
 					&& Dungeon.level.heroFOV[m.pos]
 					&& Dungeon.level.distance(hero.pos, m.pos) <= 3) {
-				int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 				m.damage(dmg, hero);
 				if (m.isAlive()) {
 					Buff.affect(m, Burning.class).reignite(m);
@@ -931,69 +1014,31 @@ public class MageArcaneSkills extends Buff {
 		return true;
 	}
 
+	// Hardcore Rework: PHOENIX_WARD -> Immolation Pact
 	private boolean castPhoenixWard(Hero hero, int rank) {
-		int shield = rank == 1 ? (14 + 3 * hero.lvl) : (rank == 2 ? (20 + 4 * hero.lvl) : (28 + 5 * hero.lvl));
-		float imbueDur = rank == 1 ? 6f : (rank == 2 ? 9f : 12f);
-		float healPct = rank == 1 ? 0.10f : (rank == 2 ? 0.18f : 0.26f);
-
-		Buff.detach(hero, Burning.class);
-		Buff.detach(hero, Chill.class);
-		Buff.detach(hero, Frost.class);
-		Buff.detach(hero, Poison.class);
-
-		Buff.affect(hero, Barrier.class).setShield(shield);
-		Buff.affect(hero, FireImbue.class).set(imbueDur);
-
-		int healAmt = Math.max(1, Math.round(hero.HT * healPct));
-		int actualHeal = Math.min(healAmt, hero.HT - hero.HP);
-		hero.HP = Math.min(hero.HT, hero.HP + healAmt);
-
+		int turns = rank == 1 ? 4 : (rank == 2 ? 5 : 6);
+		HardcoreSkillBuffs.ImmolationPact.start(hero, turns);
 		if (hero.sprite != null) {
-			if (actualHeal > 0) {
-				hero.sprite.showStatus(CharSprite.POSITIVE, "+" + actualHeal);
-			}
-			hero.sprite.emitter().burst(FlameParticle.FACTORY, 12);
-			hero.sprite.emitter().burst(Speck.factory(Speck.HEALING), 6);
+			hero.sprite.emitter().burst(FlameParticle.FACTORY, 14);
 		}
 		Sample.INSTANCE.play(Assets.Sounds.BURNING);
-		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 		finishCast(hero, Spell.PHOENIX_WARD, rank);
 		GLog.p(ModLang.t(
-				"Phoenix Ward! +" + shield + " Shield, +" + actualHeal + " HP, Fire Imbue (" + (int) imbueDur + "t) & debuffs cleansed!",
-				"เกราะฟีนิกซ์! +โล่ " + shield + ", ฟื้นเลือด +" + actualHeal + ", เคลือบไฟ " + (int) imbueDur + " เทิร์น และล้างดีบัฟ!"));
+				"IMMOLATION PACT (" + turns + "t)! Self-burn (safe for scrolls) grants +60% Fire spell DMG! Water extinguishes it.",
+				"พันธสัญญาเพลิงผลาญ (" + turns + " เทิร์น)! เผาตัวเอง (ไม่เผาคัมภีร์) แลกเวทไฟ +60%! น้ำจะดับไฟทันที"));
 		return true;
 	}
 
+	// Hardcore Rework: Tier 4 Meteor Cataclysm -> 1-turn Player Telegraph (radius 2), 15% HT cost
 	private boolean castMeteorCataclysm(Hero hero, int rank) {
 		ArrayList<Mob> foes = visibleEnemiesSorted(hero);
 		if (foes.isEmpty()) {
 			GLog.w(ModLang.t("No visible enemies for Meteor Cataclysm.", "ไม่มีศัตรูในระยะมองเห็นสำหรับอุกกาบาตทำลายล้าง"));
 			return false;
 		}
-		int minDmg = rank == 1 ? (30 + 3 * hero.lvl) : (rank == 2 ? (40 + 4 * hero.lvl) : (52 + 5 * hero.lvl));
-		int maxDmg = rank == 1 ? (48 + 5 * hero.lvl) : (rank == 2 ? (64 + 6 * hero.lvl) : (82 + 7 * hero.lvl));
-		float vulnDur = rank == 1 ? 4f : (rank == 2 ? 6f : 8f);
-		int shield = rank == 1 ? (20 + 2 * hero.lvl) : (rank == 2 ? (28 + 3 * hero.lvl) : (38 + 4 * hero.lvl));
-
-		int hit = 0;
-		for (Mob m : foes) {
-			if (!m.isAlive()) continue;
-			int dmg = Random.NormalIntRange(minDmg, maxDmg);
-			m.damage(dmg, hero);
-			if (m.isAlive()) {
-				Buff.affect(m, Burning.class).reignite(m);
-				Buff.prolong(m, Vulnerable.class, vulnDur);
-			}
-			CellEmitter.center(m.pos).burst(BlastParticle.FACTORY, 10);
-			CellEmitter.center(m.pos).burst(FlameParticle.FACTORY, 8);
-			hit++;
-		}
-		Buff.affect(hero, Barrier.class).setShield(shield);
-		Sample.INSTANCE.play(Assets.Sounds.BLAST);
+		if (!payBloodTollMaxPct(hero, 0.15f)) return false;
+		PlayerTelegraph.startChannel(hero, Spell.METEOR_CATACLYSM, rank, foes.get(0).pos, 2);
 		finishCast(hero, Spell.METEOR_CATACLYSM, rank);
-		GLog.p(ModLang.t(
-				"METEOR CATACLYSM! " + hit + " foe(s) incinerated (+" + shield + " Shield)!",
-				"อุกกาบาตทำลายล้าง! ถล่มศัตรู " + hit + " ตัวจนราบคาบ (+โล่ " + shield + ")!"));
 		return true;
 	}
 
@@ -1019,7 +1064,7 @@ public class MageArcaneSkills extends Buff {
 
 				final int minDmg = rank == 1 ? (6 + 2 * hero.lvl) : (rank == 2 ? (9 + 2 * hero.lvl) : (13 + 3 * hero.lvl));
 				final int maxDmg = rank == 1 ? (12 + 3 * hero.lvl) : (rank == 2 ? (17 + 3 * hero.lvl) : (23 + 4 * hero.lvl));
-				final int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				final int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 				final float chillDur = rank == 1 ? 4f : (rank == 2 ? 6f : 8f);
 				final boolean shouldFreeze = rank >= 3 || ch.buff(Chill.class) != null;
 
@@ -1066,12 +1111,13 @@ public class MageArcaneSkills extends Buff {
 		float chillDur = rank == 1 ? 5f : (rank == 2 ? 7f : 9f);
 
 		int hit = 0;
+		payHungerToll(hero, 30f);
 		for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
 			if (!m.isAlive()) continue;
 			if (m.alignment == Char.Alignment.ENEMY
 					&& Dungeon.level.heroFOV[m.pos]
 					&& Dungeon.level.distance(hero.pos, m.pos) <= 3) {
-				int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 				m.damage(dmg, hero);
 				if (m.isAlive()) {
 					Buff.affect(m, Frost.class, frostDur);
@@ -1087,6 +1133,7 @@ public class MageArcaneSkills extends Buff {
 			GLog.w(ModLang.t("No enemies within 3 tiles for Frost Nova.", "ไม่มีศัตรูภายในรัศมี 3 ช่องสำหรับพายุเยือกแข็ง"));
 			return false;
 		}
+		payHungerToll(hero, 30f);
 		CellEmitter.center(hero.pos).burst(SnowParticle.FACTORY, 14);
 		Sample.INSTANCE.play(Assets.Sounds.SHATTER);
 		finishCast(hero, Spell.FROST_NOVA, rank);
@@ -1137,46 +1184,16 @@ public class MageArcaneSkills extends Buff {
 		return true;
 	}
 
+	// Hardcore Rework: Tier 4 Tempest Maelstrom -> 1-turn Player Telegraph (radius 2), 15% HT cost
 	private boolean castTempestMaelstrom(Hero hero, int rank) {
 		ArrayList<Mob> foes = visibleEnemiesSorted(hero);
 		if (foes.isEmpty()) {
 			GLog.w(ModLang.t("No visible enemies for Tempest Maelstrom.", "ไม่มีศัตรูในระยะมองเห็นสำหรับมหาพายุเหมันต์อัสนี"));
 			return false;
 		}
-		int minDmg = rank == 1 ? (26 + 3 * hero.lvl) : (rank == 2 ? (34 + 4 * hero.lvl) : (44 + 5 * hero.lvl));
-		int maxDmg = rank == 1 ? (42 + 5 * hero.lvl) : (rank == 2 ? (56 + 6 * hero.lvl) : (72 + 7 * hero.lvl));
-		float frostDur = rank == 1 ? 3f : (rank == 2 ? 4f : 5f);
-		float paraDur = rank == 1 ? 2f : 3f;
-		float hasteDur = rank == 1 ? 4f : (rank == 2 ? 6f : 8f);
-		float staminaDur = rank == 1 ? 6f : (rank == 2 ? 8f : 10f);
-
-		ArrayList<Lightning.Arc> arcs = new ArrayList<>();
-		int hit = 0;
-		for (Mob m : foes) {
-			if (!m.isAlive()) continue;
-			arcs.add(new Lightning.Arc(hero.pos, m.pos));
-			int dmg = Random.NormalIntRange(minDmg, maxDmg);
-			m.damage(dmg, hero);
-			if (m.isAlive()) {
-				Buff.affect(m, Frost.class, frostDur);
-				Buff.prolong(m, Paralysis.class, paraDur);
-			}
-			CellEmitter.center(m.pos).burst(SnowParticle.FACTORY, 8);
-			CellEmitter.center(m.pos).burst(SparkParticle.FACTORY, 6);
-			hit++;
-		}
-		if (hero.sprite != null && hero.sprite.parent != null && !arcs.isEmpty()) {
-			hero.sprite.parent.add(new Lightning(arcs, null));
-		}
-		Buff.prolong(hero, Haste.class, hasteDur);
-		Buff.prolong(hero, Stamina.class, staminaDur);
-
-		Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
-		Sample.INSTANCE.play(Assets.Sounds.SHATTER);
+		if (!payBloodTollMaxPct(hero, 0.15f)) return false;
+		PlayerTelegraph.startChannel(hero, Spell.TEMPEST_MAELSTROM, rank, foes.get(0).pos, 2);
 		finishCast(hero, Spell.TEMPEST_MAELSTROM, rank);
-		GLog.p(ModLang.t(
-				"TEMPEST MAELSTROM! " + hit + " foe(s) shattered & shocked (Haste " + (int) hasteDur + "t, Stamina " + (int) staminaDur + "t)!",
-				"มหาพายุเหมันต์อัสนี! พายุน้ำแข็งและสายฟ้าถล่มศัตรู " + hit + " ตัว (เร่งเร็ว " + (int) hasteDur + "t, สตามิน่า " + (int) staminaDur + "t)!"));
 		return true;
 	}
 
@@ -1202,7 +1219,7 @@ public class MageArcaneSkills extends Buff {
 
 				final int minDmg = rank == 1 ? (6 + 2 * hero.lvl) : (rank == 2 ? (9 + 2 * hero.lvl) : (13 + 3 * hero.lvl));
 				final int maxDmg = rank == 1 ? (12 + 3 * hero.lvl) : (rank == 2 ? (17 + 3 * hero.lvl) : (23 + 4 * hero.lvl));
-				final int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				final int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 				final float vulnDur = rank == 1 ? 3f : (rank == 2 ? 4f : 5f);
 				final float rechargeAmt = rank == 1 ? 0.5f : (rank == 2 ? 1.0f : 1.5f);
 
@@ -1233,36 +1250,37 @@ public class MageArcaneSkills extends Buff {
 		});
 	}
 
+	// Hardcore Rework: MANA_BARRIER -> Forbidden Siphon (20% Max HP + Vulnerable 4t -> +2..3 charges + Instant Cast)
 	private boolean castManaBarrier(Hero hero, int rank) {
-		int shield = rank == 1 ? (12 + 3 * hero.lvl) : (rank == 2 ? (18 + 4 * hero.lvl) : (26 + 5 * hero.lvl));
-		float blessDur = rank == 1 ? 5f : (rank == 2 ? 7f : 9f);
-		float charges = rank;
+		if (!payBloodTollMaxPct(hero, 0.20f)) return false;
+		float charges = rank == 1 ? 2f : (rank == 2 ? 2.5f : 3f);
 
-		Buff.affect(hero, Barrier.class).setShield(shield);
-		Buff.prolong(hero, Bless.class, blessDur);
+		Buff.prolong(hero, Vulnerable.class, 4f);
 		rechargeAllWands(hero, charges);
+		Buff.prolong(hero, HardcoreSkillBuffs.InstantCast.class, 8f);
 
 		if (hero.sprite != null) {
 			hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 10);
 		}
-		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+		Sample.INSTANCE.play(Assets.Sounds.CURSED);
 		finishCast(hero, Spell.MANA_BARRIER, rank);
 		GLog.p(ModLang.t(
-				"Mana Barrier surrounds you (+" + shield + " Shield, Bless " + (int) blessDur + "t, +" + (int) charges + " Wand Charge)!",
-				"เกราะมานาบริสุทธิ์ห่อหุ้มร่าง (+โล่ " + shield + ", อวยพร " + (int) blessDur + " เทิร์น, +" + (int) charges + " ชาร์จคทา)!"));
+				"FORBIDDEN SIPHON! Sacrificed 20% Max HP (Vulnerable 4t) for +" + charges + " wand charges & Instant Cast!",
+				"สูบมานาต้องห้าม! สังเวย 20% Max HP (เปราะบาง 4t) เพื่อ +" + charges + " ชาร์จคทา และร่ายพริบตา!"));
 		return true;
 	}
 
+	// Hardcore Rework: PHASE_BLINK -> Void Step (short blink 3-4 tiles, NO Invis/Haste, + Vulnerable)
 	private void beginPhaseBlink(final Hero hero) {
 		final int rank = getRank(Spell.PHASE_BLINK);
-		final int maxRange = rank == 1 ? 5 : (rank == 2 ? 6 : 8);
+		final int maxRange = rank == 1 ? 3 : 4;
 
 		GameScene.selectCell(new CellSelector.Listener() {
 			@Override
 			public void onSelect(Integer target) {
 				if (target == null || target == hero.pos || !isReady(Spell.PHASE_BLINK)) return;
 				int curRank = getRank(Spell.PHASE_BLINK);
-				int curRange = curRank == 1 ? 5 : (curRank == 2 ? 6 : 8);
+				int curRange = curRank == 1 ? 3 : 4;
 				if (Dungeon.level == null
 						|| target < 0 || target >= Dungeon.level.length()
 						|| !Dungeon.level.heroFOV[target]
@@ -1282,78 +1300,111 @@ public class MageArcaneSkills extends Buff {
 					return;
 				}
 
-				float buffDur = curRank == 1 ? 3f : (curRank == 2 ? 4f : 5f);
+				float vulnDur = curRank >= 3 ? 1f : 2f;
+				payHungerToll(hero, 40f);
 				CellEmitter.center(hero.pos).burst(Speck.factory(Speck.LIGHT), 8);
 				ScrollOfTeleportation.appear(hero, dest);
 				Dungeon.level.occupyCell(hero);
 				Dungeon.observe();
 				GameScene.updateFog();
 
-				Buff.prolong(hero, Invisibility.class, buffDur);
-				Buff.prolong(hero, Haste.class, buffDur);
+				Buff.prolong(hero, Vulnerable.class, vulnDur);
 				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
 				finishCast(hero, Spell.PHASE_BLINK, curRank);
 				GLog.p(ModLang.t(
-						"Phase Blink! You vanish through space (Invisibility & Haste " + (int) buffDur + "t).",
-						"วาร์ปมิติพริบตา! คุณเคลื่อนย้ายข้ามมิติพร้อมล่องหนและเร่งความเร็ว " + (int) buffDur + " เทิร์น"));
+						"Void Step! You blinked " + curRange + " tiles max (Vulnerable " + (int) vulnDur + "t).",
+						"ก้าวมิติอันตราย! วาร์ประยะสั้นสำเร็จ แต่ติดเปราะบาง " + (int) vulnDur + " เทิร์น"));
 			}
 
 			@Override
 			public String prompt() {
 				return ModLang.t(
-						"Choose a destination within " + maxRange + " tiles for Phase Blink",
-						"เลือกช่องปลายทางภายในระยะ " + maxRange + " ช่องสำหรับวาร์ปมิติ");
+						"Choose a destination within " + maxRange + " tiles for Void Step",
+						"เลือกช่องปลายทางภายในระยะ " + maxRange + " ช่องสำหรับก้าวมิติอันตราย");
 			}
 		});
 	}
 
+	// Hardcore Rework: Tier 4 Arcane Overcharge -> 1-turn Player Telegraph (radius 2), 15% HT cost
 	private boolean castArcaneOvercharge(Hero hero, int rank) {
-		int minDmg = rank == 1 ? (18 + 2 * hero.lvl) : (rank == 2 ? (24 + 3 * hero.lvl) : (32 + 4 * hero.lvl));
-		int maxDmg = rank == 1 ? (30 + 3 * hero.lvl) : (rank == 2 ? (40 + 4 * hero.lvl) : (52 + 5 * hero.lvl));
-		float charges = rank == 1 ? 3f : (rank == 2 ? 4f : 5f);
-		float rechargeDur = rank == 1 ? 10f : (rank == 2 ? 13f : 16f);
-		float adrenDur = rank == 1 ? 8f : (rank == 2 ? 10f : 12f);
-		float mindDur = rank == 1 ? 10f : (rank == 2 ? 14f : 18f);
+		ArrayList<Mob> foes = visibleEnemiesSorted(hero);
+		int center = foes.isEmpty() ? hero.pos : foes.get(0).pos;
+		if (!payBloodTollMaxPct(hero, 0.15f)) return false;
+		PlayerTelegraph.startChannel(hero, Spell.ARCANE_OVERCHARGE, rank, center, 2);
+		finishCast(hero, Spell.ARCANE_OVERCHARGE, rank);
+		return true;
+	}
 
-		int pulsed = 0;
-		if (Dungeon.level != null) {
+	/** Called by PlayerTelegraph after 1 turn of uninterrupted channeling. */
+	public static void executeChanneledUltimate(Hero hero, Spell spell, int rank, int[] cells) {
+		if (hero == null || spell == null || Dungeon.level == null) return;
+		java.util.HashSet<Integer> cellSet = new java.util.HashSet<>();
+		if (cells != null) {
+			for (int c : cells) cellSet.add(c);
+		}
+		int hit = 0;
+
+		if (spell == Spell.METEOR_CATACLYSM) {
+			int minDmg = rank == 1 ? (30 + 3 * hero.lvl) : (rank == 2 ? (40 + 4 * hero.lvl) : (52 + 5 * hero.lvl));
+			int maxDmg = rank == 1 ? (48 + 5 * hero.lvl) : (rank == 2 ? (64 + 6 * hero.lvl) : (82 + 7 * hero.lvl));
+			float vulnDur = rank == 1 ? 4f : (rank == 2 ? 6f : 8f);
 			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
-				if (!m.isAlive()) continue;
-				if (m.alignment == Char.Alignment.ENEMY
-						&& Dungeon.level.heroFOV[m.pos]
-						&& Dungeon.level.distance(hero.pos, m.pos) <= 4) {
-					int dmg = Random.NormalIntRange(minDmg, maxDmg);
+				if (m.isAlive() && m.alignment == Char.Alignment.ENEMY && cellSet.contains(m.pos)) {
+					int dmg = applyFireBonus(hero, Random.NormalIntRange(minDmg, maxDmg));
 					m.damage(dmg, hero);
+					if (m.isAlive()) {
+						Buff.affect(m, Burning.class).reignite(m);
+						Buff.prolong(m, Vulnerable.class, vulnDur);
+					}
+					hit++;
+				}
+			}
+			Sample.INSTANCE.play(Assets.Sounds.BLAST);
+			GLog.p(ModLang.t(
+					"METEOR CATACLYSM detonates! Hit " + hit + " foe(s)!",
+					"อุกกาบาตทำลายล้างถล่ม! โดนศัตรู " + hit + " ตัว!"));
+		} else if (spell == Spell.TEMPEST_MAELSTROM) {
+			int minDmg = rank == 1 ? (26 + 3 * hero.lvl) : (rank == 2 ? (34 + 4 * hero.lvl) : (44 + 5 * hero.lvl));
+			int maxDmg = rank == 1 ? (42 + 5 * hero.lvl) : (rank == 2 ? (56 + 6 * hero.lvl) : (72 + 7 * hero.lvl));
+			float frostDur = rank == 1 ? 3f : (rank == 2 ? 4f : 5f);
+			float paraDur = rank == 1 ? 2f : 3f;
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (m.isAlive() && m.alignment == Char.Alignment.ENEMY && cellSet.contains(m.pos)) {
+					m.damage(Random.NormalIntRange(minDmg, maxDmg), hero);
+					if (m.isAlive()) {
+						Buff.affect(m, Frost.class, frostDur);
+						Buff.prolong(m, Paralysis.class, paraDur);
+					}
+					hit++;
+				}
+			}
+			Sample.INSTANCE.play(Assets.Sounds.LIGHTNING);
+			Sample.INSTANCE.play(Assets.Sounds.SHATTER);
+			GLog.p(ModLang.t(
+					"TEMPEST MAELSTROM detonates! Hit " + hit + " foe(s)!",
+					"มหาพายุเหมันต์อัสนีถล่ม! โดนศัตรู " + hit + " ตัว!"));
+		} else if (spell == Spell.ARCANE_OVERCHARGE) {
+			int minDmg = rank == 1 ? (22 + 3 * hero.lvl) : (rank == 2 ? (28 + 3 * hero.lvl) : (36 + 4 * hero.lvl));
+			int maxDmg = rank == 1 ? (36 + 4 * hero.lvl) : (rank == 2 ? (46 + 5 * hero.lvl) : (58 + 6 * hero.lvl));
+			float charges = rank == 1 ? 2f : (rank == 2 ? 3f : 4f);
+			for (Mob m : Dungeon.level.mobs.toArray(new Mob[0])) {
+				if (m.isAlive() && m.alignment == Char.Alignment.ENEMY && cellSet.contains(m.pos)) {
+					m.damage(Random.NormalIntRange(minDmg, maxDmg), hero);
 					if (m.isAlive()) {
 						Buff.prolong(m, Vulnerable.class, 5f);
 					}
-					CellEmitter.center(m.pos).burst(BlastParticle.FACTORY, 6);
-					pulsed++;
+					hit++;
 				}
 			}
-		}
-
-		rechargeAllWands(hero, charges);
-		Buff.prolong(hero, Recharging.class, rechargeDur);
-		Buff.prolong(hero, Adrenaline.class, adrenDur);
-		Buff.prolong(hero, MindVision.class, mindDur);
-
-		if (hero.sprite != null) {
-			hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 16);
-		}
-		Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
-		finishCast(hero, Spell.ARCANE_OVERCHARGE, rank);
-
-		if (pulsed > 0) {
+			MageArcaneSkills ms = get(hero);
+			if (ms != null) {
+				ms.rechargeAllWands(hero, charges);
+			}
+			Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
 			GLog.p(ModLang.t(
-					"Arcane Overcharge! Pulsed " + pulsed + " foe(s), +" + (int) charges + " wand charges, Recharging, Adrenaline & Mind Vision!",
-					"โอเวอร์ชาร์จมานา! ระเบิดคลื่นเวทใส่ศัตรู " + pulsed + " ตัว, +" + (int) charges + " ชาร์จคทา, รีชาร์จ, อะดรีนาลีน และมองทะลุ!"));
-		} else {
-			GLog.p(ModLang.t(
-					"Arcane Overcharge! All wands +" + (int) charges + " charges, Recharging, Adrenaline & Mind Vision!",
-					"โอเวอร์ชาร์จมานา! ไม้คทาทุกชิ้น +" + (int) charges + " ชาร์จ พร้อมบัฟรีชาร์จ, อะดรีนาลีน และมองทะลุ!"));
+					"ARCANE OVERCHARGE detonates! Hit " + hit + " foe(s) (+" + (int) charges + " wand charges)!",
+					"โอเวอร์ชาร์จมานาระเบิด! โดนศัตรู " + hit + " ตัว (+" + (int) charges + " ชาร์จคทา)!"));
 		}
-		return true;
 	}
 
 	// =========================================================================

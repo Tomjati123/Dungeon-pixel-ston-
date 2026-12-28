@@ -322,17 +322,13 @@ abstract public class MissileWeapon extends Weapon {
 
 		int result = super.proc(attacker, defender, damage);
 
-		//handle ID progress over parent/child
+		//handle ID progress over parent/child (only when Shard of Oblivion is active; passive ID disabled)
 		if (parent != null && parent.usesLeftToID > usesLeftToID){
 			float diff = parent.usesLeftToID - usesLeftToID;
 			parent.usesLeftToID -= diff;
 			parent.availableUsesToID -= diff;
-			if (usesLeftToID <= 0) {
-				if (ShardOfOblivion.passiveIDDisabled()){
-					parent.setIDReady();
-				} else {
-					parent.identify();
-				}
+			if (usesLeftToID <= 0 && ShardOfOblivion.passiveIDDisabled()) {
+				parent.setIDReady();
 			}
 		} else if (parent != null && isIdentified() && !parent.isIdentified()){
 			parent.identify();

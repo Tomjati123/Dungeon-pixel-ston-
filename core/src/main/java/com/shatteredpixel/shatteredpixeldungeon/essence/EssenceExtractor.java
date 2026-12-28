@@ -117,6 +117,7 @@ public class EssenceExtractor extends Item {
 						if (he.purge(hero, target)) {
 							detach(hero.belongings.backpack);
 							MonsterEssence crystal = new MonsterEssence(target);
+							crystal.identify();
 							if (!crystal.doPickUp(hero)) {
 								Dungeon.level.drop(crystal, hero.pos).sprite.drop();
 							}

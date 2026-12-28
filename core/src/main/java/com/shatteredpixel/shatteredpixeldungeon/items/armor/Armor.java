@@ -540,21 +540,17 @@ public class Armor extends EquipableItem {
 			damage = Math.max(damage, 0);
 		}
 		
-		if (!levelKnown && defender == Dungeon.hero) {
+		// Hardcore identification: armor does not passively self-identify from combat use;
+		// players must use an identification item (Scroll of Identify, Well of Awareness, etc.).
+		if (!levelKnown && defender == Dungeon.hero && ShardOfOblivion.passiveIDDisabled()) {
 			float uses = Math.min( availableUsesToID, Talent.itemIDSpeedFactor(Dungeon.hero, this) );
 			availableUsesToID -= uses;
 			usesLeftToID -= uses;
 			if (usesLeftToID <= 0) {
-				if (ShardOfOblivion.passiveIDDisabled()){
-					if (usesLeftToID > -1){
-						GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
-					}
-					setIDReady();
-				} else {
-					identify();
-					GLog.p(Messages.get(Armor.class, "identify"));
-					Badges.validateItemLevelAquired(this);
+				if (usesLeftToID > -1){
+					GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 				}
+				setIDReady();
 			}
 		}
 		

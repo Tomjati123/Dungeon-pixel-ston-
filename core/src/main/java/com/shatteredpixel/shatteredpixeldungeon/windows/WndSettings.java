@@ -193,29 +193,19 @@ public class WndSettings extends WndTabbed {
 
 		layoutTabs();
 
-		if (tabs.size() == 5 && last_index >= 3){
-			//input tab isn't visible
-			select(last_index-1);
+		if (tabs.size() == 5) {
+			if (last_index == 2) {
+				// Input tab isn't visible (e.g. keyboard/controller disconnected)
+				select(1);
+			} else if (last_index >= 3) {
+				select(last_index - 1);
+			} else {
+				select(last_index);
+			}
 		} else {
 			select(last_index);
 		}
 
-	}
-
-	@Override
-	public void hide() {
-		super.hide();
-		//resets generators because there's no need to retain chars for languages not selected
-		ShatteredPixelDungeon.seamlessResetScene(new Game.SceneChangeCallback() {
-			@Override
-			public void beforeCreate() {
-				Game.platform.resetGenerators();
-			}
-			@Override
-			public void afterCreate() {
-				//do nothing
-			}
-		});
 	}
 
 	private static class DisplayTab extends Component {
@@ -378,10 +368,15 @@ public class WndSettings extends WndTabbed {
 		OptionSlider optUIMode;
 		OptionSlider optUIScale;
 		RedButton btnToolbarSettings;
+		RedButton btnMobileQuickslots;
+		CheckBox chkFlipToolbar;
 		CheckBox chkFlipTags;
 		ColorBlock sep2;
 		CheckBox chkFont;
 		CheckBox chkVibrate;
+		ColorBlock sep3;
+		CheckBox chkHardcoreConfirms;
+		CheckBox chkDetailedCombat;
 
 		@Override
 		protected void createChildren() {
@@ -462,7 +457,43 @@ public class WndSettings extends WndTabbed {
 				add(optUIScale);
 			}
 
-			if (SPDSettings.interfaceSize() == 0) {
+			if (Toolbar.isTwoRowMobile()) {
+				// In 2-row Mobile Mode, SPLIT/GROUP/CENTER & quickSwapper have no effect.
+				// Show only live mobile toolbar controls directly in UITab.
+				btnMobileQuickslots = new RedButton(
+						ModLang.t("Quickslots: ", "ช่องลัด: ") + SPDSettings.mobileQuickslots(), 8) {
+					@Override
+					protected void onClick() {
+						int next = SPDSettings.mobileQuickslots() == 5 ? 6 : 5;
+						SPDSettings.mobileQuickslots(next);
+						text(ModLang.t("Quickslots: ", "ช่องลัด: ") + next);
+						Toolbar.updateLayout();
+					}
+				};
+				add(btnMobileQuickslots);
+
+				chkFlipToolbar = new CheckBox(ModLang.t("Flip Bar", "สลับแถบ")) {
+					@Override
+					protected void onClick() {
+						super.onClick();
+						SPDSettings.flipToolbar(checked());
+						Toolbar.updateLayout();
+					}
+				};
+				chkFlipToolbar.checked(SPDSettings.flipToolbar());
+				add(chkFlipToolbar);
+
+				chkFlipTags = new CheckBox(ModLang.t("Flip Tags", "สลับป้าย")) {
+					@Override
+					protected void onClick() {
+						super.onClick();
+						SPDSettings.flipTags(checked());
+						GameScene.layoutTags();
+					}
+				};
+				chkFlipTags.checked(SPDSettings.flipTags());
+				add(chkFlipTags);
+			} else if (SPDSettings.interfaceSize() == 0) {
 				btnToolbarSettings = new RedButton(Messages.get(this, "toolbar_settings"), 9){
 					@Override
 					protected void onClick() {
@@ -646,6 +677,29 @@ public class WndSettings extends WndTabbed {
 				chkVibrate.checked(SPDSettings.vibration());
 			}
 			add(chkVibrate);
+
+			sep3 = new ColorBlock(1, 1, 0xFF000000);
+			add(sep3);
+
+			chkHardcoreConfirms = new CheckBox(ModLang.t("Risk Warnings", "เตือนก่อนเสี่ยง")) {
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.hardcoreConfirms(checked());
+				}
+			};
+			chkHardcoreConfirms.checked(SPDSettings.hardcoreConfirms());
+			add(chkHardcoreConfirms);
+
+			chkDetailedCombat = new CheckBox(ModLang.t("Combat Info", "ข้อมูลรบ")) {
+				@Override
+				protected void onClick() {
+					super.onClick();
+					SPDSettings.detailedCombatInfo(checked());
+				}
+			};
+			chkDetailedCombat.checked(SPDSettings.detailedCombatInfo());
+			add(chkDetailedCombat);
 		}
 
 		@Override
@@ -686,10 +740,16 @@ public class WndSettings extends WndTabbed {
 				}
 			}
 
-			if (btnToolbarSettings != null) {
+			if (btnMobileQuickslots != null) {
+				btnMobileQuickslots.setRect(0, height + GAP, width, BTN_HEIGHT);
+				height = btnMobileQuickslots.bottom();
+				chkFlipToolbar.setRect(0, height + GAP, width / 2 - 1, BTN_HEIGHT);
+				chkFlipTags.setRect(chkFlipToolbar.right() + 2, chkFlipToolbar.top(), width / 2 - 1, BTN_HEIGHT);
+				height = chkFlipTags.bottom();
+			} else if (btnToolbarSettings != null) {
 				btnToolbarSettings.setRect(0, height + GAP, width, BTN_HEIGHT);
 				height = btnToolbarSettings.bottom();
-			} else {
+			} else if (chkFlipTags != null) {
 				chkFlipTags.setRect(0, height + GAP, width, BTN_HEIGHT);
 				height = chkFlipTags.bottom();
 			}
@@ -697,15 +757,21 @@ public class WndSettings extends WndTabbed {
 			sep2.size(width, 1);
 			sep2.y = height + GAP;
 
-			if (width > 200) {
-				chkFont.setRect(0, sep2.y + 1 + GAP, width/2-1, BTN_HEIGHT);
-				chkVibrate.setRect(chkFont.right()+2, chkFont.top(), width/2-1, BTN_HEIGHT);
-				height = chkVibrate.bottom();
+			chkFont.setRect(0, sep2.y + 1 + GAP, width/2-1, BTN_HEIGHT);
+			chkVibrate.setRect(chkFont.right()+2, chkFont.top(), width/2-1, BTN_HEIGHT);
+			height = chkVibrate.bottom();
 
+			sep3.size(width, 1);
+			sep3.y = height + GAP;
+
+			if (width > 200) {
+				chkHardcoreConfirms.setRect(0, sep3.y + 1 + GAP, width/2-1, BTN_HEIGHT);
+				chkDetailedCombat.setRect(chkHardcoreConfirms.right()+2, chkHardcoreConfirms.top(), width/2-1, BTN_HEIGHT);
+				height = chkDetailedCombat.bottom();
 			} else {
-				chkFont.setRect(0, sep2.y + 1 + GAP, width, BTN_HEIGHT);
-				chkVibrate.setRect(0, chkFont.bottom() + GAP, width, BTN_HEIGHT);
-				height = chkVibrate.bottom();
+				chkHardcoreConfirms.setRect(0, sep3.y + 1 + GAP, width, BTN_HEIGHT);
+				chkDetailedCombat.setRect(0, chkHardcoreConfirms.bottom() + GAP, width, BTN_HEIGHT);
+				height = chkDetailedCombat.bottom();
 			}
 		}
 

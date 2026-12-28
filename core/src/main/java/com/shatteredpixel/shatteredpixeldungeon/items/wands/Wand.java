@@ -456,25 +456,19 @@ public abstract class Wand extends Item {
 	}
 
 	public void wandUsed() {
-		if (!isIdentified()) {
+		// Hardcore identification: wands do not passively self-identify from zapping;
+		// players must use an identification item (Scroll of Identify, Well of Awareness, etc.).
+		if (!isIdentified() && ShardOfOblivion.passiveIDDisabled()) {
 			float uses = Math.min( availableUsesToID, Talent.itemIDSpeedFactor(Dungeon.hero, this) );
 			availableUsesToID -= uses;
 			usesLeftToID -= uses;
 			if (usesLeftToID <= 0 || Dungeon.hero.pointsInTalent(Talent.SCHOLARS_INTUITION) == 2) {
-				if (ShardOfOblivion.passiveIDDisabled()){
-					if (usesLeftToID > -1){
-						GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
-					}
-					setIDReady();
-				} else {
-					identify();
-					GLog.p(Messages.get(Wand.class, "identify"));
-					Badges.validateItemLevelAquired(this);
+				if (usesLeftToID > -1){
+					GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 				}
+				setIDReady();
 			}
-			if (ShardOfOblivion.passiveIDDisabled()){
-				Buff.prolong(curUser, ShardOfOblivion.WandUseTracker.class, 50f);
-			}
+			Buff.prolong(curUser, ShardOfOblivion.WandUseTracker.class, 50f);
 		}
 
 		//inside staff

@@ -230,6 +230,7 @@ public class TownEssenceAltar extends NPC {
 				Dungeon.gold -= EXTRACT_COST;
 				he.purge(Dungeon.hero, target);
 				MonsterEssence crystal = new MonsterEssence(target);
+				crystal.identify();
 				if (!crystal.doPickUp(Dungeon.hero)) {
 					Dungeon.level.drop(crystal, Dungeon.hero.pos).sprite.drop();
 				}

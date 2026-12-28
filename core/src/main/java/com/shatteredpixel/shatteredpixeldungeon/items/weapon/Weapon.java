@@ -185,21 +185,17 @@ abstract public class Weapon extends KindOfWeapon {
 			return damage;
 		}
 		
-		if (!levelKnown && attacker == Dungeon.hero) {
+		// Hardcore identification: weapons do not passively self-identify from combat use;
+		// players must use an identification item (Scroll of Identify, Well of Awareness, etc.).
+		if (!levelKnown && attacker == Dungeon.hero && ShardOfOblivion.passiveIDDisabled()) {
 			float uses = Math.min( availableUsesToID, Talent.itemIDSpeedFactor(Dungeon.hero, this) );
 			availableUsesToID -= uses;
 			usesLeftToID -= uses;
 			if (usesLeftToID <= 0) {
-				if (ShardOfOblivion.passiveIDDisabled()){
-					if (usesLeftToID > -1){
-						GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
-					}
-					setIDReady();
-				} else {
-					identify();
-					GLog.p(Messages.get(Weapon.class, "identify"));
-					Badges.validateItemLevelAquired(this);
+				if (usesLeftToID > -1){
+					GLog.p(Messages.get(ShardOfOblivion.class, "identify_ready"), name());
 				}
+				setIDReady();
 			}
 		}
 

@@ -16,6 +16,7 @@ import com.shatteredpixel.shatteredpixeldungeon.effects.Speck;
 import com.shatteredpixel.shatteredpixeldungeon.items.Item;
 import com.shatteredpixel.shatteredpixeldungeon.messages.ModLang;
 import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSprite;
+import com.shatteredpixel.shatteredpixeldungeon.sprites.ItemSpriteSheet;
 import com.shatteredpixel.shatteredpixeldungeon.utils.GLog;
 import com.watabou.noosa.audio.Sample;
 import com.watabou.utils.Bundle;
@@ -43,21 +44,44 @@ public class MonsterEssence extends Item {
 
 	@Override
 	public int image() {
+		if (!isIdentified()) {
+			return ItemSpriteSheet.SHARD;
+		}
 		return essenceType != null ? essenceType.spriteIcon : super.image();
 	}
 
 	@Override
 	public ItemSprite.Glowing glowing() {
+		if (!isIdentified()) {
+			return new ItemSprite.Glowing(0x9988BB, 0.75f);
+		}
 		return new ItemSprite.Glowing(essenceType.rankColor(), 0.6f);
 	}
 
 	@Override
 	public String name() {
+		if (!isIdentified()) {
+			return ModLang.t("Unidentified Monster Essence", "แกนมอนสเตอร์ปริศนา");
+		}
 		return ModLang.t("[Rank " + essenceType.rank + "] ", "[ระดับ " + essenceType.rank + "] ") + essenceType.localizedName();
 	}
 
 	@Override
 	public String info() {
+		if (!isIdentified()) {
+			StringBuilder sb = new StringBuilder();
+			sb.append(ModLang.t(
+					"An unappraised Monster Essence crystal pulsing with unstable soul energy. Its rank, stat bonuses, passive trait, and active skill remain hidden until identified with a _Scroll of Identify_ or a _Well of Awareness_.\n\n"
+							+ "_High Risk:_ You may swallow it blind to discover what it is, or sell it unappraised in Rafdonia for a flat " + value() + " Gold.",
+					"ผลึกแกนมอนสเตอร์ที่ยังไม่ผ่านการประเมิน เปล่งพลังงานวิญญาณอันลึกลับ ระดับ สเตตัส สกิลติดตัว และสกิลกดใช้จะถูกซ่อนไว้จนกว่าจะระบุด้วย _คัมภีร์ระบุไอเทม (Scroll of Identify)_ หรือ _บ่อน้ำแห่งการหยั่งรู้_\n\n"
+							+ "_เสี่ยงดวง:_ คุณสามารถกลืนกินโดยไม่รู้ข้อมูลได้ทันที หรือขายแบบยังไม่ประเมินในเมืองราฟโดเนียในราคาคงที่ " + value() + " ทอง"));
+			if (Dungeon.hero != null && Dungeon.hero.heroClass == HeroClass.MAGE) {
+				sb.append(ModLang.t(
+						"\n\n_Mage Restriction:_ Your arcane circuits reject Monster Essences. Sell it unappraised for " + value() + " Gold (identifying with a Scroll is usually only profitable for high-rank Essences).",
+						"\n\n_ข้อจำกัดจอมเวท:_ วงจรเวทของคุณไม่สามารถดูดซับแกนมอนสเตอร์ได้ สามารถขายแบบยังไม่ประเมินเพื่อรับ " + value() + " ทองได้เลย (การซื้อคัมภีร์ระบุมาประเมินก่อนมักคุ้มเฉพาะแกนระดับสูง)"));
+			}
+			return sb.toString();
+		}
 		StringBuilder sb = new StringBuilder();
 		sb.append(ModLang.t(
 				"A crystallized monster soul left behind in the Labyrinth. Swallow it to permanently bind its power into your Soul Vessel, or sell it to the Rafdonia Merchant.\n\n",
@@ -114,8 +138,12 @@ public class MonsterEssence extends Item {
 						"วงจรเวทของจอมเวทไม่สามารถดูดซับแกนมอนสเตอร์ได้! นำไปขายที่ตลาดเมืองราฟโดเนีย และอัปเลเวลเพื่อปลดล็อกคาถาวงแหวนเวทแทน"));
 				return;
 			}
+			boolean wasIdentified = isIdentified();
 			HeroEssences he = HeroEssences.get(hero);
 			if (he.has(essenceType)) {
+				if (!wasIdentified) {
+					identify();
+				}
 				GLog.w(ModLang.t(
 						"You have already absorbed " + essenceType.displayName + ". Sell duplicates in Rafdonia!",
 						"คุณดูดซับ " + essenceType.localizedName() + " ไปแล้ว นำชิ้นซ้ำไปขายในเมืองราฟโดเนียได้!"));
@@ -141,9 +169,17 @@ public class MonsterEssence extends Item {
 				hero.sprite.emitter().burst(Speck.factory(Speck.LIGHT), 12);
 				Sample.INSTANCE.play(Assets.Sounds.EVOKE);
 
-				String msg = ModLang.t(
-						"Absorbed [Rank " + essenceType.rank + "] " + essenceType.displayName + "! (" + essenceType.statSummary() + ")",
-						"ดูดซับ [ระดับ " + essenceType.rank + "] " + essenceType.localizedName() + " สำเร็จ! (" + essenceType.statSummary() + ")");
+				String msg;
+				if (!wasIdentified) {
+					com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.SoulRejection.apply(hero);
+					msg = ModLang.t(
+							"You swallowed the mysterious crystal... It was [Rank " + essenceType.rank + "] " + essenceType.displayName + "! (" + essenceType.statSummary() + ") — SOUL REJECTION strikes (-15% Max HP until 3 kills, Weakness/Vulnerable 8t)!",
+							"คุณเสี่ยงกลืนกินผลึกปริศนา... มันคือ [ระดับ " + essenceType.rank + "] " + essenceType.localizedName() + "! (" + essenceType.statSummary() + ") — ติดอาการต่อต้านวิญญาณ (-15% Max HP จนกว่าจะฆ่า 3 ตัว, อ่อนแอ/เปราะบาง 8t)!");
+				} else {
+					msg = ModLang.t(
+							"Absorbed [Rank " + essenceType.rank + "] " + essenceType.displayName + "! (" + essenceType.statSummary() + ")",
+							"ดูดซับ [ระดับ " + essenceType.rank + "] " + essenceType.localizedName() + " สำเร็จ! (" + essenceType.statSummary() + ")");
+				}
 				if (essenceType.hasActiveSkill()) {
 					msg += ModLang.t(
 							" Unlocked active skill: " + essenceType.activeName + "!",
@@ -160,13 +196,8 @@ public class MonsterEssence extends Item {
 	}
 
 	@Override
-	public boolean isIdentified() {
-		return true;
-	}
-
-	@Override
 	public int value() {
-		return essenceType.sellValue();
+		return isIdentified() ? essenceType.sellValue() : 40;
 	}
 
 	@Override

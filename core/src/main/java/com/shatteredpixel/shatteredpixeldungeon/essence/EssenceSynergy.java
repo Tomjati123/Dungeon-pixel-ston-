@@ -24,7 +24,7 @@ public enum EssenceSynergy {
 			20, 0, 3, 0, 0f, 0,
 			"+20 Max HP, +3 DEF; Gigantification lasts +5t, deals +10% extra melee dmg & grants Paralysis immunity.",
 			"+20 Max HP, +3 DEF; ขยายร่างยักษ์นานขึ้น +5 เทิร์น, ตีประชิดแรงขึ้นเป็น +40% และป้องกันอัมพาต",
-			EssenceType.CRAB, EssenceType.GUARD, EssenceType.BRUTE, EssenceType.GOLEM
+			EssenceType.CRAB, EssenceType.GUARD, EssenceType.BRUTE, EssenceType.GOLEM, EssenceType.MIRE_BOAR, EssenceType.ASH_KNIGHT
 	),
 	SHADOW_STEP(
 			"Shadow Step", "ย่างก้าวเงา",
@@ -32,7 +32,7 @@ public enum EssenceSynergy {
 			0, 0, 0, 4, 0.10f, 0,
 			"+10% SPD, +4 EVA; attacks from Invisibility deal +35% ambush damage.",
 			"+10% SPD, +4 EVA; โจมตีจากสถานะล่องหนแรงขึ้น +35%",
-			EssenceType.RAT, EssenceType.SNAKE, EssenceType.THIEF, EssenceType.MONK, EssenceType.TENGU
+			EssenceType.RAT, EssenceType.SNAKE, EssenceType.THIEF, EssenceType.MONK, EssenceType.TENGU, EssenceType.MIMIC
 	),
 	VENOM_LORD(
 			"Venom Lord", "เจ้าแห่งพิษกรด",
@@ -54,9 +54,9 @@ public enum EssenceSynergy {
 			"Blood Reaper", "ยมทูตกระหายเลือด",
 			2,
 			15, 4, 0, 0, 0f, 0,
-			"+15 Max HP, +4 ATK; slaying eligible enemies restores +4 HP and grants +4 Barrier.",
-			"+15 Max HP, +4 ATK; สังหารศัตรูฟื้น +4 HP และรับโล่ป้องกัน +4",
-			EssenceType.GNOLL, EssenceType.SKELETON, EssenceType.NECROMANCER, EssenceType.BAT, EssenceType.SUCCUBUS
+			"+15 Max HP, +4 ATK; slaying eligible enemies grants +5 Barrier (and +2 HP only if below 50% HP).",
+			"+15 Max HP, +4 ATK; สังหารศัตรูรับโล่ป้องกัน +5 (และฟื้น +2 HP เฉพาะเมื่อเลือด <50%)",
+			EssenceType.GNOLL, EssenceType.SKELETON, EssenceType.NECROMANCER, EssenceType.BAT, EssenceType.SUCCUBUS, EssenceType.BONE_STALKER, EssenceType.BLOOD_LORD
 	),
 	SOVEREIGN_DOMINION(
 			"Sovereign's Dominion", "อาณาเขตจอมราชัน",
@@ -65,6 +65,14 @@ public enum EssenceSynergy {
 			"+1 Soul Vessel Essence slot, +10% attack damage, and -10% incoming damage from all sources.",
 			"+1 สล็อตเอสเซนส์ในภาชนะวิญญาณ, โจมตีแรงขึ้น +10% และลดดาเมจที่รับ -10%",
 			EssenceType.GOO, EssenceType.TENGU, EssenceType.DM300, EssenceType.DWARF_KING, EssenceType.YOG
+	),
+	RIFT_CONQUEROR(
+			"Rift Conqueror", "ผู้พิชิตรอยแยก",
+			2,
+			15, 6, 0, 0, 0f, 0,
+			"+15 Max HP, +6 ATK, -12% dmg from Boss/Rift/Elite; slaying Elite/Rift/Boss cuts all Essence Combat CDs by -2 extra!",
+			"+15 Max HP, +6 ATK, ลดดาเมจจากบอส/รอยแยก/Elite -12% และฆ่า Elite/Rift/บอส ลดคูลดาวน์แกนทั้งหมดเพิ่ม -2!",
+			EssenceType.GOBLIN_WARCHIEF, EssenceType.BLOOD_LORD, EssenceType.ORC_BERSERKER, EssenceType.ABYSSAL_EXECUTIONER
 	);
 
 	public final String title;
