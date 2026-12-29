@@ -360,6 +360,11 @@ public class Assets {
 		public static final String ORC_BERSERKER        = "sprites/orc_berserker.png";
 		public static final String ASH_KNIGHT           = "sprites/ash_knight.png";
 		public static final String ABYSSAL_EXECUTIONER  = "sprites/abyssal_executioner.png";
+
+		// Custom drawn sprites for Rift & Secret Dungeon Mini-Bosses
+		public static final String CRYSTAL_WARDEN       = "sprites/crystal_warden.png";
+		public static final String GILDED_AUTOMATON     = "sprites/gilded_automaton.png";
+		public static final String VEIN_STALKER         = "sprites/vein_stalker.png";
 	}
 
 	public static class Custom {

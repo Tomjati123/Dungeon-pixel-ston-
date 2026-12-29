@@ -665,6 +665,14 @@ public class RiftLevel extends Level {
 			RiftMobs.BloodLord boss = new RiftMobs.BloodLord();
 			boss.scaleToDepth(targetDepth);
 			return boss;
+		} else if (theme == Theme.AZURE) {
+			RiftMobs.CrystalWarden boss = new RiftMobs.CrystalWarden();
+			boss.scaleToDepth(targetDepth);
+			return boss;
+		} else if (theme == Theme.GOLDEN) {
+			RiftMobs.GildedAutomaton boss = new RiftMobs.GildedAutomaton();
+			boss.scaleToDepth(targetDepth);
+			return boss;
 		}
 		return instantiateSafeMob(targetDepth);
 	}

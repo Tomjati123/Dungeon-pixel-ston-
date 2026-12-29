@@ -647,4 +647,480 @@ public final class RiftMobs {
 					"จ้าวแวมไพร์โบราณผู้ปกครองมิติปราสาทโลหิต ดูดกลืนพลังชีวิตได้ทั้งระยะประชิดและเวทโลหิต พร้อมอัญเชิญค้างคาวโลหิตเมื่อบาดเจ็บ");
 		}
 	}
+
+	// =========================================================================
+	// AZURE CRYSTAL RIFT MINI-BOSS: CRYSTAL WARDEN
+	// =========================================================================
+
+	public static class CrystalWarden extends RiftMob {
+
+		private int pulseCooldown = 2;
+		private int chargeTarget = -1;
+
+		private static final String PULSE_CD = "cw_pulse_cd";
+		private static final String CHARGE_TARGET = "cw_charge_target";
+
+		{
+			spriteClass = RiftMobSprites.CrystalWardenSprite.class;
+			loot = com.shatteredpixel.shatteredpixeldungeon.items.special.RiftEmber.class;
+			lootChance = 0.65f;
+			flying = true;
+			properties.add(Property.MINIBOSS);
+			properties.add(Property.INORGANIC);
+		}
+
+		@Override
+		protected float hpMult()  { return 1.65f; }
+
+		@Override
+		protected float dmgMult() { return 1.12f; }
+
+		@Override
+		protected float drMult()  { return 1.30f; }
+
+		@Override
+		protected boolean act() {
+			if (chargeTarget != -1) {
+				releaseCrystalPulse();
+				return true;
+			}
+			if (pulseCooldown > 0) pulseCooldown--;
+			if (state == HUNTING && enemy != null && enemy.isAlive()
+					&& pulseCooldown <= 0
+					&& Dungeon.level.distance(pos, enemy.pos) <= 5
+					&& new Ballistica(pos, enemy.pos, Ballistica.MAGIC_BOLT).collisionPos == enemy.pos) {
+				beginCrystalCharge(enemy.pos);
+				return true;
+			}
+			return super.act();
+		}
+
+		private void beginCrystalCharge(int target) {
+			chargeTarget = target;
+			pulseCooldown = 4;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.CrystalWardenSprite) {
+				((RiftMobSprites.CrystalWardenSprite) sprite).setCharging(true);
+			}
+			if (sprite != null && sprite.visible) {
+				sprite.showStatus(CharSprite.WARNING, ModLang.t("CHARGING!", "กำลังรวมผลึก!"));
+				Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+			}
+			showCrystalTelegraph(target);
+			GLog.w(ModLang.t(
+					"The Crystal Warden locks onto your position and gathers freezing shards!",
+					"ผู้คุมผลึกครามล็อกเป้าหมายและกำลังรวบรวมเศษผลึกเยือกแข็ง!"));
+		}
+
+		private void showCrystalTelegraph(int center) {
+			if (center < 0 || center >= Dungeon.level.length()) return;
+			int[] offsets = new int[]{0, -1, 1, -Dungeon.level.width(), Dungeon.level.width()};
+			for (int off : offsets) {
+				int c = center + off;
+				if (c >= 0 && c < Dungeon.level.length() && Dungeon.level.heroFOV[c]) {
+					CellEmitter.get(c).burst(Speck.factory(Speck.LIGHT), 4);
+				}
+			}
+		}
+
+		public static class CrystalPulse {}
+
+		private void releaseCrystalPulse() {
+			int center = chargeTarget;
+			chargeTarget = -1;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.CrystalWardenSprite) {
+				((RiftMobSprites.CrystalWardenSprite) sprite).setCharging(false);
+			}
+			if (sprite != null && sprite.visible) {
+				sprite.attack(center);
+				Sample.INSTANCE.play(Assets.Sounds.SHATTER);
+			}
+
+			int[] offsets = new int[]{0, -1, 1, -Dungeon.level.width(), Dungeon.level.width()};
+			for (int off : offsets) {
+				int c = center + off;
+				if (c < 0 || c >= Dungeon.level.length()) continue;
+				if (Dungeon.level.heroFOV[c]) {
+					CellEmitter.get(c).burst(Speck.factory(Speck.STAR), 6);
+				}
+				Char ch = Actor.findChar(c);
+				if (ch != null && ch.alignment != this.alignment) {
+					int dmg = Math.round(damageRoll() * 1.25f * AscensionChallenge.statModifier(this));
+					ch.damage(dmg, new CrystalPulse());
+					if (ch.isAlive()) {
+						Buff.affect(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Chill.class, 2f);
+					} else if (ch == Dungeon.hero) {
+						Badges.validateDeathFromEnemyMagic();
+						Dungeon.fail(this);
+						GLog.n(ModLang.t(
+								"Shattered by the Crystal Warden's pulse...",
+								"ถูกคลื่นผลึกของผู้คุมผลึกครามบดขยี้..."));
+					}
+				}
+			}
+		}
+
+		@Override
+		public void die(Object cause) {
+			if (sprite instanceof RiftMobSprites.CrystalWardenSprite) {
+				((RiftMobSprites.CrystalWardenSprite) sprite).setCharging(false);
+			}
+			super.die(cause);
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(PULSE_CD, pulseCooldown);
+			bundle.put(CHARGE_TARGET, chargeTarget);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			pulseCooldown = bundle.getInt(PULSE_CD);
+			chargeTarget = bundle.contains(CHARGE_TARGET) ? bundle.getInt(CHARGE_TARGET) : -1;
+		}
+
+		@Override
+		public String name() {
+			return ModLang.t("Crystal Warden", "ผู้คุมผลึกคราม");
+		}
+
+		@Override
+		public String description() {
+			return ModLang.t(
+					"A floating sentinel carved from living azure crystal. It pauses to lock onto a cross-shaped zone before unleashing a freezing pulse — step aside when it begins to glow.",
+					"ผู้พิทักษ์ลอยฟ้าที่สลักจากผลึกครามมีชีวิต มันจะหยุดชาร์จเพื่อล็อกพื้นที่รูปกากบาทก่อนปล่อยคลื่นเยือกแข็ง — รีบหลบออกจากจุดเป้าหมายเมื่อมันเปล่งแสง");
+		}
+	}
+
+	// =========================================================================
+	// GOLDEN VAULT RIFT MINI-BOSS: GILDED AUTOMATON
+	// =========================================================================
+
+	public static class GildedAutomaton extends RiftMob {
+
+		private int slamCooldown = 2;
+		private int slamTarget = -1;
+		private boolean enraged = false;
+
+		private static final String SLAM_CD = "ga_slam_cd";
+		private static final String SLAM_TARGET = "ga_slam_target";
+		private static final String ENRAGED = "ga_enraged";
+
+		{
+			spriteClass = RiftMobSprites.GildedAutomatonSprite.class;
+			loot = com.shatteredpixel.shatteredpixeldungeon.items.special.WhetstoneOfFury.class;
+			lootChance = 0.50f;
+			properties.add(Property.MINIBOSS);
+			properties.add(Property.INORGANIC);
+		}
+
+		@Override
+		protected float hpMult()  { return 1.85f; }
+
+		@Override
+		protected float dmgMult() { return enraged ? 1.38f : 1.15f; }
+
+		@Override
+		protected float drMult()  { return 1.50f; }
+
+		@Override
+		protected boolean act() {
+			if (slamTarget != -1) {
+				releaseVaultSlam();
+				return true;
+			}
+			if (slamCooldown > 0) slamCooldown--;
+			if (state == HUNTING && enemy != null && enemy.isAlive()
+					&& slamCooldown <= 0
+					&& Dungeon.level.distance(pos, enemy.pos) <= 2) {
+				beginVaultSlam(enemy.pos);
+				return true;
+			}
+			return super.act();
+		}
+
+		private void beginVaultSlam(int target) {
+			slamTarget = target;
+			slamCooldown = 4;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.GildedAutomatonSprite) {
+				((RiftMobSprites.GildedAutomatonSprite) sprite).setCharging(true);
+			}
+			if (sprite != null && sprite.visible) {
+				sprite.showStatus(CharSprite.WARNING, ModLang.t("WINDING UP!", "ง้างหมัดทุบ!"));
+				Sample.INSTANCE.play(Assets.Sounds.CHARGEUP);
+			}
+			if (target >= 0 && target < Dungeon.level.length() && Dungeon.level.heroFOV[target]) {
+				CellEmitter.get(target).burst(FlameParticle.FACTORY, 5);
+			}
+			GLog.w(ModLang.t(
+					"The Gilded Automaton raises both heavy fists toward your footing!",
+					"อสุรกลทองคำเงื้อกำปั้นหนักทั้งสองขึ้นเล็งมาที่พื้นใต้เท้าคุณ!"));
+		}
+
+		public static class VaultSlam {}
+
+		private void releaseVaultSlam() {
+			int center = slamTarget;
+			slamTarget = -1;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.GildedAutomatonSprite) {
+				((RiftMobSprites.GildedAutomatonSprite) sprite).setCharging(false);
+			}
+			if (sprite != null && sprite.visible) {
+				sprite.attack(center);
+				Sample.INSTANCE.play(Assets.Sounds.ROCKS);
+			}
+			com.watabou.noosa.Camera.main.shake(3f, 0.25f);
+
+			for (int n : PathFinder.NEIGHBOURS9) {
+				int c = center + n;
+				if (c < 0 || c >= Dungeon.level.length()) continue;
+				if (Dungeon.level.heroFOV[c]) {
+					CellEmitter.get(c).burst(Speck.factory(Speck.DUST), 5);
+				}
+				Char ch = Actor.findChar(c);
+				if (ch != null && ch.alignment != this.alignment) {
+					int dmg = Math.round(damageRoll() * 1.35f * AscensionChallenge.statModifier(this));
+					ch.damage(dmg, new VaultSlam());
+					if (ch.isAlive()) {
+						Buff.affect(ch, com.shatteredpixel.shatteredpixeldungeon.actors.buffs.Paralysis.class, 1f);
+					} else if (ch == Dungeon.hero) {
+						Dungeon.fail(this);
+						GLog.n(ModLang.t(
+								"Crushed flat beneath the Gilded Automaton...",
+								"ถูกอสุรกลทองคำทุบจนแหลกลาญ..."));
+					}
+				}
+			}
+		}
+
+		@Override
+		public void damage(int dmg, Object src) {
+			super.damage(dmg, src);
+			if (!enraged && isAlive() && HP <= Math.round(HT * 0.40f)) {
+				enraged = true;
+				Buff.affect(this, Barrier.class).setShield(Math.max(8, HT / 5));
+				if (sprite instanceof RiftMobSprites.GildedAutomatonSprite) {
+					((RiftMobSprites.GildedAutomatonSprite) sprite).setEnraged(true);
+				}
+				if (sprite != null && sprite.visible) {
+					sprite.showStatus(CharSprite.NEGATIVE, ModLang.t("AVARICE!", "โลภคลั่ง!"));
+					CellEmitter.center(pos).burst(Speck.factory(Speck.COIN), 10);
+					Sample.INSTANCE.play(Assets.Sounds.GOLD);
+				}
+				GLog.w(ModLang.t(
+						"The Gilded Automaton's ruby core overloads in greedy fury!",
+						"แกนทับทิมของอสุรกลทองคำโอเวอร์โหลดด้วยความโลภคลั่ง!"));
+			}
+		}
+
+		@Override
+		public void die(Object cause) {
+			if (sprite instanceof RiftMobSprites.GildedAutomatonSprite) {
+				((RiftMobSprites.GildedAutomatonSprite) sprite).setCharging(false);
+			}
+			// Always drop bonus gold pile along with loot
+			Dungeon.level.drop(new Gold(Random.IntRange(40, 80) + scaledDepth * 8), pos).sprite.drop();
+			super.die(cause);
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(SLAM_CD, slamCooldown);
+			bundle.put(SLAM_TARGET, slamTarget);
+			bundle.put(ENRAGED, enraged);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			slamCooldown = bundle.getInt(SLAM_CD);
+			slamTarget = bundle.contains(SLAM_TARGET) ? bundle.getInt(SLAM_TARGET) : -1;
+			enraged = bundle.getBoolean(ENRAGED);
+		}
+
+		@Override
+		public String name() {
+			return ModLang.t("Gilded Automaton", "อสุรกลทองคำ");
+		}
+
+		@Override
+		public String description() {
+			return ModLang.t(
+					"An ancient treasure-vault construct plated in gilded armor. It winds up a crushing 3×3 slam that stuns anyone left standing in place, and surges with fury when damaged.",
+					"โกเลมจักรกลโบราณผู้เฝ้าคลังทองคำ มันจะง้างหมัดทุบพื้น 3×3 เพื่อทำให้เป้าหมายมึนงง และจะคลั่งด้วยความโลภเมื่อพลังชีวิตลดต่ำ");
+		}
+	}
+
+	// =========================================================================
+	// SECRET DUNGEON (VEIN PORTAL) MINI-BOSS: VEIN STALKER
+	// =========================================================================
+
+	public static class VeinStalker extends RiftMob {
+
+		private int blinkCooldown = 3;
+		private int blinkTarget = -1;
+		private boolean lowHpBlinkUsed = false;
+
+		private static final String BLINK_CD = "vs_blink_cd";
+		private static final String BLINK_TARGET = "vs_blink_target";
+		private static final String LOW_HP_BLINK = "vs_low_hp_blink";
+
+		{
+			spriteClass = RiftMobSprites.VeinStalkerSprite.class;
+			loot = com.shatteredpixel.shatteredpixeldungeon.items.special.RiftEmber.class;
+			lootChance = 0.70f;
+			properties.add(Property.MINIBOSS);
+		}
+
+		@Override
+		protected float hpMult()  { return 1.45f; }
+
+		@Override
+		protected float dmgMult() { return 1.18f; }
+
+		@Override
+		protected float drMult()  { return 1.10f; }
+
+		@Override
+		protected boolean act() {
+			if (blinkTarget != -1) {
+				executeVoidBlink();
+				return true;
+			}
+			if (blinkCooldown > 0) blinkCooldown--;
+			boolean shouldBlink = state == HUNTING && enemy != null && enemy.isAlive()
+					&& (blinkCooldown <= 0 || (!lowHpBlinkUsed && HP <= Math.round(HT * 0.70f)));
+			if (shouldBlink) {
+				int chosen = pickBlinkCell(enemy.pos);
+				if (chosen != -1) {
+					if (HP <= Math.round(HT * 0.70f)) lowHpBlinkUsed = true;
+					beginVoidBlink(chosen);
+					return true;
+				}
+			}
+			return super.act();
+		}
+
+		private int pickBlinkCell(int around) {
+			ArrayList<Integer> candidates = new ArrayList<>();
+			for (int n : PathFinder.NEIGHBOURS8) {
+				int c = around + n;
+				if (c >= 0 && c < Dungeon.level.length()
+						&& c != pos
+						&& Dungeon.level.passable[c]
+						&& Actor.findChar(c) == null) {
+					candidates.add(c);
+				}
+			}
+			return candidates.isEmpty() ? -1 : Random.element(candidates);
+		}
+
+		private void beginVoidBlink(int targetCell) {
+			blinkTarget = targetCell;
+			blinkCooldown = 5;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.VeinStalkerSprite) {
+				((RiftMobSprites.VeinStalkerSprite) sprite).setCharging(true);
+			}
+			if (sprite != null && sprite.visible) {
+				sprite.showStatus(CharSprite.WARNING, ModLang.t("RIFT STIRRING...", "รอยแยกสั่นไหว..."));
+				Sample.INSTANCE.play(Assets.Sounds.TELEPORT);
+			}
+			if (Dungeon.level.heroFOV[targetCell]) {
+				CellEmitter.center(targetCell).burst(ShadowParticle.UP, 8);
+			}
+			GLog.w(ModLang.t(
+					"Shadows tear open beside you — the Vein Stalker prepares to strike!",
+					"เงามืดฉีกเปิดออกข้างตัวคุณ — ผู้เฝ้ารอยแยกกำลังเตรียมวาร์ปมาฟัน!"));
+		}
+
+		private void executeVoidBlink() {
+			int dest = blinkTarget;
+			blinkTarget = -1;
+			spend(1f);
+			if (sprite instanceof RiftMobSprites.VeinStalkerSprite) {
+				((RiftMobSprites.VeinStalkerSprite) sprite).setCharging(false);
+			}
+
+			if (dest >= 0 && dest < Dungeon.level.length()
+					&& Dungeon.level.passable[dest]
+					&& Actor.findChar(dest) == null) {
+				if (Dungeon.level.heroFOV[pos]) {
+					CellEmitter.center(pos).burst(ShadowParticle.UP, 6);
+				}
+				pos = dest;
+				if (sprite != null) {
+					sprite.place(dest);
+				}
+				if (Dungeon.level.heroFOV[dest]) {
+					CellEmitter.center(dest).burst(ShadowParticle.CURSE, 8);
+					Sample.INSTANCE.play(Assets.Sounds.MELD);
+				}
+			}
+
+			// Strike enemy if still adjacent after blink
+			if (enemy != null && enemy.isAlive() && Dungeon.level.adjacent(pos, enemy.pos)) {
+				if (sprite != null && sprite.visible) {
+					sprite.attack(enemy.pos);
+				}
+				if (hit(this, enemy, true)) {
+					int dmg = Math.round(damageRoll() * 1.15f * AscensionChallenge.statModifier(this));
+					enemy.damage(dmg, this);
+					if (enemy.isAlive()) {
+						Buff.affect(enemy, Hex.class, 3f);
+					} else if (enemy == Dungeon.hero) {
+						Dungeon.fail(this);
+						GLog.n(ModLang.t(
+								"Claimed by the Vein Stalker in the hidden rift...",
+								"ถูกผู้เฝ้ารอยแยกปลิดชีพในมิติลับ..."));
+					}
+				} else if (enemy.sprite != null) {
+					enemy.sprite.showStatus(CharSprite.NEUTRAL, enemy.defenseVerb());
+				}
+			}
+		}
+
+		@Override
+		public void die(Object cause) {
+			if (sprite instanceof RiftMobSprites.VeinStalkerSprite) {
+				((RiftMobSprites.VeinStalkerSprite) sprite).setCharging(false);
+			}
+			super.die(cause);
+		}
+
+		@Override
+		public void storeInBundle(Bundle bundle) {
+			super.storeInBundle(bundle);
+			bundle.put(BLINK_CD, blinkCooldown);
+			bundle.put(BLINK_TARGET, blinkTarget);
+			bundle.put(LOW_HP_BLINK, lowHpBlinkUsed);
+		}
+
+		@Override
+		public void restoreFromBundle(Bundle bundle) {
+			super.restoreFromBundle(bundle);
+			blinkCooldown = bundle.getInt(BLINK_CD);
+			blinkTarget = bundle.contains(BLINK_TARGET) ? bundle.getInt(BLINK_TARGET) : -1;
+			lowHpBlinkUsed = bundle.getBoolean(LOW_HP_BLINK);
+		}
+
+		@Override
+		public String name() {
+			return ModLang.t("Vein Stalker", "ผู้เฝ้ารอยแยก");
+		}
+
+		@Override
+		public String description() {
+			return ModLang.t(
+					"A phantom hunter bound to hidden rift sanctuaries. Shadows ripple at the exact tile it plans to step through before delivering a hexing slash.",
+					"นักล่าเงามิติที่ผูกมัดกับแท่นบูชาลับ รอยเงาจะสั่นไหวตรงจุดที่มันกำลังจะวาร์ปออกมาก่อนลงเคียวสาปใส่เป้าหมาย");
+		}
+	}
 }

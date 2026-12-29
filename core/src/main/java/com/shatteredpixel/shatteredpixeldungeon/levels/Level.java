@@ -674,8 +674,9 @@ public abstract class Level implements Bundlable {
 	}
 
 	public LevelTransition getTransition(int cell){
+		Point p = cellToPoint(cell);
 		for (LevelTransition transition : transitions){
-			if (transition.inside(cell)){
+			if (transition.inside(p)){
 				return transition;
 			}
 		}

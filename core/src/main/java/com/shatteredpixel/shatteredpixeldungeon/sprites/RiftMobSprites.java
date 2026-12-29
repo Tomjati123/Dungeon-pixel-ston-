@@ -232,4 +232,154 @@ public final class RiftMobSprites {
 			super.onComplete(anim);
 		}
 	}
+
+	// =========================================================================
+	// AZURE, GOLDEN & SECRET DUNGEON MINI-BOSS SPRITES (Custom 256x32 RGBA)
+	// =========================================================================
+
+	public static class CrystalWardenSprite extends MobSprite {
+		private Animation charge;
+		private boolean charging = false;
+
+		public CrystalWardenSprite() {
+			super();
+			texture(Assets.Sprites.CRYSTAL_WARDEN);
+			TextureFilm frames = new TextureFilm(texture, 16, 16);
+
+			idle = new Animation(3, true);
+			idle.frames(frames, 0, 0, 1, 1);
+
+			run = new Animation(8, true);
+			run.frames(frames, 6, 7, 8, 9);
+
+			attack = new Animation(14, false);
+			attack.frames(frames, 2, 3, 4, 5);
+
+			charge = new Animation(6, true);
+			charge.frames(frames, 13, 14);
+
+			die = new Animation(10, false);
+			die.frames(frames, 10, 11, 12);
+
+			play(idle);
+		}
+
+		public void setCharging(boolean active) {
+			charging = active;
+			if (active) {
+				play(charge);
+			} else if (curAnim == charge) {
+				play(idle);
+			}
+			resetColor();
+		}
+
+		@Override
+		public void resetColor() {
+			super.resetColor();
+			if (charging) {
+				hardlight(0x88EEFF);
+			}
+		}
+	}
+
+	public static class GildedAutomatonSprite extends MobSprite {
+		private Animation charge;
+		private boolean charging = false;
+		private boolean enraged = false;
+
+		public GildedAutomatonSprite() {
+			super();
+			texture(Assets.Sprites.GILDED_AUTOMATON);
+			TextureFilm frames = new TextureFilm(texture, 16, 16);
+
+			idle = new Animation(2, true);
+			idle.frames(frames, 0, 0, 1, 1);
+
+			run = new Animation(8, true);
+			run.frames(frames, 6, 7, 8, 9);
+
+			attack = new Animation(12, false);
+			attack.frames(frames, 2, 3, 4, 5);
+
+			charge = new Animation(6, true);
+			charge.frames(frames, 13, 14);
+
+			die = new Animation(10, false);
+			die.frames(frames, 10, 11, 12);
+
+			play(idle);
+		}
+
+		public void setCharging(boolean active) {
+			charging = active;
+			if (active) {
+				play(charge);
+			} else if (curAnim == charge) {
+				play(idle);
+			}
+			resetColor();
+		}
+
+		public void setEnraged(boolean active) {
+			enraged = active;
+			resetColor();
+		}
+
+		@Override
+		public void resetColor() {
+			super.resetColor();
+			if (charging) {
+				hardlight(0xFFE066);
+			} else if (enraged) {
+				hardlight(0xFF9944);
+			}
+		}
+	}
+
+	public static class VeinStalkerSprite extends MobSprite {
+		private Animation charge;
+		private boolean charging = false;
+
+		public VeinStalkerSprite() {
+			super();
+			texture(Assets.Sprites.VEIN_STALKER);
+			TextureFilm frames = new TextureFilm(texture, 16, 16);
+
+			idle = new Animation(3, true);
+			idle.frames(frames, 0, 0, 1, 1);
+
+			run = new Animation(10, true);
+			run.frames(frames, 6, 7, 8, 9);
+
+			attack = new Animation(14, false);
+			attack.frames(frames, 2, 3, 4, 5);
+
+			charge = new Animation(6, true);
+			charge.frames(frames, 13, 14);
+
+			die = new Animation(10, false);
+			die.frames(frames, 10, 11, 12);
+
+			play(idle);
+		}
+
+		public void setCharging(boolean active) {
+			charging = active;
+			if (active) {
+				play(charge);
+			} else if (curAnim == charge) {
+				play(idle);
+			}
+			resetColor();
+		}
+
+		@Override
+		public void resetColor() {
+			super.resetColor();
+			if (charging) {
+				hardlight(0xE099FF);
+			}
+		}
+	}
 }

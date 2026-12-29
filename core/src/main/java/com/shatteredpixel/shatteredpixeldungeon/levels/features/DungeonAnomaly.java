@@ -927,15 +927,10 @@ public final class DungeonAnomaly {
 	}
 
 	private static void spawnVeinGuardian(Level level, int cell) {
-		Mob guardian = level.createMob();
-		if (guardian == null) {
-			java.util.ArrayList<Class<? extends Mob>> rot = MobSpawner.getMobRotation(Dungeon.depth);
-			if (!rot.isEmpty()) {
-				guardian = com.watabou.utils.Reflection.newInstance(Random.element(rot));
-			}
-		}
-		if (guardian == null) return;
-		guardian.state = guardian.HUNTING;
+		com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RiftMobs.VeinStalker stalker =
+				new com.shatteredpixel.shatteredpixeldungeon.actors.mobs.RiftMobs.VeinStalker();
+		stalker.scaleToDepth(Math.max(1, Dungeon.depth + 1));
+		stalker.state = stalker.HUNTING;
 
 		int spawnCell = -1;
 		for (int n : PathFinder.NEIGHBOURS8) {
@@ -946,8 +941,12 @@ public final class DungeonAnomaly {
 			}
 		}
 		if (spawnCell == -1) spawnCell = cell;
-		guardian.pos = spawnCell;
-		GameScene.add(guardian);
+		stalker.pos = spawnCell;
+		GameScene.add(stalker);
+		if (level.heroFOV[spawnCell]) {
+			CellEmitter.center(spawnCell).burst(com.shatteredpixel.shatteredpixeldungeon.effects.particles.ShadowParticle.UP, 10);
+			Sample.INSTANCE.play(Assets.Sounds.CURSED);
+		}
 	}
 
 	public static class AnomalyEmitter extends Emitter {
