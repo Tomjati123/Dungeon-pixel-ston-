@@ -209,6 +209,13 @@ public class Item implements Bundlable {
 			return true;
 		}
 
+		if (Dungeon.hero != null
+				&& container == Dungeon.hero.belongings.backpack
+				&& Dungeon.hero.belongings.essencePouch != null
+				&& com.shatteredpixel.shatteredpixeldungeon.items.bags.EssencePouch.isPouchItem(this)) {
+			return collect(Dungeon.hero.belongings.essencePouch);
+		}
+
 		ArrayList<Item> items = container.items;
 
 		if (items.contains( this )) {
@@ -358,6 +365,13 @@ public class Item implements Bundlable {
 					return detachAll( bag );
 				}
 			}
+		}
+
+		if (Dungeon.hero != null
+				&& container == Dungeon.hero.belongings.backpack
+				&& Dungeon.hero.belongings.essencePouch != null
+				&& Dungeon.hero.belongings.essencePouch.contains(this)) {
+			return detachAll(Dungeon.hero.belongings.essencePouch);
 		}
 
 		updateQuickslot();

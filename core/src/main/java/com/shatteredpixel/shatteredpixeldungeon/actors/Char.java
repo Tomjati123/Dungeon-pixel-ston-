@@ -455,7 +455,7 @@ public abstract class Char extends Actor {
 				dmg *= buff.meleeDamageFactor();
 			}
 
-			dmg *= AscensionChallenge.statModifier(this);
+			dmg *= AscensionChallenge.statModifier(this) * Dungeon.mobATKModifier(this);
 
 			//friendly endure
 			Endure.EndureTracker endure = buff(Endure.EndureTracker.class);

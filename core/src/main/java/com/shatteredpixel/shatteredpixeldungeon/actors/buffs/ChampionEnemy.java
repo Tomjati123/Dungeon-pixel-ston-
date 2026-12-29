@@ -108,7 +108,8 @@ public abstract class ChampionEnemy extends Buff {
 
 		boolean champChallenge = Dungeon.isChallenged(Challenges.CHAMPION_ENEMIES);
 		boolean cycleChampions = !champChallenge && Dungeon.labyrinthCycle > 1;
-		if (Dungeon.mobsToChampion <= 0 && (champChallenge || cycleChampions)) {
+		boolean normalDepthChampions = !champChallenge && Dungeon.labyrinthCycle <= 1 && Dungeon.scalingDepth() >= 3;
+		if (Dungeon.mobsToChampion <= 0 && (champChallenge || cycleChampions || normalDepthChampions)) {
 
 			//we block certain standout enemies on floor <10 from becoming champions
 			if (m instanceof Crab  && Dungeon.scalingDepth() <= 3) return;
@@ -116,13 +117,22 @@ public abstract class ChampionEnemy extends Buff {
 			if (m instanceof Guard && Dungeon.scalingDepth() <= 7) return;
 			if (m instanceof Bat   && Dungeon.scalingDepth() <= 9) return;
 
+			// In Normal mode (Cycle 1) depths 1-5, avoid cheap narrow-corridor champions
+			if (normalDepthChampions && Dungeon.scalingDepth() <= 5
+					&& (buffCls == Blazing.class || buffCls == Projecting.class)) {
+				buffCls = Blessed.class;
+			}
+
 			Buff.affect(m, buffCls);
 			if (champChallenge) {
 				//numbers of mobs until a champion scales from 1/8 to 1/6 as depths increases
 				Dungeon.mobsToChampion += 8 - Math.min(20, Dungeon.scalingDepth()-1)/10f;
-			} else {
+			} else if (cycleChampions) {
 				//Cycle 2+: Champions appear regularly even without the challenge enabled
 				Dungeon.mobsToChampion += Math.max(3f, 9f - Dungeon.labyrinthCycle * 1.5f);
+			} else {
+				//Normal mode Cycle 1 (depth 3+): roughly 1 champion per floor for extra tension
+				Dungeon.mobsToChampion += 14f;
 			}
 			if (m.state != m.PASSIVE) {
 				m.state = m.WANDERING;

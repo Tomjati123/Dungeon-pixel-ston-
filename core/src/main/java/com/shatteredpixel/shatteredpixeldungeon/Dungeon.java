@@ -220,6 +220,56 @@ public class Dungeon {
 		if (labyrinthCycle <= 1) return 1f;
 		return Math.min(3.5f, 1f + 0.30f * (labyrinthCycle - 1));
 	}
+
+	// ---- Difficulty Tuning (Cycle 1+ stepped depth scaling) ----
+	public static final float BOSS_HP_MODIFIER = 1.20f;
+
+	public static float depthDifficultyHP(int depth) {
+		if (depth <= 5)  return 1.00f;
+		if (depth <= 10) return 1.15f;
+		if (depth <= 15) return 1.25f;
+		if (depth <= 20) return 1.35f;
+		return 1.45f;
+	}
+
+	public static float depthDifficultyATK(int depth) {
+		if (depth <= 5)  return 1.08f;
+		if (depth <= 10) return 1.15f;
+		if (depth <= 15) return 1.22f;
+		if (depth <= 20) return 1.28f;
+		return 1.35f;
+	}
+
+	public static float mobHPModifier(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch) {
+		if (ch == null || ch.alignment != com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY) {
+			return 1f;
+		}
+		if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel
+				|| level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TownLevel) {
+			return 1f;
+		}
+		float mult = depthDifficultyHP(scalingDepth()) * cycleStatModifier();
+		if (ch.properties().contains(com.shatteredpixel.shatteredpixeldungeon.actors.Char.Property.BOSS)) {
+			mult *= BOSS_HP_MODIFIER;
+		}
+		return Math.min(3.0f, mult);
+	}
+
+	public static float mobATKModifier(com.shatteredpixel.shatteredpixeldungeon.actors.Char ch) {
+		if (ch == null || ch.alignment != com.shatteredpixel.shatteredpixeldungeon.actors.Char.Alignment.ENEMY) {
+			return 1f;
+		}
+		if (level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.RiftLevel
+				|| level instanceof com.shatteredpixel.shatteredpixeldungeon.levels.TownLevel) {
+			return 1f;
+		}
+		return Math.min(3.0f, depthDifficultyATK(scalingDepth()) * cycleStatModifier());
+	}
+
+	public static float healingPotionPriceModifier() {
+		int region = Math.max(0, (Math.max(1, Statistics.deepestFloor) - 1) / 5);
+		return 1f + 0.15f * region;
+	}
 	
 	public static HashSet<Integer> chapters;
 

@@ -133,6 +133,18 @@ public class ScrollOfUpgrade extends InventoryScroll {
 				removeCurse( Dungeon.hero );
 			}
 
+		} else if (item instanceof com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire) {
+			item = item.upgrade();
+			com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills skills =
+					com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills.get(curUser);
+			if (skills != null) {
+				skills.onGrimoireUpgraded(curUser);
+				int max = com.shatteredpixel.shatteredpixeldungeon.magic.MageArcaneSkills.maxGrimoireCharges(curUser);
+				GLog.p(com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t(
+						"Arcane Grimoire upgraded to +" + item.level() + "! Bonus Cast Charges: " + skills.grimoireCharges(curUser) + "/" + max,
+						"อัปเกรดคัมภีร์เวทเป็น +" + item.level() + "! ชาร์จใช้งานพิเศษ: " + skills.grimoireCharges(curUser) + "/" + max));
+			}
+
 		} else {
 			item = item.upgrade();
 		}

@@ -192,6 +192,7 @@ public class WndHeroInfo extends WndTabbed {
 					break;
 				case MAGE:
 					icons = new Image[]{ new ItemSprite(ItemSpriteSheet.MAGES_STAFF),
+							new ItemSprite(ItemSpriteSheet.ARTIFACT_SPELLBOOK),
 							new ItemSprite(ItemSpriteSheet.WAND_MAGIC_MISSILE),
 							new ItemSprite(ItemSpriteSheet.SCROLL_ISAZ)};
 					break;
@@ -244,11 +245,18 @@ public class WndHeroInfo extends WndTabbed {
 				info[i].maxWidth((int)width - 20);
 				info[i].setPos(20, pos);
 
-				icons[i].x = (20-icons[i].width())/2;
-				icons[i].y = info[i].top() + (info[i].height() - icons[i].height())/2;
-				PixelScene.align(icons[i]);
+				if (i < icons.length) {
+					icons[i].visible = true;
+					icons[i].x = (20-icons[i].width())/2;
+					icons[i].y = info[i].top() + (info[i].height() - icons[i].height())/2;
+					PixelScene.align(icons[i]);
+				}
 
 				pos = info[i].bottom() + 4*MARGIN;
+			}
+
+			for (int i = info.length; i < icons.length; i++){
+				icons[i].visible = false;
 			}
 
 			height = Math.max(height, pos - 4*MARGIN);

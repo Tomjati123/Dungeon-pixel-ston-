@@ -32,7 +32,10 @@ import com.shatteredpixel.shatteredpixeldungeon.items.KindofMisc;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.Armor;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClassArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.Artifact;
+import com.shatteredpixel.shatteredpixeldungeon.essence.SoulVessel;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.EssencePouch;
+import com.shatteredpixel.shatteredpixeldungeon.magic.MageGrimoire;
 import com.shatteredpixel.shatteredpixeldungeon.items.rings.Ring;
 import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.ScrollOfRemoveCurse;
 import com.shatteredpixel.shatteredpixeldungeon.items.trinkets.ShardOfOblivion;
@@ -71,12 +74,16 @@ public class Belongings implements Iterable<Item> {
 	}
 
 	public Backpack backpack;
+	public EssencePouch essencePouch;
 	
 	public Belongings( Hero owner ) {
 		this.owner = owner;
 		
 		backpack = new Backpack();
 		backpack.owner = owner;
+
+		essencePouch = new EssencePouch();
+		essencePouch.owner = owner;
 	}
 
 	public KindOfWeapon weapon = null;
@@ -172,10 +179,12 @@ public class Belongings implements Iterable<Item> {
 	private static final String RING       = "ring";
 
 	private static final String SECOND_WEP = "second_wep";
+	private static final String ESSENCE_POUCH = "essence_pouch";
 
 	public void storeInBundle( Bundle bundle ) {
 		
 		backpack.storeInBundle( bundle );
+		bundle.put( ESSENCE_POUCH, essencePouch );
 		
 		bundle.put( WEAPON, weapon );
 		bundle.put( ARMOR, armor );
@@ -191,6 +200,14 @@ public class Belongings implements Iterable<Item> {
 		bundleRestoring = true;
 		backpack.clear();
 		backpack.restoreFromBundle( bundle );
+
+		essencePouch = (EssencePouch) bundle.get( ESSENCE_POUCH );
+		if (essencePouch == null) {
+			essencePouch = new EssencePouch();
+		}
+		essencePouch.owner = owner;
+
+		migrateRelicsAndEssences();
 		
 		weapon = (KindOfWeapon) bundle.get(WEAPON);
 		if (weapon() != null)       weapon().activate(owner);
@@ -213,8 +230,41 @@ public class Belongings implements Iterable<Item> {
 		bundleRestoring = false;
 	}
 
+	private void migrateRelicsAndEssences() {
+		ArrayList<Item> toRemove = new ArrayList<>();
+		for (Item item : backpack.items) {
+			if (item instanceof SoulVessel || item instanceof MageGrimoire) {
+				Dungeon.quickslot.clearItem(item);
+				toRemove.add(item);
+			} else if (EssencePouch.isPouchItem(item)) {
+				if (essencePouch.items.size() < essencePouch.capacity() || item.stackable) {
+					if (item.stackable) {
+						boolean merged = false;
+						for (Item existing : essencePouch.items) {
+							if (item.isSimilar(existing)) {
+								existing.merge(item);
+								merged = true;
+								break;
+							}
+						}
+						if (!merged && essencePouch.items.size() < essencePouch.capacity()) {
+							essencePouch.items.add(item);
+						} else if (!merged) {
+							continue;
+						}
+					} else {
+						essencePouch.items.add(item);
+					}
+					toRemove.add(item);
+				}
+			}
+		}
+		backpack.items.removeAll(toRemove);
+	}
+
 	public void clear(){
 		backpack.clear();
+		if (essencePouch != null) essencePouch.clear();
 		weapon = secondWep = null;
 		armor = null;
 		artifact = null;
@@ -241,10 +291,14 @@ public class Belongings implements Iterable<Item> {
 
 		result.add(backpack);
 
-		for (Item i : this){
+		for (Item i : backpack.items){
 			if (i instanceof Bag){
 				result.add((Bag)i);
 			}
+		}
+
+		if (essencePouch != null){
+			result.add(essencePouch);
 		}
 
 		return result;
@@ -430,6 +484,8 @@ public class Belongings implements Iterable<Item> {
 		private int index = 0;
 		
 		private Iterator<Item> backpackIterator = backpack.iterator();
+		private Iterator<Item> essenceIterator = essencePouch != null ? essencePouch.iterator() : null;
+		private boolean inEssencePouch = false;
 		
 		private Item[] equipped = {weapon, armor, artifact, misc, ring, secondWep};
 		private int backpackIndex = equipped.length;
@@ -443,7 +499,10 @@ public class Belongings implements Iterable<Item> {
 				}
 			}
 			
-			return backpackIterator.hasNext();
+			if (backpackIterator.hasNext()) {
+				return true;
+			}
+			return essenceIterator != null && essenceIterator.hasNext();
 		}
 
 		@Override
@@ -456,7 +515,12 @@ public class Belongings implements Iterable<Item> {
 				}
 			}
 			
-			return backpackIterator.next();
+			if (backpackIterator.hasNext()) {
+				inEssencePouch = false;
+				return backpackIterator.next();
+			}
+			inEssencePouch = true;
+			return essenceIterator.next();
 		}
 
 		@Override
@@ -481,7 +545,11 @@ public class Belongings implements Iterable<Item> {
 				equipped[5] = secondWep = null;
 				break;
 			default:
-				backpackIterator.remove();
+				if (inEssencePouch && essenceIterator != null) {
+					essenceIterator.remove();
+				} else {
+					backpackIterator.remove();
+				}
 			}
 		}
 	}

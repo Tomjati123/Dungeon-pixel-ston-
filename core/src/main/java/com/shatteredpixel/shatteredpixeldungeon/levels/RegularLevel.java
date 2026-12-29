@@ -118,7 +118,11 @@ public abstract class RegularLevel extends Level {
 			rooms = builder.build((ArrayList<Room>)initRooms.clone());
 		} while (rooms == null);
 		
-		return painter().paint(this, rooms);
+		boolean painted = painter().paint(this, rooms);
+		if (painted) {
+			com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.placeRegularFloorAnomalies(this);
+		}
+		return painted;
 		
 	}
 
@@ -164,6 +168,12 @@ public abstract class RegularLevel extends Level {
 
 					map[cell] = Terrain.EXIT;
 					updateCellFlags(cell);
+					float reqRoll = Random.Float();
+					if (Dungeon.depth == 2 || reqRoll < 0.35f) riftReqType = 0;      // Free
+					else if (reqRoll < 0.60f) riftReqType = 1;                        // Gold Toll
+					else if (reqRoll < 0.85f) riftReqType = 2;                        // Kill-Locked
+					else riftReqType = 3;                                             // Cursed (-15% Max HP)
+					riftSpent = false;
 					transitions.add(new com.shatteredpixel.shatteredpixeldungeon.levels.features.LevelTransition(
 							this,
 							cell,

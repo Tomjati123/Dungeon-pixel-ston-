@@ -234,8 +234,6 @@ public class HeroSelectScene extends PixelScene {
 		}
 
 		if (!Badges.isUnlocked(Badges.Badge.VICTORY) && !DeviceCompat.isDebug()){
-			Dungeon.challenges = 0;
-			SPDSettings.challenges(0);
 			SPDSettings.customSeed("");
 		}
 
@@ -803,6 +801,49 @@ public class HeroSelectScene extends PixelScene {
 			add(dailyButton);
 			buttons.add(dailyButton);
 
+			StyledButton presetButton = new StyledButton(Chrome.Type.BLANK, difficultyPresetLabel(SPDSettings.challenges()), 6){
+				@Override
+				protected void onClick() {
+					final StyledButton selfBtn = this;
+					final int hardcoreMask = Challenges.CHAMPION_ENEMIES | Challenges.STRONGER_BOSSES;
+					final int nightmareMask = hardcoreMask | Challenges.SWARM_INTELLIGENCE | Challenges.DARKNESS;
+					ShatteredPixelDungeon.scene().addToFront(new com.shatteredpixel.shatteredpixeldungeon.windows.WndOptions(
+							Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY),
+							com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Difficulty Preset", "เลือกระดับความยาก"),
+							com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t(
+									"Choose a run difficulty preset.\n\n"
+											+ "• Normal: Stepped depth scaling & ~1 Champion/floor from depth 3+.\n"
+											+ "• Hardcore: Adds Champion Enemies + Stronger Bosses (+20% Guild Rep).\n"
+											+ "• Nightmare: Adds Swarm Intelligence + Darkness (+40% Guild Rep).",
+									"เลือกระดับความยากสำหรับรอบนี้:\n\n"
+											+ "• ปกติ (Normal): สเกลตามความลึก + แชมเปี้ยน 1 ตัว/ชั้น ตั้งแต่ชั้น 3+\n"
+											+ "• ฮาร์ดคอร์ (Hardcore): เปิด Champion Enemies + Stronger Bosses (ชื่อเสียงกิลด์ +20%)\n"
+											+ "• ฝันร้าย (Nightmare): เพิ่ม Swarm Intelligence + Darkness (ชื่อเสียงกิลด์ +40%)"
+							),
+							com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Normal", "ปกติ (Normal)"),
+							com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Hardcore (+20% Rep)", "ฮาร์ดคอร์ (+20% ชื่อเสียง)"),
+							com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Nightmare (+40% Rep)", "ฝันร้าย (+40% ชื่อเสียง)")
+					) {
+						@Override
+						protected void onSelect(int index) {
+							int mask = 0;
+							if (index == 1) mask = hardcoreMask;
+							else if (index == 2) mask = nightmareMask;
+							SPDSettings.challenges(mask);
+							Dungeon.challenges = mask;
+							selfBtn.text(difficultyPresetLabel(mask));
+							selfBtn.icon(Icons.get(mask > 0 ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY));
+							challengeButton.icon(Icons.get(mask > 0 ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY));
+							updateOptionsColor();
+						}
+					});
+				}
+			};
+			presetButton.leftJustify = true;
+			presetButton.icon(Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY));
+			add(presetButton);
+			buttons.add(presetButton);
+
 			challengeButton = new StyledButton(Chrome.Type.BLANK, Messages.get(WndChallenges.class, "title"), 6){
 				@Override
 				protected void onClick() {
@@ -828,6 +869,8 @@ public class HeroSelectScene extends PixelScene {
 			challengeButton.icon(Icons.get(SPDSettings.challenges() > 0 ? Icons.CHALLENGE_COLOR : Icons.CHALLENGE_GREY));
 			add(challengeButton);
 			buttons.add(challengeButton);
+
+			// (Preset helper lives in HeroSelectScene)
 
 			int unlockedCount = 0;
 			for (HeroClass cls : HeroClass.values()){
@@ -1006,6 +1049,21 @@ public class HeroSelectScene extends PixelScene {
 				spc.alpha(value);
 			}
 		}
+	}
+
+	private static String difficultyPresetLabel(int mask) {
+		int hardcoreMask = Challenges.CHAMPION_ENEMIES | Challenges.STRONGER_BOSSES;
+		int nightmareMask = hardcoreMask | Challenges.SWARM_INTELLIGENCE | Challenges.DARKNESS;
+		if ((mask & nightmareMask) == nightmareMask) {
+			return com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Mode: Nightmare", "โหมด: ฝันร้าย");
+		}
+		if ((mask & hardcoreMask) == hardcoreMask) {
+			return com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Mode: Hardcore", "โหมด: ฮาร์ดคอร์");
+		}
+		if (mask != 0) {
+			return com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Mode: Custom", "โหมด: กำหนดเอง");
+		}
+		return com.shatteredpixel.shatteredpixeldungeon.messages.ModLang.t("Mode: Normal", "โหมด: ปกติ");
 	}
 
 }

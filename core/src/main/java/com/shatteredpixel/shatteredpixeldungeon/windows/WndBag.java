@@ -31,6 +31,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.bags.Bag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.MagicalHolster;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.PotionBandolier;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.ScrollHolder;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.SpecialRelicBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.GameScene;
@@ -437,6 +438,10 @@ public class WndBag extends WndTabbed {
 			return Icons.get( Icons.WAND_HOLSTER );
 		} else if (bag instanceof PotionBandolier) {
 			return Icons.get( Icons.POTION_BANDOLIER );
+		} else if (bag instanceof SpecialRelicBag) {
+			return new ItemSprite( ItemSpriteSheet.SPECIAL_RELIC_BAG );
+		} else if (bag instanceof com.shatteredpixel.shatteredpixeldungeon.items.bags.EssencePouch) {
+			return new ItemSprite( ItemSpriteSheet.SHARD, new ItemSprite.Glowing(0xAA66FF, 0.7f) );
 		} else {
 			return Icons.get( Icons.BACKPACK );
 		}
@@ -467,6 +472,8 @@ public class WndBag extends WndTabbed {
 					return SPDAction.BAG_4;
 				case 5:
 					return SPDAction.BAG_5;
+				case 6:
+					return null;
 			}
 		}
 

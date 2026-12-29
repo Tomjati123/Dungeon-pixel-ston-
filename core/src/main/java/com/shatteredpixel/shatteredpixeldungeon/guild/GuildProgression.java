@@ -119,7 +119,9 @@ public final class GuildProgression {
 		SLAY_ELITES("Elite & Champion Hunt", "ล่าแชมเปี้ยนและมอนสเตอร์ชั้นยอด"),
 		CLEAR_RIFTS("Dimensional Rift Purge", "ชำระล้างรอยแยกมิติ"),
 		DEFEAT_BOSS("Boss Subjugation", "ปราบบอสประจำเขต"),
-		COLLECT_ESSENCES("Essence Harvest", "เก็บเกี่ยวผลึกเอสเซนส์");
+		COLLECT_ESSENCES("Essence Harvest", "เก็บเกี่ยวผลึกเอสเซนส์"),
+		DISCOVER_ANOMALIES("Anomaly Survey", "สำรวจจุดผิดปกติ"),
+		BREAK_SECRETS("Secret Breach", "เปิดกำแพงและห้องลับ");
 
 		public final String title;
 		public final String titleTh;
@@ -161,6 +163,10 @@ public final class GuildProgression {
 					return ModLang.t("Defeat " + target + " District Boss(es)", "ปราบบอสประจำเขต " + target + " ตัว");
 				case COLLECT_ESSENCES:
 					return ModLang.t("Obtain " + target + " Monster Essence drop(s)", "ได้รับผลึกเอสเซนส์ดรอป " + target + " ชิ้น");
+				case DISCOVER_ANOMALIES:
+					return ModLang.t("Resolve " + target + " dungeon anomaly tile(s) (Blood-Toll / Vein Altar)", "แก้ไขจุดผิดปกติในดันเจี้ยน " + target + " จุด (ศิลาโลหิต / แท่นรากซ่อน)");
+				case BREAK_SECRETS:
+					return ModLang.t("Break open " + target + " cracked wall alcove(s)", "ทุบเปิดกำแพงแตกร้าว " + target + " จุด");
 				default:
 					return ModLang.t("Complete guild contract", "ทำภารกิจกิลด์ให้สำเร็จ");
 			}
@@ -272,17 +278,28 @@ public final class GuildProgression {
 		int mobRep = 35 + Math.min(35, depth * 2 + (cycle - 1) * 10);
 		offers.add(new BountyOffer(BountyType.SLAY_MOBS, mobTarget, mobGold, mobRep, false));
 
-		// Offer 2: Elite Hunt or Essence Harvest
-		if (Random.Int(2) == 0) {
+		// Offer 2: Elite Hunt, Essence Harvest, or Surveyor Bounty
+		int offer2Roll = Random.Int(4);
+		if (offer2Roll == 0) {
 			int eliteTarget = depth >= 10 || cycle >= 2 ? 2 : 1;
 			int eliteGold = Math.round((130 + depth * 16) * rewardMult);
 			int eliteRep = 55 + Math.min(45, depth * 2 + (cycle - 1) * 10);
 			offers.add(new BountyOffer(BountyType.SLAY_ELITES, eliteTarget, eliteGold, eliteRep, false));
-		} else {
+		} else if (offer2Roll == 1) {
 			int essTarget = depth >= 10 || cycle >= 2 ? 2 : 1;
 			int essGold = Math.round((120 + depth * 14) * rewardMult);
 			int essRep = 50 + Math.min(40, depth * 2 + (cycle - 1) * 10);
 			offers.add(new BountyOffer(BountyType.COLLECT_ESSENCES, essTarget, essGold, essRep, false));
+		} else if (offer2Roll == 2) {
+			int anomTarget = depth >= 8 || cycle >= 2 ? 2 : 1;
+			int anomGold = Math.round((115 + depth * 13) * rewardMult);
+			int anomRep = 45 + Math.min(35, depth * 2 + (cycle - 1) * 8);
+			offers.add(new BountyOffer(BountyType.DISCOVER_ANOMALIES, anomTarget, anomGold, anomRep, false));
+		} else {
+			int secretTarget = 1;
+			int secretGold = Math.round((110 + depth * 12) * rewardMult);
+			int secretRep = 40 + Math.min(35, depth * 2 + (cycle - 1) * 8);
+			offers.add(new BountyOffer(BountyType.BREAK_SECRETS, secretTarget, secretGold, secretRep, false));
 		}
 
 		// Offer 3: High-stakes Rift Purge or Boss Subjugation
@@ -334,8 +351,22 @@ public final class GuildProgression {
 		return true;
 	}
 
+	public static float difficultyRepMultiplier() {
+		int ch = com.shatteredpixel.shatteredpixeldungeon.Dungeon.challenges;
+		int nightmareMask = com.shatteredpixel.shatteredpixeldungeon.Challenges.CHAMPION_ENEMIES
+				| com.shatteredpixel.shatteredpixeldungeon.Challenges.STRONGER_BOSSES
+				| com.shatteredpixel.shatteredpixeldungeon.Challenges.SWARM_INTELLIGENCE
+				| com.shatteredpixel.shatteredpixeldungeon.Challenges.DARKNESS;
+		int hardcoreMask = com.shatteredpixel.shatteredpixeldungeon.Challenges.CHAMPION_ENEMIES
+				| com.shatteredpixel.shatteredpixeldungeon.Challenges.STRONGER_BOSSES;
+		if ((ch & nightmareMask) == nightmareMask) return 1.40f;
+		if ((ch & hardcoreMask) == hardcoreMask) return 1.20f;
+		return 1.00f;
+	}
+
 	public static void addReputation(int amount) {
 		if (amount <= 0) return;
+		amount = Math.max(1, Math.round(amount * difficultyRepMultiplier()));
 		ExplorerRank before = rank();
 		reputation += amount;
 		ExplorerRank after = rank();
@@ -390,6 +421,16 @@ public final class GuildProgression {
 
 	public static void onEssenceObtained() {
 		advanceBounty(BountyType.COLLECT_ESSENCES, 1);
+	}
+
+	public static void onAnomalyResolved() {
+		advanceBounty(BountyType.DISCOVER_ANOMALIES, 1);
+		addReputation(15);
+	}
+
+	public static void onSecretBroken() {
+		advanceBounty(BountyType.BREAK_SECRETS, 1);
+		addReputation(10);
 	}
 
 	public static void onCycleAdvanced() {

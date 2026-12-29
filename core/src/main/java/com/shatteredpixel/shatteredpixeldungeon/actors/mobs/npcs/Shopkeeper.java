@@ -203,6 +203,9 @@ public class Shopkeeper extends NPC {
 	//shopkeepers are greedy!
 	public static int sellPrice(Item item){
 		int base = item.value() * 5 * (Dungeon.depth / 5 + 1);
+		if (item instanceof com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing) {
+			base = Math.round(base * Dungeon.healingPotionPriceModifier());
+		}
 		if (Dungeon.level instanceof TownLevel) {
 			return GuildProgression.discountedPrice(base);
 		}

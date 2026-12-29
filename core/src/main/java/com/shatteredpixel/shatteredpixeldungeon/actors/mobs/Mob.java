@@ -155,10 +155,10 @@ public abstract class Mob extends Char {
 	protected boolean firstAdded = true;
 	protected void onAdd(){
 		if (firstAdded) {
-			//modify health for ascension challenge if applicable, only on first add
+			//modify health for ascension challenge and Dungeon Pixel Ston depth/boss scaling, only on first add
 			float percent = HP / (float) HT;
-			HT = Math.round(HT * AscensionChallenge.statModifier(this));
-			HP = Math.round(HT * percent);
+			HT = Math.round(HT * AscensionChallenge.statModifier(this) * Dungeon.mobHPModifier(this));
+			HP = Math.max(1, Math.round(HT * percent));
 			firstAdded = false;
 		}
 	}
@@ -1066,6 +1066,7 @@ public abstract class Mob extends Char {
 				}
 				com.shatteredpixel.shatteredpixeldungeon.actors.buffs.HardcoreSkillBuffs.SoulRejection.onKill(Dungeon.hero);
 				GuildProgression.onMobKilled(this);
+				com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.onMobKilled(this);
 
 				BarbarianTotem totem = Dungeon.hero.belongings.getItem(BarbarianTotem.class);
 				if (totem != null) {

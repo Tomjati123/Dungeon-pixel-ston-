@@ -60,15 +60,21 @@ public class MageGrimoire extends Item {
 		int ready = skills != null ? skills.readyCount() : 0;
 		int avail = skills != null ? skills.availablePoints(hero) : (hero != null ? Math.max(1, hero.lvl) : 1);
 		int total = MageArcaneSkills.Spell.values().length;
+		int maxCharges = Math.max(0, level());
+		int curCharges = skills != null ? skills.grimoireCharges(hero) : 0;
 		String passive = MageArcaneSkills.passiveSummary(hero);
 
 		return ModLang.t(
 				"A Tower grimoire attuned exclusively to a Mage's mana circuits. Because arcane circuits reject Monster Essences, Mages cannot absorb Essences—instead, they earn +1 Skill Point per level to learn and upgrade 12 Active Skills across 3 Branches (Pyromancy, Cryo-Storm, Arcane & Void).\n\n"
+						+ "Upgrade with Scroll of Upgrade: Each +1 adds +1 Bonus Cast Charge (bypassing spell cooldown). Recharges: full in Rafdonia, +1 per floor descended, +1 per " + MageArcaneSkills.KILLS_PER_GRIMOIRE_CHARGE + " kills.\n"
+						+ "Grimoire Charges: " + curCharges + " / " + maxCharges + " (Grimoire +" + maxCharges + ")\n"
 						+ "Learned Skills: " + learned + " / " + total + " (" + ready + " ready)\n"
 						+ "Available Skill Points: " + avail + "\n"
 						+ "Arcane Mastery Passive: " + passive + " & -1t spell CD per kill.\n\n"
 						+ "Tip: Sell any Monster Essences you find in Rafdonia Market for extra gold!",
 				"คัมภีร์เวทประจำหอคอยที่ผูกติดกับวงจรเวทของจอมเวท เนื่องจากวงจรเวทต่อต้านวิญญาณมอนสเตอร์ จอมเวทจึง _ไม่สามารถดูดซับแกนมอนสเตอร์ได้_ แต่จะได้รับ +1 แต้มสกิลต่อเลเวลเพื่อเรียนรู้และอัปเกรดสกิลกดใช้ 12 สกิล แยก 3 สาย (สายเพลิง, สายน้ำแข็ง-อัสนี, สายอาร์เคน-มิติ)\n\n"
+						+ "อัปเกรดด้วยม้วนกระดาษอัปเกรด: ทุก +1 จะเพิ่มชาร์จการใช้งานพิเศษ +1 ครั้ง (ใช้ร่ายสกิลซ้ำขณะติดคูลดาวน์ได้ทันที!) ฟื้นชาร์จ: เต็มที่เมืองราฟโดเนีย, +1 เมื่อลงชั้นใหม่, +1 ทุก " + MageArcaneSkills.KILLS_PER_GRIMOIRE_CHARGE + " คิล\n"
+						+ "ชาร์จคัมภีร์คงเหลือ: " + curCharges + " / " + maxCharges + " (คัมภีร์ +" + maxCharges + ")\n"
 						+ "สกิลที่เรียนรู้แล้ว: " + learned + " / " + total + " (พร้อมใช้ " + ready + " สกิล)\n"
 						+ "แต้มสกิลคงเหลือ: " + avail + " แต้ม\n"
 						+ "โบนัสติดตัว (Arcane Mastery): " + passive + " และลดคูลดาวน์สกิล 1 เทิร์นเมื่อสังหารศัตรู\n\n"
@@ -87,6 +93,10 @@ public class MageGrimoire extends Item {
 		int avail = skills.availablePoints(hero);
 		if (learned == 0) {
 			return "+" + avail;
+		}
+		int maxCharges = Math.max(0, level());
+		if (maxCharges > 0) {
+			return skills.grimoireCharges(hero) + "/" + maxCharges;
 		}
 		return skills.readyCount() + "/" + learned;
 	}
@@ -126,15 +136,21 @@ public class MageGrimoire extends Item {
 
 		final ArrayList<MageArcaneSkills.Spell> learned = skills.learnedSpells();
 		final int avail = skills.availablePoints(hero);
+		final int curCharges = skills.grimoireCharges(hero);
+		final int maxCharges = MageArcaneSkills.maxGrimoireCharges(hero);
 
 		Game.runOnRenderThread(new Callback() {
 			@Override
 			public void call() {
+				String chargeLineEn = maxCharges > 0 ? "\nGrimoire Charges: _" + curCharges + " / " + maxCharges + "_ (use to recast on CD)" : "";
+				String chargeLineTh = maxCharges > 0 ? "\nชาร์จคัมภีร์: _" + curCharges + " / " + maxCharges + "_ (ใช้ร่ายซ้ำขณะติด CD)" : "";
 				String header = ModLang.t(
 						"Learned: _" + learned.size() + " / " + MageArcaneSkills.Spell.values().length + "_  ·  Skill Pts: _" + avail + "_"
+								+ chargeLineEn
 								+ "\nPassive: " + skills.passiveSummary()
 								+ (learned.isEmpty() ? "\n_Tap Upgrade below to learn your first active skill!_" : ""),
 						"เรียนรู้แล้ว: _" + learned.size() + " / " + MageArcaneSkills.Spell.values().length + "_  ·  แต้มสกิล: _" + avail + "_"
+								+ chargeLineTh
 								+ "\nพลังแฝงเวท: " + skills.passiveSummary()
 								+ (learned.isEmpty() ? "\n_กดอัปเกรดสกิลด้านล่างเพื่อเรียนรู้สกิลกดใช้แรกของคุณ!_" : ""));
 
@@ -143,9 +159,14 @@ public class MageGrimoire extends Item {
 					int rank = skills.getRank(s);
 					int cd = skills.cooldown(s);
 					String branchTag = "[" + s.branch().shortTitle() + "] ";
-					String statusTag = cd == 0
-							? ModLang.t(" [READY]", " [พร้อมใช้]")
-							: " [CD " + cd + "t]";
+					String statusTag;
+					if (cd == 0) {
+						statusTag = ModLang.t(" [READY]", " [พร้อมใช้]");
+					} else if (curCharges > 0) {
+						statusTag = ModLang.t(" [CD " + cd + "t · USE CHARGE]", " [CD " + cd + "t · ใช้ชาร์จ]");
+					} else {
+						statusTag = " [CD " + cd + "t]";
+					}
 					options.add(branchTag + s.title() + " Lv." + rank + statusTag);
 				}
 
@@ -172,7 +193,7 @@ public class MageGrimoire extends Item {
 					@Override
 					protected boolean enabled(int index) {
 						if (index < learned.size()) {
-							return skills.isReady(learned.get(index));
+							return skills.isReady(learned.get(index)) || curCharges > 0;
 						}
 						return true;
 					}
@@ -244,7 +265,7 @@ public class MageGrimoire extends Item {
 
 	@Override
 	public boolean isUpgradable() {
-		return false;
+		return true;
 	}
 
 	@Override

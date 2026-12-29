@@ -452,10 +452,16 @@ public class MageArcaneSkills extends Buff {
 	private final EnumMap<Spell, Integer> ranks = new EnumMap<>(Spell.class);
 	private final EnumMap<Spell, Integer> cooldowns = new EnumMap<>(Spell.class);
 	private int bonusPoints = 0;
+	private int grimoireCharges = 0;
+	private int grimoireKillCounter = 0;
+
+	public static final int KILLS_PER_GRIMOIRE_CHARGE = 6;
 
 	private static final String RANK_PREFIX = "rank_";
 	private static final String CD_PREFIX = "cd_";
 	private static final String BONUS_POINTS = "bonus_points";
+	private static final String GRIMOIRE_CHARGES = "grimoire_charges";
+	private static final String GRIMOIRE_KILLS = "grimoire_kills";
 	// Legacy save keys (read-only fallback)
 	private static final String LEGACY_CD_KEYS = "mage_cd_keys";
 	private static final String LEGACY_CD_VALS = "mage_cd_vals";
@@ -673,10 +679,59 @@ public class MageArcaneSkills extends Buff {
 		}
 	}
 
+	public static int maxGrimoireCharges(Hero hero) {
+		if (hero == null || hero.belongings == null) return 0;
+		MageGrimoire grimoire = hero.belongings.getItem(MageGrimoire.class);
+		return grimoire == null ? 0 : Math.max(0, grimoire.level());
+	}
+
+	public int grimoireCharges(Hero hero) {
+		int max = maxGrimoireCharges(hero);
+		if (grimoireCharges > max) grimoireCharges = max;
+		if (grimoireCharges < 0) grimoireCharges = 0;
+		return grimoireCharges;
+	}
+
+	public void onGrimoireUpgraded(Hero hero) {
+		if (hero == null) return;
+		int max = maxGrimoireCharges(hero);
+		grimoireCharges = Math.min(max, Math.max(0, grimoireCharges) + 1);
+		updateGrimoireQuickslot(hero);
+	}
+
+	public void rechargeGrimoire(Hero hero, int amount) {
+		if (hero == null || amount <= 0) return;
+		int max = maxGrimoireCharges(hero);
+		if (max <= 0) return;
+		int before = grimoireCharges(hero);
+		grimoireCharges = Math.min(max, before + amount);
+		if (grimoireCharges > before) {
+			updateGrimoireQuickslot(hero);
+		}
+	}
+
+	public void rechargeGrimoireFull(Hero hero) {
+		if (hero == null) return;
+		grimoireCharges = maxGrimoireCharges(hero);
+		grimoireKillCounter = 0;
+		updateGrimoireQuickslot(hero);
+	}
+
 	public static void onEnemyKill(Hero hero) {
 		MageArcaneSkills skills = peek(hero);
 		if (skills != null) {
 			skills.tickCooldowns(1);
+			int max = maxGrimoireCharges(hero);
+			if (max > 0 && skills.grimoireCharges(hero) < max) {
+				skills.grimoireKillCounter++;
+				if (skills.grimoireKillCounter >= KILLS_PER_GRIMOIRE_CHARGE) {
+					skills.grimoireKillCounter = 0;
+					skills.rechargeGrimoire(hero, 1);
+					GLog.p(ModLang.t(
+							"Arcane Grimoire recharged +1 use (" + skills.grimoireCharges(hero) + "/" + max + ")!",
+							"คัมภีร์เวทฟื้นชาร์จ +1 ครั้ง (" + skills.grimoireCharges(hero) + "/" + max + ")!"));
+				}
+			}
 		}
 	}
 
@@ -711,23 +766,32 @@ public class MageArcaneSkills extends Buff {
 		tickCooldowns(amount);
 	}
 
-	/** Descending/changing floor reduces remaining spell cooldowns by 35%. */
+	/** Descending/changing floor reduces remaining spell cooldowns by 35% and restores +1 Grimoire charge. */
 	public void onFloorChange() {
-		if (cooldowns.isEmpty()) return;
-		ArrayList<Spell> done = new ArrayList<>();
-		for (Map.Entry<Spell, Integer> e : cooldowns.entrySet()) {
-			int next = Math.max(0, (int) Math.floor(e.getValue() * 0.65f));
-			if (next <= 0) done.add(e.getKey());
-			else e.setValue(next);
+		if (!cooldowns.isEmpty()) {
+			ArrayList<Spell> done = new ArrayList<>();
+			for (Map.Entry<Spell, Integer> e : cooldowns.entrySet()) {
+				int next = Math.max(0, (int) Math.floor(e.getValue() * 0.65f));
+				if (next <= 0) done.add(e.getKey());
+				else e.setValue(next);
+			}
+			for (Spell s : done) cooldowns.remove(s);
 		}
-		for (Spell s : done) cooldowns.remove(s);
-		if (target instanceof Hero) updateGrimoireQuickslot((Hero) target);
+		if (target instanceof Hero) {
+			Hero h = (Hero) target;
+			rechargeGrimoire(h, 1);
+			updateGrimoireQuickslot(h);
+		}
 	}
 
-	/** Returning to Rafdonia resets all spell cooldowns to 0 (100%). */
+	/** Returning to Rafdonia resets all spell cooldowns to 0 (100%) and fully recharges the Grimoire. */
 	public void onReturnToTown() {
 		cooldowns.clear();
-		if (target instanceof Hero) updateGrimoireQuickslot((Hero) target);
+		if (target instanceof Hero) {
+			Hero h = (Hero) target;
+			rechargeGrimoireFull(h);
+			updateGrimoireQuickslot(h);
+		}
 	}
 
 	@Override
@@ -795,10 +859,24 @@ public class MageArcaneSkills extends Buff {
 		}
 		int cd = cooldown(spell);
 		if (cd > 0) {
-			GLog.w(ModLang.t(
-					spell.nameEn + " is still recharging (" + cd + " combat actions left).",
-					spell.nameTh + " กำลังติดคูลดาวน์ (เหลืออีก " + cd + " จังหวะสู้)"));
-			return false;
+			int charges = grimoireCharges(hero);
+			if (charges > 0) {
+				grimoireCharges = charges - 1;
+				cooldowns.remove(spell);
+				int max = maxGrimoireCharges(hero);
+				GLog.p(ModLang.t(
+						"Used Grimoire Charge to recast " + spell.nameEn + "! (" + grimoireCharges + "/" + max + " left)",
+						"ใช้ชาร์จคัมภีร์เวทร่าย " + spell.nameTh + " ซ้ำทันที! (เหลือ " + grimoireCharges + "/" + max + ")"));
+				if (hero.sprite != null) {
+					hero.sprite.showStatus(CharSprite.POSITIVE, ModLang.t("CHARGE!", "ใช้ชาร์จ!"));
+				}
+				updateGrimoireQuickslot(hero);
+			} else {
+				GLog.w(ModLang.t(
+						spell.nameEn + " is still recharging (" + cd + " combat actions left).",
+						spell.nameTh + " กำลังติดคูลดาวน์ (เหลืออีก " + cd + " จังหวะสู้)"));
+				return false;
+			}
 		}
 
 		switch (spell) {
@@ -1415,6 +1493,8 @@ public class MageArcaneSkills extends Buff {
 	public void storeInBundle(Bundle bundle) {
 		super.storeInBundle(bundle);
 		bundle.put(BONUS_POINTS, bonusPoints);
+		bundle.put(GRIMOIRE_CHARGES, grimoireCharges);
+		bundle.put(GRIMOIRE_KILLS, grimoireKillCounter);
 		for (Spell s : Spell.values()) {
 			int r = getRank(s);
 			if (r > 0) {
@@ -1433,6 +1513,8 @@ public class MageArcaneSkills extends Buff {
 		ranks.clear();
 		cooldowns.clear();
 		bonusPoints = bundle.contains(BONUS_POINTS) ? Math.max(0, bundle.getInt(BONUS_POINTS)) : 0;
+		grimoireCharges = bundle.contains(GRIMOIRE_CHARGES) ? Math.max(0, bundle.getInt(GRIMOIRE_CHARGES)) : 0;
+		grimoireKillCounter = bundle.contains(GRIMOIRE_KILLS) ? Math.max(0, bundle.getInt(GRIMOIRE_KILLS)) : 0;
 
 		for (Spell s : Spell.values()) {
 			String rk = RANK_PREFIX + s.name();

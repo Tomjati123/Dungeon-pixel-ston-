@@ -111,7 +111,10 @@ public class WndInfoCell extends Window {
 			y -= customTile.tileY;
 		}
 
-		if (customTile != null && customTile.name(x, y) != null){
+		String anomName = com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.tileName(Dungeon.level, cell);
+		if (anomName != null) {
+			return anomName;
+		} else if (customTile != null && customTile.name(x, y) != null){
 			return customTile.name(x, y);
 		} else {
 			return Dungeon.level.tileName(Dungeon.level.map[cell]);
@@ -154,7 +157,10 @@ public class WndInfoCell extends Window {
 		titlebar.icon(cellImage(cell));
 		titlebar.label(cellName(cell));
 
-		if (customTile != null){
+		String anomDesc = com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.tileDesc(Dungeon.level, cell);
+		if (anomDesc != null) {
+			desc += anomDesc;
+		} else if (customTile != null){
 			String customDesc = customTile.desc(x, y);
 			if (customDesc != null) {
 				desc += customDesc;

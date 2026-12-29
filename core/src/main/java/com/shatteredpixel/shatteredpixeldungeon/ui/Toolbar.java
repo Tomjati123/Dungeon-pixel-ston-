@@ -161,15 +161,9 @@ public class Toolbar extends Component {
 			protected void onClick() {
 				if (Dungeon.hero == null || !Dungeon.hero.ready || GameScene.cancel()) return;
 				if (Dungeon.hero.heroClass == HeroClass.MAGE) {
-					MageGrimoire grimoire = Dungeon.hero.belongings.getItem(MageGrimoire.class);
-					if (grimoire != null) {
-						grimoire.openSpellMenu(Dungeon.hero);
-					}
+					MageGrimoire.openSpellMenu(Dungeon.hero);
 				} else {
-					SoulVessel vessel = Dungeon.hero.belongings.getItem(SoulVessel.class);
-					if (vessel != null) {
-						vessel.execute(Dungeon.hero, SoulVessel.AC_OPEN);
-					}
+					new SoulVessel().execute(Dungeon.hero, SoulVessel.AC_OPEN);
 				}
 			}
 
@@ -760,10 +754,11 @@ public class Toolbar extends Component {
 		btnWait.clearMobileBox();
 		btnSearch.clearMobileBox();
 		btnInventory.clearMobileBox();
+		btnRelic.clearMobileBox();
 		btnExamine.visible = btnExamine.active = false;
 		btnExamine.setPos(0, PixelScene.uiCamera.height);
-		btnRelic.visible = btnRelic.active = false;
-		btnRelic.setPos(0, PixelScene.uiCamera.height);
+		btnRelic.visible = true;
+		btnRelic.enable(lastEnabled);
 		for (int i = 0; i < btnQuick.length; i++) {
 			btnQuick[i].setMobileSlot(0, 0, false);
 		}
@@ -797,7 +792,8 @@ public class Toolbar extends Component {
 
 		if (SPDSettings.interfaceSize() > 0){
 			btnInventory.setPos(right - btnInventory.width(), y);
-			btnWait.setPos(btnInventory.left() - btnWait.width(), y);
+			btnRelic.setPos(btnInventory.left() - btnRelic.width(), y);
+			btnWait.setPos(btnRelic.left() - btnWait.width(), y);
 			btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
 
 			right = btnSearch.left();
@@ -850,10 +846,11 @@ public class Toolbar extends Component {
 				btnSearch.setPos(btnWait.right(), y);
 
 				btnInventory.setPos(right - btnInventory.width(), y);
+				btnRelic.setPos(btnInventory.left() - btnRelic.width(), y);
 
 				float left = 0;
 
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
+				btnQuick[startingSlot].setPos(btnRelic.left() - btnQuick[startingSlot].width(), y + 2);
 				for (int i = startingSlot+1; i <= endingSlot; i++) {
 					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
 					shift = btnSearch.right() - btnQuick[i].left();
@@ -868,7 +865,7 @@ public class Toolbar extends Component {
 
 			//center = group but.. well.. centered, so all we need to do is pre-emptively set the right side further in.
 			case CENTER:
-				float toolbarWidth = btnWait.width() + btnSearch.width() + btnInventory.width();
+				float toolbarWidth = btnWait.width() + btnSearch.width() + btnRelic.width() + btnInventory.width();
 				for(Button slot : btnQuick){
 					if (slot.visible) toolbarWidth += slot.width();
 				}
@@ -879,8 +876,9 @@ public class Toolbar extends Component {
 				btnWait.setPos(right - btnWait.width(), y);
 				btnSearch.setPos(btnWait.left() - btnSearch.width(), y);
 				btnInventory.setPos(btnSearch.left() - btnInventory.width(), y);
+				btnRelic.setPos(btnInventory.left() - btnRelic.width(), y);
 
-				btnQuick[startingSlot].setPos(btnInventory.left() - btnQuick[startingSlot].width(), y + 2);
+				btnQuick[startingSlot].setPos(btnRelic.left() - btnQuick[startingSlot].width(), y + 2);
 				for (int i = startingSlot+1; i <= endingSlot; i++) {
 					btnQuick[i].setPos(btnQuick[i-1].left() - btnQuick[i].width(), y + 2);
 					shift = x - btnQuick[i].left();
@@ -911,6 +909,7 @@ public class Toolbar extends Component {
 			btnWait.setPos( (mirrorAxis - btnWait.right()), y);
 			btnSearch.setPos( (mirrorAxis - btnSearch.right()), y);
 			btnInventory.setPos( (mirrorAxis - btnInventory.right()), y);
+			btnRelic.setPos( (mirrorAxis - btnRelic.right()), y);
 
 			for(int i = startingSlot; i <= endingSlot; i++) {
 				btnQuick[i].setPos( mirrorAxis - btnQuick[i].right(), y+2);

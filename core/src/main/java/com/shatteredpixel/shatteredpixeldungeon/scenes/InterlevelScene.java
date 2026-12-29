@@ -666,6 +666,7 @@ public class InterlevelScene extends PixelScene {
 			}
 			Dungeon.saveAll();
 
+			boolean returningFromRift = (Dungeon.branch == RiftLevel.BRANCH && curTransition.destBranch == 0);
 			Level level;
 			Dungeon.depth = curTransition.destDepth;
 			Dungeon.branch = curTransition.destBranch;
@@ -678,7 +679,12 @@ public class InterlevelScene extends PixelScene {
 
 			LevelTransition destTransition = level.getTransition(curTransition.destType);
 			curTransition = null;
-			Dungeon.switchLevel( level, destTransition.cell() );
+			int spawnCell = destTransition != null ? destTransition.cell() : level.entrance();
+			if (returningFromRift) {
+				level.riftSpent = true;
+				spawnCell = level.findSafeReturnCell(level.riftReturnCell >= 0 ? level.riftReturnCell : spawnCell);
+			}
+			Dungeon.switchLevel( level, spawnCell );
 		}
 
 	}

@@ -118,6 +118,17 @@ public class SoulStrain extends Buff {
 		BuffIndicator.refreshHero();
 	}
 
+	public static void reduce(Hero hero, int amount) {
+		if (hero == null || amount <= 0) return;
+		SoulStrain s = peek(hero);
+		if (s == null || s.strain <= 0) return;
+		s.strain = Math.max(0, s.strain - amount);
+		if (s.strain <= 0) {
+			s.detach();
+		}
+		BuffIndicator.refreshHero();
+	}
+
 	@Override
 	public boolean act() {
 		if (strain > 0) {

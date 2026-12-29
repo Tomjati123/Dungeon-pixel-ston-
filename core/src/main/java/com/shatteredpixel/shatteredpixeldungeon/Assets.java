@@ -67,6 +67,9 @@ public class Assets {
 		public static final String CITY_QUEST       = "environment/custom_tiles/city_quest.png";
 		public static final String CITY_BOSS        = "environment/custom_tiles/city_boss.png";
 		public static final String HALLS_SP         = "environment/custom_tiles/halls_special.png";
+		public static final String TOWN_STRUCTURES  = "environment/custom_tiles/town_structures.png";
+		public static final String TOWN_PROPS       = "environment/custom_tiles/town_props.png";
+		public static final String TOWN_BUILDINGS   = "environment/custom_tiles/town_buildings.png";
 	}
 	
 	//TODO include other font assets here? Some are platform specific though...
@@ -350,6 +353,13 @@ public class Assets {
 		public static final String VAULT_TOKENS_DOOR= "sprites/vault_tokens_door.png";
 		public static final String VAULT_MIRROR     = "sprites/vault_mirror.png";
 		public static final String VAULT_BOSS_ELEMENTAL= "sprites/vault_boss_elemental.png";
+
+		// Custom drawn sprites for Labyrinth Zone Monsters
+		public static final String MIRE_BOAR            = "sprites/mire_boar.png";
+		public static final String BONE_STALKER         = "sprites/bone_stalker.png";
+		public static final String ORC_BERSERKER        = "sprites/orc_berserker.png";
+		public static final String ASH_KNIGHT           = "sprites/ash_knight.png";
+		public static final String ABYSSAL_EXECUTIONER  = "sprites/abyssal_executioner.png";
 	}
 
 	public static class Custom {

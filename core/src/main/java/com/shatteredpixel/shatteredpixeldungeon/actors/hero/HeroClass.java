@@ -57,6 +57,7 @@ import com.shatteredpixel.shatteredpixeldungeon.items.Waterskin;
 import com.shatteredpixel.shatteredpixeldungeon.items.armor.ClothArmor;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.CloakOfShadows;
 import com.shatteredpixel.shatteredpixeldungeon.items.artifacts.HolyTome;
+import com.shatteredpixel.shatteredpixeldungeon.items.bags.SpecialRelicBag;
 import com.shatteredpixel.shatteredpixeldungeon.items.bags.VelvetPouch;
 import com.shatteredpixel.shatteredpixeldungeon.items.food.Food;
 import com.shatteredpixel.shatteredpixeldungeon.items.potions.PotionOfHealing;
@@ -118,11 +119,13 @@ public enum HeroClass {
 		new VelvetPouch().collect();
 		Dungeon.LimitedDrops.VELVET_POUCH.drop();
 
+		new SpecialRelicBag().collect();
+
 		Waterskin waterskin = new Waterskin();
 		waterskin.collect();
 
-		Item soulRelic = (this == MAGE) ? new MageGrimoire() : new SoulVessel();
-		soulRelic.collect();
+		// Soul Vessel / Arcane Grimoire are now hero-bound HUD abilities (btnRelic & WndHero tab 2)
+		// and no longer occupy a slot in the main backpack.
 
 		new ScrollOfIdentify().identify();
 
@@ -162,13 +165,6 @@ public enum HeroClass {
 					Dungeon.quickslot.setSlot(s, waterskin);
 					break;
 				}
-			}
-		}
-
-		for (int s = 0; s < QuickSlot.SIZE; s++) {
-			if (Dungeon.quickslot.getItem(s) == null) {
-				Dungeon.quickslot.setSlot(s, soulRelic);
-				break;
 			}
 		}
 

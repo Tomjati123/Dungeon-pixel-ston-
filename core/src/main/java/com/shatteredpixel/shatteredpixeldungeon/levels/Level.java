@@ -188,6 +188,78 @@ public abstract class Level implements Bundlable {
 	public HashSet<Mob> mobs;
 	public SparseArray<Heap> heaps;
 	public HashMap<Class<? extends Blob>,Blob> blobs;
+	private java.util.Map<Integer, int[]> anomalies = new java.util.HashMap<>();
+	public int riftReqType = 0; // 0=FREE, 1=GOLD_TOLL, 2=KILL_LOCKED, 3=CURSED_HP
+	public boolean riftSpent = false;
+	public int riftReturnCell = -1;
+
+	public int riftPortalColor() {
+		if (riftSpent) return 0x777777;
+		switch (riftReqType) {
+			case 1: return 0xFFCC33; // Gold Toll
+			case 2: return 0x44CCFF; // Kill-Locked
+			case 3: return 0xFF3344; // Cursed (-15% Max HP)
+			default: return 0xCC44FF; // Free
+		}
+	}
+
+	public int findSafeReturnCell(int preferred) {
+		if (preferred >= 0 && preferred < length() && passable[preferred] && Actor.findChar(preferred) == null) {
+			return preferred;
+		}
+		int origin = (preferred >= 0 && preferred < length()) ? preferred : entrance();
+		for (int n : PathFinder.NEIGHBOURS8) {
+			int c = origin + n;
+			if (c >= 0 && c < length() && passable[c] && Actor.findChar(c) == null) {
+				return c;
+			}
+		}
+		for (int r = 2; r <= 4; r++) {
+			for (int dy = -r; dy <= r; dy++) {
+				for (int dx = -r; dx <= r; dx++) {
+					int x = (origin % width()) + dx;
+					int y = (origin / width()) + dy;
+					if (x <= 0 || x >= width() - 1 || y <= 0 || y >= height() - 1) continue;
+					int c = y * width() + x;
+					if (passable[c] && Actor.findChar(c) == null) {
+						return c;
+					}
+				}
+			}
+		}
+		return origin;
+	}
+
+	public void setAnomaly(int cell, int type, int state, int link) {
+		if (anomalies == null) anomalies = new java.util.HashMap<>();
+		anomalies.put(cell, new int[]{type, state, link});
+	}
+
+	public void clearAnomaly(int cell) {
+		if (anomalies != null) anomalies.remove(cell);
+	}
+
+	public boolean hasAnomaly(int cell) {
+		return anomalies != null && anomalies.containsKey(cell);
+	}
+
+	public int getAnomalyType(int cell) {
+		if (anomalies == null) return 0;
+		int[] data = anomalies.get(cell);
+		return data != null ? data[0] : 0;
+	}
+
+	public int getAnomalyState(int cell) {
+		if (anomalies == null) return 0;
+		int[] data = anomalies.get(cell);
+		return data != null ? data[1] : 0;
+	}
+
+	public int getAnomalyLink(int cell) {
+		if (anomalies == null) return -1;
+		int[] data = anomalies.get(cell);
+		return data != null ? data[2] : -1;
+	}
 	public SparseArray<Plant> plants;
 	public SparseArray<Trap> traps;
 	public ArrayList<CustomTilemap> customTiles;
@@ -317,6 +389,7 @@ public abstract class Level implements Bundlable {
 			customTiles = new ArrayList<>();
 			customTerrain = new ArrayList<>();
 			customWalls = new ArrayList<>();
+			anomalies = new java.util.HashMap<>();
 			
 		} while (!build());
 		
@@ -395,6 +468,10 @@ public abstract class Level implements Bundlable {
 		customTiles = new ArrayList<>();
 		customTerrain = new ArrayList<>();
 		customWalls = new ArrayList<>();
+		anomalies = com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.restoreFromBundle(bundle);
+		riftReqType = bundle.getInt("rift_req_type");
+		riftSpent = bundle.getBoolean("rift_spent");
+		riftReturnCell = bundle.contains("rift_return_cell") ? bundle.getInt("rift_return_cell") : -1;
 		
 		map		= bundle.getIntArray( MAP );
 
@@ -512,6 +589,10 @@ public abstract class Level implements Bundlable {
 		bundle.put( "mobs_to_spawn", mobsToSpawn.toArray(new Class[0]));
 		bundle.put( "respawner", respawner );
 		bundle.put( "targeted_cells", TargetedCell.cells.valueList() );
+		com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.storeInBundle(bundle, anomalies);
+		bundle.put("rift_req_type", riftReqType);
+		bundle.put("rift_spent", riftSpent);
+		bundle.put("rift_return_cell", riftReturnCell);
 	}
 	
 	public int tunnelTile() {
@@ -608,7 +689,47 @@ public abstract class Level implements Bundlable {
 		}
 
 		if (transition.type == LevelTransition.Type.BRANCH_EXIT && transition.destBranch == RiftLevel.BRANCH) {
+			if (riftSpent) {
+				GLog.w(ModLang.t(
+						"This Dimensional Rift has collapsed into ash and cannot be entered again.",
+						"ประตูมิตินี้ปิดตัวลงถาวรแล้ว (สีเทา) ไม่สามารถใช้งานซ้ำได้"));
+				return false;
+			}
+
+			if (riftReqType == 2) {
+				int aliveNear = 0;
+				for (Mob m : mobs) {
+					if (m.alignment == Char.Alignment.ENEMY && m.isAlive() && distance(m.pos, transition.cell()) <= 7) {
+						aliveNear++;
+					}
+				}
+				if (aliveNear > 0) {
+					GLog.w(ModLang.t(
+							"Kill-Triggered Rift! Defeat " + aliveNear + " nearby foe(s) to unlock this portal.",
+							"ประตูมิติผนึกด้วยศัตรู! กำจัดมอนสเตอร์ใกล้เคียงอีก " + aliveNear + " ตัวเพื่อปลดล็อก"));
+					return false;
+				}
+			}
+
 			final LevelTransition riftTransition = transition;
+			final int goldCost = riftReqType == 1 ? Math.round((60 + Dungeon.depth * 15) * Dungeon.cycleRewardModifier()) : 0;
+			final int hpCost = riftReqType == 3 ? Math.max(1, Math.min(hero.HP - 1, Math.round(hero.HT * 0.15f))) : 0;
+
+			String reqText = "";
+			String confirmLabel = ModLang.t("Step Into the Rift", "ก้าวเข้าสู่รอยแยกมิติ");
+			if (riftReqType == 1) {
+				reqText = ModLang.t("\n\n_Portal Cost:_ Pay _" + goldCost + " Gold_ to ignite.", "\n\n_เงื่อนไขประตู:_ จ่าย _" + goldCost + " ทอง_ เพื่อจุดประตู");
+				confirmLabel = ModLang.t("Pay " + goldCost + "g & Enter", "จ่าย " + goldCost + "g และเข้า");
+			} else if (riftReqType == 2) {
+				reqText = ModLang.t("\n\n_Kill-Triggered Rift:_ UNLOCKED!", "\n\n_เงื่อนไขประตู:_ เคลียร์ศัตรูสำเร็จ ปลดล็อกแล้ว!");
+			} else if (riftReqType == 3) {
+				reqText = ModLang.t("\n\n_Cursed Rift:_ Lose _" + hpCost + " HP_ (15% Max HP, never lethal) on entry.", "\n\n_ประตูต้องสาป:_ เสีย _" + hpCost + " HP_ (15% Max HP ไม่ตายคาประตู) ตอนก้าวเข้า");
+				confirmLabel = ModLang.t("Bleed -" + hpCost + " HP & Enter", "เสีย -" + hpCost + " HP และเข้า");
+			}
+
+			final String finalReqText = reqText;
+			final String finalConfirmLabel = confirmLabel;
+
 			Game.runOnRenderThread(new Callback() {
 				@Override
 				public void call() {
@@ -617,21 +738,28 @@ public abstract class Level implements Bundlable {
 							ModLang.t("Dimensional Rift (Floor " + Dungeon.depth + ")", "รอยแยกมิติ (ชั้น " + Dungeon.depth + ")"),
 							ModLang.t(
 									"A volatile tear in space-time crackles before you!\n\n"
-											+ "Inside awaits a random Labyrinth Dimension: _Goblin Forest_, _Blood Citadel_, _Azure Crystal_, or _Golden Vault_—filled with themed monsters and a Champion Rift Guardian.\n\n"
-											+ "_-_ Essence Drops: _3x_ (15% normal, 100% Champions)\n"
-											+ "_-_ Numbered Items: _5x_ + North Vault Chest (40-65% chance!)\n"
-											+ "_-_ You may retreat through the South Return Rift at any time.",
+											+ "Possible realms: _Vault (1-of-3)_, _Blood Arena (13×13)_, _Merchant Shrine_, _Abyssal Shortcut (10%)_, or _Standard Rift_.\n"
+											+ "_-_ One-Shot: Collapses into grey ash after you return." + finalReqText,
 									"รอยแยกมิติอันปั่นป่วนกำลังสั่นไหวอยู่ตรงหน้าคุณ!\n\n"
-											+ "ด้านในคือมิติเขาวงกตแบบสุ่ม: _ป่าก็อบลิน (Goblin Forest)_ / _ปราสาทโลหิต (Blood Citadel)_ / _ผลึกคราม_ / _คลังทองคำ_ เต็มไปด้วยมอนสเตอร์ประจำมิติและผู้พิทักษ์ระดับแชมเปี้ยน\n\n"
-											+ "_-_ โอกาสดรอป Essence: _3 เท่า_ (มอนปกติ 15%, แชมเปี้ยน 100%)\n"
-											+ "_-_ โอกาสดรอป Numbered Item: _5 เท่า_ + หีบคลังทิศเหนือ (40-65%!)\n"
-											+ "_-_ สามารถถอยกลับออกทางรอยแยกทิศใต้ได้ตลอดเวลา"),
-							ModLang.t("Step Into the Rift", "ก้าวเข้าสู่รอยแยกมิติ"),
+											+ "ด่านลับที่อาจพบ: _คลังสมบัติกระจก (1 ใน 3)_, _ลานท้าดวล 13×13_, _ร้านค้าเร่/แท่นหลอม_, _ทางลับข้ามชั้น (10%)_, หรือ _มิติธีมหลัก_\n"
+											+ "_-_ One-Shot: เมื่อกลับออกมา ประตูจะปิดตัวเป็นสีเทา (ใช้ซ้ำไม่ได้)" + finalReqText),
+							finalConfirmLabel,
 							ModLang.t("Stay Back", "ถอยออกมาก่อน")
 					) {
 						@Override
 						protected void onSelect(int index) {
 							if (index == 0) {
+								if (riftReqType == 1) {
+									if (Dungeon.gold < goldCost) {
+										GLog.w(ModLang.t("Not enough Gold to ignite the portal!", "ทองไม่พอสำหรับจุดประตูมิติ!"));
+										return;
+									}
+									Dungeon.gold -= goldCost;
+								} else if (riftReqType == 3 && hero.HP > 1) {
+									int dmg = Math.max(1, Math.min(hero.HP - 1, Math.round(hero.HT * 0.15f)));
+									hero.damage(dmg, Level.class);
+								}
+								riftReturnCell = riftTransition.cell();
 								beforeTransition();
 								InterlevelScene.curTransition = riftTransition;
 								InterlevelScene.mode = InterlevelScene.Mode.DESCEND;
@@ -749,7 +877,28 @@ public abstract class Level implements Bundlable {
 		}
 		for (LevelTransition t : transitions) {
 			if (t.type == LevelTransition.Type.BRANCH_EXIT && t.destBranch == RiftLevel.BRANCH) {
-				visuals.add(new RiftLevel.RiftPortalEmitter(t.cell()));
+				visuals.add(new RiftLevel.RiftPortalEmitter(t.cell(), riftPortalColor()));
+			}
+		}
+		if (anomalies != null) {
+			for (java.util.Map.Entry<Integer, int[]> e : anomalies.entrySet()) {
+				int type = e.getValue()[0];
+				int state = e.getValue()[1];
+				boolean showGlow = type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_CRACKED_WALL
+						|| (type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_BLOOD_TOLL && state < 2)
+						|| ((type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_VEIN_RISK
+							|| type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_VEIN_SAFE) && state == 0)
+						|| (type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_FLOOR_CRACK && state < 2)
+						|| (type >= com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_GLOW_GRASS
+							&& type <= com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_WISHING_WELL
+							&& state < 2 && !(type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_GLOW_GRASS && state >= 1)
+							&& !(type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_FLAWLESS_CHEST && state >= 1)
+							&& !(type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_CORE_PEDESTAL && state >= 1)
+							&& !(type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_BLOOD_ALTAR && state >= 1)
+							&& !(type == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_WISHING_WELL && state >= 1));
+				if (showGlow) {
+					visuals.add(new com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.AnomalyEmitter(e.getKey(), type));
+				}
 			}
 		}
 		return visuals;
@@ -1320,6 +1469,13 @@ public abstract class Level implements Bundlable {
 		case Terrain.DOOR:
 			Door.enter( cell );
 			break;
+		}
+
+		if (hard && Dungeon.hero != null && Dungeon.hero.pos == cell) {
+			com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.onHeroStep(this, Dungeon.hero);
+		}
+		if (hard && hasAnomaly(cell) && Dungeon.hero != null && Dungeon.hero.pos == cell) {
+			com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.onHeroPressCell(this, cell, Dungeon.hero);
 		}
 
 		TimekeepersHourglass.timeFreeze timeFreeze =

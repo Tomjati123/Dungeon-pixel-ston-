@@ -227,6 +227,13 @@ public class TownEssenceAltar extends NPC {
 				EssenceType target = absorbed.get(index);
 				if (!he.has(target)) return;
 
+				if (Dungeon.hero.belongings.essencePouch != null && Dungeon.hero.belongings.essencePouch.isFull()) {
+					GLog.w(ModLang.t(
+							"Your Essence Pouch is full (20/20)! Sell or drop a crystal first.",
+							"กระเป๋าแกนเต็มแล้ว (20/20)! กรุณาขายหรือทิ้งผลึกแกนก่อน"));
+					return;
+				}
+
 				Dungeon.gold -= EXTRACT_COST;
 				he.purge(Dungeon.hero, target);
 				MonsterEssence crystal = new MonsterEssence(target);

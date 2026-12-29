@@ -869,6 +869,40 @@ public class ItemSpriteSheet {
 	 * }
 	 ***********************/
 
+	// Custom sprites for Dungeon Pixel Ston (custom/items_custom.png)
+	public static final int GOBLIN_FANG_BLADE   = CUST + 0;
+	public static final int TRIBAL_BATTLEAXE    = CUST + 1;
+	public static final int CRIMSON_GREATSWORD  = CUST + 2;
+	public static final int AZURE_WARHAMMER     = CUST + 3;
+	public static final int VOID_REAPER         = CUST + 4;
+	static {
+		assignItemRect(GOBLIN_FANG_BLADE,   15, 15);
+		assignItemRect(TRIBAL_BATTLEAXE,    16, 16);
+		assignItemRect(CRIMSON_GREATSWORD,  16, 16);
+		assignItemRect(AZURE_WARHAMMER,     16, 16);
+		assignItemRect(VOID_REAPER,         16, 16);
+	}
+
+	public static final int GOBLIN_HIDE_ARMOR   = CUST + 16;
+	public static final int BLOOD_KNIGHT_ARMOR  = CUST + 17;
+	public static final int AZURE_WARD_ARMOR    = CUST + 18;
+	public static final int TITAN_BULWARK_ARMOR = CUST + 19;
+	static {
+		assignItemRect(GOBLIN_HIDE_ARMOR,   14, 14);
+		assignItemRect(BLOOD_KNIGHT_ARMOR,  15, 14);
+		assignItemRect(AZURE_WARD_ARMOR,    15, 14);
+		assignItemRect(TITAN_BULWARK_ARMOR, 16, 15);
+	}
+
+	public static final int SPECIAL_RELIC_BAG   = CUST + 32;
+	public static final int RIFT_EMBER          = CUST + 33;
+	public static final int WHETSTONE_OF_FURY   = CUST + 34;
+	static {
+		assignItemRect(SPECIAL_RELIC_BAG,   16, 14);
+		assignItemRect(RIFT_EMBER,          12, 13);
+		assignItemRect(WHETSTONE_OF_FURY,   13, 12);
+	}
+
 	//for smaller 8x8 icons that often accompany an item sprite
 	public static class Icons {
 

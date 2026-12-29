@@ -114,8 +114,15 @@ public class EssenceExtractor extends Item {
 						EssenceType target = absorbed.get(index);
 						if (!he.has(target)) return;
 
+						if (hero.belongings.essencePouch != null && hero.belongings.essencePouch.isFull()) {
+							GLog.w(ModLang.t(
+									"Your Essence Pouch is full (20/20)! Sell or drop a crystal first.",
+									"กระเป๋าแกนเต็มแล้ว (20/20)! กรุณาขายหรือทิ้งผลึกแกนก่อน"));
+							return;
+						}
+
 						if (he.purge(hero, target)) {
-							detach(hero.belongings.backpack);
+							detach(hero.belongings.essencePouch != null ? hero.belongings.essencePouch : hero.belongings.backpack);
 							MonsterEssence crystal = new MonsterEssence(target);
 							crystal.identify();
 							if (!crystal.doPickUp(hero)) {

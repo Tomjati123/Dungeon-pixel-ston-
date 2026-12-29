@@ -1829,6 +1829,7 @@ public class Hero extends Char {
 		int effectiveDamage = preHP - postHP;
 
 		if (effectiveDamage <= 0) return;
+		com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.onHeroTakeDamage(effectiveDamage);
 
 		// Hardcore: Combat-Only Cooldown (-1 when hurt) & PlayerTelegraph interrupt check
 		HeroEssences hurtEssences = HeroEssences.peek(this);
@@ -2095,6 +2096,12 @@ public class Hero extends Char {
 		
 		Char ch = Actor.findChar( cell );
 		Heap heap = Dungeon.level.heaps.get( cell );
+
+		if (Dungeon.level.getAnomalyType(cell) == com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.TYPE_CRACKED_WALL) {
+			if (com.shatteredpixel.shatteredpixeldungeon.levels.features.DungeonAnomaly.handleAdjacentWallTap(Dungeon.level, cell, this)) {
+				return false;
+			}
+		}
 
 		if (Dungeon.level.map[cell] == Terrain.ALCHEMY && cell != pos) {
 			
